@@ -1,0 +1,22 @@
+# Anslet
+
+Anslet is a business support platform for SaaS teams, distributed as a Laravel package. Each host can choose which support sections it needs and use its existing sign-in.
+
+**First milestone** · An administrator opens the dashboard and creates a named section. See the [installation guide](../README.md) and [MVP plan](development/README.md). Customer-facing features follow one section type at a time.
+
+## Decisions so far
+
+- The host configures the dashboard path and administrator access. The default path is `/anslet/dashboard`.
+- Administrators can add FAQ, Knowledge base, Forum, Chat and System feed sections. Each installation can have several sections of each type.
+- Each host owns its data, staff rules and infrastructure. Anslet requires no separate service. Extra traffic, storage and email can still cost money.
+- Customers should never need another account to get help.
+
+## Find a guide
+
+| I want to… | Read |
+| --- | --- |
+| Understand who Anslet serves and why they'd choose it | [Product brief](business/README.md) |
+| See what ships first and what comes later | [MVP plan](development/README.md) |
+| Decide what belongs in the package | [Laravel integration](development/architecture.md) |
+| Decide who can see support data | [Access and privacy](compliance/README.md) |
+| Pick up the work or review a change | [Agent guide and review cases](agents/README.md) |

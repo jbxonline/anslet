@@ -1,0 +1,30 @@
+# Working on Anslet
+
+Start with the [product decisions](../README.md), [MVP plan](../development/README.md) and [package setup](../../README.md#develop-the-package). Use `docker compose run --rm -T php composer test` for Pest with Orchestra Testbench and `docker compose run --rm -T php composer lint` for Pint.
+
+Keep the package usable in a plain Laravel application. Check the [host boundary](../development/architecture.md) and [audience rules](../compliance/README.md) before changing access. Keep each host's integration work in its own repository.
+
+## Review cases
+
+1. **Install.** Discover the provider, publish configuration and migrate twice. Verify an empty dashboard at the default path and at a custom path.
+2. **Access.** Check guests, unlisted users, empty settings, configured email addresses and a real Spatie role. Try posting directly after losing access.
+3. **Create.** Save each type, then add a second section of one type. Refresh and check the list. Invalid input must leave existing data intact.
+
+## Future pilot cases
+
+Use these cases as the relevant features are implemented.
+
+1. **First question.** A verified tester who has not finished onboarding can ask for help. Reloading the page shows one question. A guest following the link must sign in.
+2. **Another customer.** Give another customer the exact request URL. They cannot read, reply or resolve it. Its subject and unread count never appear in their lists.
+3. **Staff handover.** One staff member reads the question and another replies. The customer sees an unread reply until they open it. After resolution, both sides can still read the conversation.
+4. **Lost access.** Remove a staff member's access with the page open. Their next read and reply fail. If a notification is waiting, it is suppressed.
+5. **Independent installations.** Give two test applications users with the same local ID. Different staff rules, branding and messages stay local to each installation.
+6. **Optional features.** Revoke a tester's group access and revisit a bookmarked topic. Retry an app event and check for a single feed entry. Run each case only if the feature is included.
+
+When handing over, distinguish running behaviour from proposals. Record what was tested, where it ran and the next unresolved decision.
+
+## Foundation checks
+
+The dashboard has been tested with Laravel 13.49, Testbench 11.5, Pest 4.7 and SQLite on PHP 8.3 and 8.5. Pint passed. A separate Laravel 13 app without Spatie exercised Composer path installation, discovery, config publishing, repeat migrations, cached routes and configuration, sign-in, denied access, CSRF protection and section creation. Desktop and phone checks used headless Chromium and synthetic accounts. Neither pilot app has been integrated.
+
+The next product decision is what staff can publish in an FAQ and who can read it.
