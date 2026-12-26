@@ -1,0 +1,6 @@
+interface:
+  display_name: "Ship Anslet"
+  short_description: "Run PhpStorm, Pint and Pest, then commit and push to main"
+
+policy:
+  allow_implicit_invocation: false
