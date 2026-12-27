@@ -21,7 +21,7 @@
             <article class="faq-row" aria-label="{{ $faq->question }}">
                 <details id="faq-{{ $faq->id }}" @if ($faq->is_published && request()->query('faq') === (string) $faq->id) open @endif>
                     <summary>{{ $faq->question }}</summary>
-                    <div class="answer">{{ $faq->formattedAnswer() }}</div>
+                    <div class="answer markdown">{{ $faq->formattedAnswer() }}</div>
                 </details>
                 <div class="faq-actions">
                     <span @class(['status', 'published' => $faq->is_published])>

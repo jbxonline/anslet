@@ -34,9 +34,15 @@ Pest feature tests boot Laravel through Orchestra Testbench. Exercise the option
 
 Each row in `anslet_faqs` belongs to a section. Scoped route bindings enforce ownership and middleware checks the section type. Only the publication action can change `is_published`. The [published view](../../README.md#display-published-faqs) uses the filtered relationship and renders escaped questions and sanitised answers.
 
-The form uses Squire for rich text editing and DOMPurify for HTML pasted or loaded into the editor. Symfony HTML Sanitizer applies the same tag list on save and display. Only links retain an attribute (`href`), with HTTP, HTTPS and mailto schemes. The textarea allows editing the HTML source when JavaScript is unavailable.
+The `answer` column stores Markdown. [FaqAnswer](../../src/Support/FaqAnswer.php) renders it with raw HTML stripped and unsafe links disabled. Symfony HTML Sanitizer restricts the output to formatting tags and HTTP, HTTPS and mailto links. Draft validation checks the rendered text and rejects empty answers. Hosts should call `formattedAnswer()` when displaying an answer.
 
-The admin script combines the local files under `resources/js`. For upgrades, use the browser distributions from the npm packages `squire-rte` 2.4.11 (`dist/squire.js`, MIT) and `dompurify` 3.5.2 (`dist/purify.min.js`, Apache-2.0 option). Keep the licence notices and accompanying licence files in `resources/js/vendor`, omit source map references and repeat the [editor review](../agents/README.md#review-cases).
+## Shared editor
+
+The [Blade editor](../../resources/views/components/editor.blade.php) keeps a named textarea as the form field. Milkdown Crepe starts in Visual mode and preserves the original Markdown for unchanged content. Switching to Markdown or submitting the form reads the current document synchronously. If the editor fails to load, the textarea stays visible. Conversation forms clear the editor and its undo history only after a confirmed send with no intervening changes.
+
+Use `toolbar="fixed"` for articles and FAQs. The default floating toolbar appears on a text selection. The `article` preset adds slash commands, linked images and [image uploads](knowledge-base.md#add-images). The `faq` and `compact` presets simplify formatting for FAQ answers and chat. Only article editors load images. Chat and forum mention suggestions replace the current handle at the cursor in either mode.
+
+Only pages with an editor request the local CSS and JavaScript from the authenticated asset route under `base_url`. To change the editor, run `npm ci` and `npm run build` in the package directory. Include the updated files in `resources/dist` with the source and lockfile. The build includes the licences for the bundled packages. Repeat the [editor checks](../agents/README.md#review-cases).
 
 ## Knowledge base
 
@@ -50,7 +56,7 @@ Each [forum](../../README.md#forums) stores its topic creation policy in `anslet
 
 Topic routes resolve the section by slug, check access and profile requirements, then look up the topic through that section. Topic creation saves the title and opening message in one transaction. Replies check the topic under a write lock so that a concurrent moderation action cannot leave a closed topic accepting new messages.
 
-Messages use the authenticated user's identifier. The views resolve current profiles and escape plain text. Anslet profiles use initials in discussions because the personal avatar endpoint serves only its owner. The latest page polls for messages after the last displayed ID. Older pages use cursor pagination.
+Messages use the authenticated user's identifier. The views resolve current profiles and render Markdown. Forum and chat notifications use the same Markdown parser as the displayed messages. Anslet profiles use initials in discussions because the personal avatar endpoint serves only its owner. The latest page polls for messages after the last displayed ID. Older pages use cursor pagination.
 
 `anslet_forum_readers` stores a single subscription and read position per topic and user. Conditional updates only advance the position. The sections menu counts followed topics with unread messages in accessible forums. [ForumTopics](../../src/Support/ForumTopics.php) searches the selected list directly in the database, so forum posts stay out of the knowledge base search index.
 
@@ -62,7 +68,7 @@ Each [Chat section](../../README.md#chat-channels) owns one channel. Guests can 
 
 The channel loads the latest 50 messages, then polls by increasing message ID. Older pages use cursors. Each write locks the section and rechecks the audience. The open page also sends a fingerprint of the section ID, account and audience settings so a change stops the composer. The fingerprint protects against stale forms and never grants access.
 
-Chat stores the original Markdown. Both history and live updates use [MessageMarkdown](../../src/Support/MessageMarkdown.php), shared with system feeds. It renders GitHub Flavored Markdown, preserves line breaks, escapes raw HTML, disables unsafe links and displays image descriptions without requesting the images.
+Chat stores the original Markdown. Both history and live updates use [MessageMarkdown](../../src/Support/MessageMarkdown.php), shared with forums and system feeds. It renders GitHub Flavored Markdown, preserves line breaks, escapes raw HTML, disables unsafe links and displays image descriptions without requesting the images.
 
 `anslet_chat_readers` records the highest message ID loaded per user and channel. The menu counts other users' messages beyond that position in visible channels. A delayed poll or an older page cannot move the position backwards.
 

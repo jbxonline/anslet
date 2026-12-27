@@ -72,7 +72,8 @@ it('renders Markdown in the feed and thread, including live alerts and replies',
         ->assertSee('<strong>Retry</strong> the job.<br>', false)->assertSee('href="https://example.test/logs"', false);
     $this->getJson($this->feed.'/updates?after=0')->assertOk()
         ->assertJsonPath('html', fn ($html) => str_contains($html, $heading));
-    $thread = $this->get($url)->assertOk()->assertSeeText('Markdown supported');
+    $thread = $this->get($url)->assertOk()->assertSeeText('Reply in thread')
+        ->assertSee('data-toolbar="floating"', false)->assertSeeInOrder(['Visual', 'Markdown']);
     expect(substr_count($thread->getContent(), $heading))->toBe(2);
 
     $reply = 'Does this support _markdown_?';

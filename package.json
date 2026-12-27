@@ -1,0 +1,12 @@
+{
+    "name": "anslet-editor",
+    "private": true,
+    "scripts": {
+        "build": "node resources/js/build.mjs"
+    },
+    "devDependencies": {
+        "@milkdown/crepe": "7.28.0",
+        "@milkdown/kit": "7.28.0",
+        "esbuild": "0.28.2"
+    }
+}

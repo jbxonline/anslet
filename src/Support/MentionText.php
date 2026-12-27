@@ -2,7 +2,6 @@
 
 namespace Anslet\Support;
 
-use Illuminate\Support\HtmlString;
 use League\CommonMark\Extension\Mention\Mention;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Parser\Inline\InlineParserInterface;
@@ -16,19 +15,6 @@ final class MentionText implements InlineParserInterface, NodeRendererInterface
     public const string HANDLE = '[\pL\pN_]+(?:[.-][\pL\pN_]+)*';
 
     private const string PATTERN = '(?<![\pL\pN_@\x2F\\\\])@('.self::HANDLE.')(?![\pL\pN_@])';
-
-    /** @return list<string> */
-    public static function handles(string $text): array
-    {
-        preg_match_all('/'.self::PATTERN.'/u', $text, $matches);
-
-        return $matches[1];
-    }
-
-    public static function highlight(string $text): HtmlString
-    {
-        return new HtmlString(preg_replace('/'.self::PATTERN.'/u', '<span class="mention">$0</span>', e($text)));
-    }
 
     // Let CommonMark consume code, escapes and link destinations before looking for mentions.
     public function getMatchDefinition(): InlineParserMatch

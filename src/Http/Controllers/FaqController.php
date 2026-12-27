@@ -81,8 +81,8 @@ class FaqController
             'answer' => ['required', 'string', 'max:'.FaqAnswer::MAX_LENGTH],
         ]);
 
-        $content['answer'] = FaqAnswer::clean($content['answer']);
-        $text = html_entity_decode(strip_tags($content['answer']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $html = FaqAnswer::render($content['answer']);
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         if (! preg_match('/[^\s\p{Z}\p{Cf}]/u', $text)) {
             throw ValidationException::withMessages(['answer' => 'Enter an answer before saving.']);
         }

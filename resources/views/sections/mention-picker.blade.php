@@ -10,25 +10,41 @@
         document.body.append(list);
         input.setAttribute('aria-controls', list.id);
         input.setAttribute('aria-autocomplete', 'list');
-        let timer, pending, active, start;
+        const editor = input.closest('.anslet-editor');
+        const textbox = () => input.hidden ? editor.querySelector('[contenteditable=true]') : input;
+        let timer, pending, active, token;
+
+        function cursor() {
+            if (input.hidden) return input.ansletEditor.cursor();
+            const end = input.selectionStart;
+            if (end !== input.selectionEnd || input.disabled) return;
+            return {
+                before: input.value.slice(0, end),
+                after: input.value.slice(end),
+                replace(length, text) {
+                    input.setRangeText(text, end - length, end, 'end');
+                    input.focus();
+                },
+            };
+        }
 
         function close() {
             clearTimeout(timer);
             pending?.abort();
             list.hidden = true;
-            input.removeAttribute('aria-activedescendant');
+            textbox().removeAttribute('aria-activedescendant');
         }
 
         function position() {
             if (list.hidden) return;
-            const box = (input.closest('.composer') || input).getBoundingClientRect();
+            const box = (input.closest('.composer') || textbox()).getBoundingClientRect();
             const viewport = window.visualViewport;
             const top = viewport?.offsetTop || 0;
             const bottom = top + (viewport?.height || innerHeight);
             const above = box.top - top - 76;
             const below = bottom - box.bottom - 14;
             list.style.left = Math.min(box.left, innerWidth - list.offsetWidth - 12) + 'px';
-            list.style.maxHeight = Math.max(64, Math.min(260, Math.max(above, below))) + 'px';
+            list.style.setProperty('--available-height', Math.max(64, Math.min(260, Math.max(above, below))) + 'px');
             list.style.top = (above > below ? box.top - list.offsetHeight - 6 : box.bottom + 6) + 'px';
         }
 
@@ -38,18 +54,19 @@
             active = (index + options.length) % options.length;
             const option = options[active];
             option.setAttribute('aria-selected', 'true');
-            input.setAttribute('aria-activedescendant', option.id);
+            textbox().setAttribute('aria-activedescendant', option.id);
             option.scrollIntoView({ block: 'nearest' });
         }
 
         function choose(option) {
-            const end = input.selectionStart;
-            const space = !/^[\s.,!?;:)]/.test(input.value.slice(end));
-            const text = '@' + option.dataset.handle + (space ? ' ' : '');
+            const range = cursor();
             close();
-            if (input.value.length + text.length - (end - start) > input.maxLength) return;
-            input.setRangeText(text, start, end, 'end');
-            input.focus();
+            if (!range?.before.endsWith(token)) return;
+            const space = !/^[\s.,!?;:)]/.test(range.after);
+            const text = '@' + option.dataset.handle + (space ? ' ' : '');
+            const draft = input.ansletEditor?.read() ?? input.value;
+            if (draft.length + text.length - token.length > input.maxLength) return;
+            range.replace(token.length, text);
         }
 
         async function search(query) {
@@ -72,9 +89,10 @@
                     /** @type {HTMLDivElement} */
                     const option = document.createElement('div');
                     option.setAttribute('role', 'option');
+                    option.setAttribute('aria-selected', 'false');
                     option.id = 'mention-' + list.children.length;
                     option.dataset.handle = user.handle;
-                    const name = document.createElement('strong');
+                    const name = document.createElement('span');
                     name.textContent = user.name;
                     option.append(name);
                     if (user.name !== '@' + user.handle) option.append('@' + user.handle);
@@ -90,20 +108,22 @@
 
         function update() {
             close();
-            const end = input.selectionStart;
-            if (end !== input.selectionEnd || input.matches(':disabled')) return;
-            const match = input.value.slice(0, end).match(/(?<![\p{L}\p{N}_@/\\])@([\p{L}\p{N}_.-]{0,100})$/u);
+            const match = cursor()?.before.match(/(?<![\p{L}\p{N}_@/\\])@([\p{L}\p{N}_.-]{0,100})$/u);
             if (!match) return;
-            start = match.index;
+            token = match[0];
             timer = setTimeout(() => search(match[1]), match[1] ? 120 : 0);
         }
 
-        input.addEventListener('input', update);
-        input.addEventListener('click', update);
-        input.addEventListener('blur', close);
+        for (const type of ['click', 'input']) {
+            editor.addEventListener(type, event => {
+                if (event.target === textbox()) queueMicrotask(update);
+            });
+        }
+        editor.addEventListener('focusout', close);
         input.form.addEventListener('submit', close);
-        input.addEventListener('keydown', event => {
-            if (event.isComposing) return;
+        // Handle choices before the visual editor or chat consumes Enter and Tab.
+        editor.addEventListener('keydown', event => {
+            if (event.target !== textbox() || event.isComposing) return;
             if (['Escape', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return close();
             if (list.hidden || !list.children.length) return;
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -112,7 +132,8 @@
                 choose(list.children[active]);
             } else return;
             event.preventDefault();
-        });
+            event.stopPropagation();
+        }, true);
         list.addEventListener('mousedown', event => event.preventDefault());
         list.addEventListener('click', event => {
             const option = event.target.closest('[role=option]');

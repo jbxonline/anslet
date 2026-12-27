@@ -16,7 +16,9 @@
         const status = document.getElementById('send-status');
         /** @type {HTMLTextAreaElement} */
         const input = document.getElementById('message');
-        const send = form.querySelector('button');
+        const send = form.querySelector('button[type="submit"]');
+        const read = () => input.ansletEditor?.read() ?? input.value;
+        const focus = () => input.ansletEditor ? input.ansletEditor.focus() : input.focus();
         const context = form.elements.namedItem('context');
         const headers = { Accept: 'application/json' };
         const reconnecting = 'Checking for new messages again shortly…';
@@ -27,7 +29,7 @@
             let following = !linkedMessage;
             jump.addEventListener('click', () => {
                 log.scrollTop = log.scrollHeight;
-                input.focus();
+                focus();
             });
             log.addEventListener('scroll', () => {
                 following = atBottom();
@@ -35,11 +37,13 @@
             });
             if (matchMedia('(pointer: fine)').matches && form.requestSubmit) {
                 document.getElementById('send-hint').hidden = false;
-                input.addEventListener('keydown', event => {
+                input.closest('.anslet-editor').addEventListener('keydown', event => {
+                    if (event.target !== input && !event.target.isContentEditable) return;
                     if (event.defaultPrevented || event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
                     event.preventDefault();
-                    if (!event.repeat && input.value.trim()) form.requestSubmit();
-                });
+                    event.stopPropagation();
+                    if (!event.repeat && read().trim()) form.requestSubmit();
+                }, true);
             }
             // Keep the latest message visible when the composer grows or the viewport changes.
             if (following) log.scrollTop = log.scrollHeight;
@@ -127,18 +131,27 @@
             try {
                 const response = await fetch(form.action, { method: 'POST', headers, body: new FormData(form) });
                 if (response.status === 422) {
-                    status.textContent = (await response.json()).message;
+                    const { errors, message } = await response.json();
+                    if (errors?.message && read() === draft) {
+                        window.AnsletForms.setError(input, errors.message[0]);
+                        window.AnsletForms.focusFirst(input);
+                    } else {
+                        status.textContent = message;
+                    }
                     return;
                 }
                 if (stopped) return;
                 if (context && [401, 403, 404, 409, 419].includes(response.status)) return unavailable(response.status);
                 if ([401, 403, 404, 419].includes(response.status)) return stop('Unable to reply. Reload to check your access and topic settings.');
                 if (response.status !== 204) return failed();
-                if (input.value === draft) input.value = '';
+                if (read() === draft) {
+                    if (input.ansletEditor) input.ansletEditor.clear();
+                    else input.value = '';
+                }
                 await pending;
                 await poll();
                 log.scrollTop = log.scrollHeight;
-                input.focus();
+                focus();
             } catch {
                 failed();
             } finally {

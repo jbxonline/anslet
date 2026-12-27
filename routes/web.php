@@ -1,8 +1,8 @@
 <?php
 
 use Anslet\Http\Controllers\ChatController;
+use Anslet\Http\Controllers\EditorAssetController;
 use Anslet\Http\Controllers\FaqController;
-use Anslet\Http\Controllers\FaqEditorController;
 use Anslet\Http\Controllers\FeedController;
 use Anslet\Http\Controllers\ForumController;
 use Anslet\Http\Controllers\ForumMessageController;
@@ -33,7 +33,6 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
         });
         Route::put('sections/order', [SectionController::class, 'reorder'])->name('sections.reorder');
         Route::resource('sections', SectionController::class)->only('store', 'edit', 'update');
-        Route::get('assets/faq-editor', FaqEditorController::class)->name('faqs.editor');
 
         Route::get('sections/{section}/knowledge-base/{path?}', [KnowledgeBaseController::class, 'redirect'])
             ->where('path', '.+')->name('knowledge-base.index');
@@ -55,6 +54,8 @@ Route::middleware('web')
         }
 
         Route::middleware('auth')->group(function () {
+            Route::get('account/assets/editor.{extension}', EditorAssetController::class)
+                ->whereIn('extension', ['js', 'css'])->name('editor');
             Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
             Route::put('account/profile', [ProfileController::class, 'update'])->name('profile.update');
             Route::get('account/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');

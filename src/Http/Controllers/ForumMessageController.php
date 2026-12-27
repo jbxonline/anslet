@@ -6,6 +6,7 @@ use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Models\ForumMessage;
 use Anslet\Models\ForumTopic;
 use Anslet\Models\Section;
+use Anslet\Support\MessageMarkdown;
 use Anslet\Support\Profile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class ForumMessageController
     /** @throws Throwable */
     public function report(Request $request, Section $section, string $topic, string $message): RedirectResponse
     {
-        $input = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+        $input = $request->validateWithBag("report-$message", ['reason' => ['nullable', 'string', 'max:500']]);
         DB::transaction(function () use ($request, $section, $topic, $message, $input) {
             /** @var ForumTopic $topic */
             $topic = $section->topics()->lockForUpdate()->findOrFail($topic);
@@ -60,6 +61,7 @@ class ForumMessageController
         return view('anslet::forum.reports', [
             'section' => $section,
             'messages' => $messages,
+            'markdown' => new MessageMarkdown,
             'authors' => Profile::participants($messages->getCollection()->pluck('user_id'), $request->user()),
         ]);
     }

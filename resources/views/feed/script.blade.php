@@ -10,7 +10,13 @@
             form.ariaBusy = 'true';
             const data = new FormData(form);
             data.set('reaction', event.submitter.value);
-            const failed = () => form.replaceWith('Could not confirm your reaction. Reload to check your access and try again.');
+            const failed = () => {
+                const error = document.createElement('span');
+                error.className = 'error';
+                error.setAttribute('role', 'alert');
+                error.textContent = 'Could not confirm your reaction. Reload to check your access and try again.';
+                form.replaceWith(error);
+            };
             try {
                 const response = await fetch(form.action, { method: 'POST', headers, body: data });
                 if (!response.ok) return failed();

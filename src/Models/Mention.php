@@ -4,7 +4,6 @@ namespace Anslet\Models;
 
 use Anslet\Enums\SectionType;
 use Anslet\Support\MentionDirectory;
-use Anslet\Support\MentionText;
 use Anslet\Support\MessageMarkdown;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -45,9 +44,7 @@ class Mention extends Model
         }
 
         $chat = $message instanceof ChatMessage;
-        $handles = $chat
-            ? (new MessageMarkdown(mentions: true))->handles($message->body)
-            : MentionText::handles($message->body);
+        $handles = (new MessageMarkdown(mentions: true))->handles($message->body);
         if (! $handles) {
             return;
         }

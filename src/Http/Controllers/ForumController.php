@@ -13,6 +13,7 @@ use Anslet\Models\Section;
 use Anslet\Support\ConversationContext;
 use Anslet\Support\ForumTopics;
 use Anslet\Support\MessageHistory;
+use Anslet\Support\MessageMarkdown;
 use Anslet\Support\Profile;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -51,6 +52,7 @@ class ForumController
             'query' => $query,
             'admin' => $admin,
             'reportCount' => $admin ? ForumMessage::reportedIn($section)->count() : 0,
+            'markdown' => new MessageMarkdown,
             'matches' => $query === '' ? collect() : ForumMessage::whereIn('id', $topics->getCollection()->pluck('match_id'))
                 ->where('is_hidden', false)->get()->keyBy('id'),
             'authors' => Profile::participants($topics->getCollection()->where('openingMessage.is_hidden', false)->pluck('openingMessage.user_id'), $request->user()),
@@ -222,6 +224,7 @@ class ForumController
             'userId' => $userId,
             'admin' => $admin,
             'canChooseAnswer' => $userId !== null && $topic->canChooseAnswer($userId, $admin),
+            'markdown' => new MessageMarkdown(mentions: true),
             'messages' => $messages,
             'authors' => Profile::participants($authorIds, $request->user()),
         ];

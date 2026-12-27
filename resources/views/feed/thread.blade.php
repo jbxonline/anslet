@@ -44,11 +44,10 @@
         <form id="reply" method="post" action="{{ route('anslet.feed.reply', [$section, $thread] + $page) }}">
             @csrf
             <input type="hidden" name="context" value="{{ $context }}">
-            <label for="message">Reply in thread <span class="hint">Markdown supported</span></label>
-            <textarea name="message" id="message" rows="2" maxlength="{{ FeedEntry::MAX_LENGTH }}" required
-                      placeholder="Write a reply…" aria-describedby="send-status">{{ is_string($body) ? $body : '' }}</textarea>
+            <x-anslet::editor name="message" label="Reply in thread" :value="$body" rows="2" :maxlength="FeedEntry::MAX_LENGTH"
+                              placeholder="Write a reply…" aria-describedby="send-status" />
             <button type="submit">Send</button>
-            <p id="send-status" class="error" role="status">{{ $errors->first('message') }}</p>
+            <p id="send-status" class="error" role="status"></p>
         </form>
         @include('anslet::sections.conversation-script')
     @endif

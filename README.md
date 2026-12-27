@@ -159,13 +159,21 @@ Gate::define('anslet.read-section', fn (?User $user, Section $section) =>
 );
 ```
 
+### Visual and Markdown editing
+
+Article bodies, FAQ answers, forum posts, chat messages and system feed replies use [Milkdown Crepe](https://milkdown.dev/docs/guide/using-crepe). Choose **Visual** to format text or **Markdown** to edit the source. Switch between them while writing. Both modes save Markdown. If JavaScript is unavailable, the form still accepts Markdown.
+
+Articles and FAQs have a toolbar above the text. In forums, chat and feed replies, select text to open a floating toolbar. Chat has a smaller set of controls. Use **Markdown** for additional formatting. Character limits include the Markdown syntax.
+
+Anslet ships the editor with the package. Host applications need no Node.js installation, frontend build or CDN.
+
 ### Forums
 
 Run `php artisan migrate` after upgrading. Choose **Forum** when adding a section, or open its settings cog. Each forum has its own audience and topic creation rule.
 
 Turn on **Allow users to create topics** to let members start discussions. With it off, only admins can start topics. Any signed-in reader who meets the [profile requirements](#support-profiles) can reply to open topics.
 
-Select **New topic** and enter a title and opening message. Admins can pin a topic, make it **Read-only** or archive it at creation or later under **Manage topic**. Pinned topics appear first, then other topics in order of latest activity. Read-only topics stay in the active list. Archived topics move to **Archived**. Both remain readable with replies closed for everyone. **Restore topic** preserves pin and read-only settings.
+Select **New topic** and enter a title and opening message. Opening messages and replies, including existing history, display Markdown. Raw HTML appears as text and images show their descriptions. Admins can pin a topic, make it **Read-only** or archive it at creation or later under **Manage topic**. Pinned topics appear first, then other topics in order of latest activity. Read-only topics stay in the active list. Archived topics move to **Archived**. Both remain readable with replies closed for everyone. **Restore topic** preserves pin and read-only settings.
 
 Open a topic to read the latest 50 messages in chronological order or follow **Older messages** for earlier replies. Open conversations check for new messages every five seconds while the page is visible. With JavaScript disabled, submit replies normally and refresh for updates.
 
@@ -197,7 +205,7 @@ Run `php artisan migrate` after upgrading. Type `@` in a chat message, a forum o
 
 Suggestions use the configured [support profiles](#support-profiles) and include only other people who can access that section and have a handle. Host profiles use the signed-in user's Eloquent model. Keep host handles unique regardless of case. Handles can contain letters, digits and underscores, with dots or hyphens between groups on the host.
 
-Each person mentioned gets one in-app notification per message. The bell beside the avatar shows the unread count. Open a notification to mark it read and jump to the original message, even in older history. Reading the conversation leaves the bell unchanged. Hidden messages and sections you can no longer access disappear from the bell.
+Mentions in code and link destinations are ignored. Each person mentioned gets one in-app notification per message. The bell beside the avatar shows the unread count. Open a notification to mark it read and jump to the original message, even in older history. Reading the conversation leaves the bell unchanged. Hidden messages and sections you can no longer access disappear from the bell.
 
 ### System feeds
 
@@ -319,4 +327,4 @@ Found a bug? [Open an issue](https://github.com/jbxonline/anslet/issues) with yo
 
 Anslet is available under the [MIT license](LICENSE.md).
 
-The bundled copies of [Squire](resources/js/vendor/squire.LICENSE) and [DOMPurify](resources/js/vendor/purify.LICENSE) retain their own licenses.
+Milkdown Crepe and its bundled dependencies retain their [own licenses](resources/dist/LICENCES.txt).

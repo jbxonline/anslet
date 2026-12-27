@@ -3,7 +3,7 @@
     @if ($answer)
         <aside class="accepted-answer" aria-label="Accepted answer">
             <strong>✓ Accepted answer</strong> by {{ $authors->get($answer->user_id)?->label() ?? 'Member' }}
-            <p dir="auto">{{ Str::limit($answer->body, 280) }}</p>
+            <p dir="auto">{{ Str::limit($markdown->plainText($answer->body), 280) }}</p>
             <a href="{{ $messages->contains($answer) ? '' : $topicUrl.'?message='.$answer->id }}#message-{{ $answer->id }}">View answer</a>
         </aside>
     @endif

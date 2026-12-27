@@ -62,9 +62,6 @@
         @if (session()->has('anslet.forum'))
             <p class="notice" role="status">{{ session('anslet.forum') }}</p>
         @endif
-        @error('reason')
-            <p class="error" role="alert">{{ $message }}</p>
-        @enderror
         <section class="panel" aria-label="Discussion">
             @include('anslet::forum.conversation')
             @if (! $topic->acceptsReplies())
@@ -78,11 +75,10 @@
                 <form id="reply" method="post" action="{{ route('anslet.topics.reply', [$section, $topic]) }}">
                     @csrf
                     <input type="hidden" name="context" value="{{ $context }}">
-                    <label for="message">Reply</label>
-                    <textarea name="message" id="message" rows="2" maxlength="{{ ForumMessage::MAX_LENGTH }}" required
-                              aria-describedby="send-status" placeholder="Write a message… Type @ to mention someone">{{ is_string($body) ? $body : '' }}</textarea>
+                    <x-anslet::editor name="message" label="Reply" :value="$body" rows="2" :maxlength="ForumMessage::MAX_LENGTH"
+                                      aria-describedby="send-status" placeholder="Write a message… Type @ to mention someone" />
                     <button type="submit">Send</button>
-                    <p id="send-status" class="error" role="status">{{ $errors->first('message') }}</p>
+                    <p id="send-status" class="error" role="status"></p>
                 </form>
                 @include('anslet::sections.mention-picker')
             @endif

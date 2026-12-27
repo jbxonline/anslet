@@ -406,6 +406,13 @@ it('keeps reports private, prevents duplicates, and removes hidden answers from 
     $this->get($url)->assertSeeText('Report')->assertDontSeeText('Hide message');
     $this->patch($action.'/moderation', ['action' => 'hide'])->assertForbidden();
     $this->postJson($action.'/report', ['reason' => str_repeat('a', 501)])->assertUnprocessable();
+    $reason = str_repeat('a', 501).'<draft>';
+    $this->from($url)->post($action.'/report', ['reason' => $reason])->assertSessionHasErrorsIn("report-$reply->id", 'reason');
+    $page = $this->get($url)->assertOk()->assertSeeInOrder([
+        'class="report-message"', 'open', 'id="reason-'.$reply->id.'"', 'aria-describedby="reason-error"',
+        e($reason), '</textarea>', 'id="reason-error"', 'Send report',
+    ], false);
+    expect(substr_count($page->getContent(), 'id="reason-error"'))->toBe(1);
     $this->post($action.'/report', ['reason' => 'Private <request>', 'user_id' => 99])->assertRedirect($url);
     $this->post($action.'/report', ['reason' => 'Duplicate'])->assertRedirect();
     expect(ForumReport::query()->sole()->user_id)->toBe((string) $this->member->getKey());

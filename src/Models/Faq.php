@@ -31,6 +31,6 @@ class Faq extends Model
 
     public function formattedAnswer(): HtmlString
     {
-        return new HtmlString(FaqAnswer::clean($this->answer));
+        return new HtmlString(FaqAnswer::render($this->answer));
     }
 }

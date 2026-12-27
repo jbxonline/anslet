@@ -20,7 +20,7 @@ Every section uses [the same four audiences](../../README.md#give-readers-access
 
 A [private forum](../../README.md#forums) shares every topic with administrators and everyone who holds at least one selected role. Public forums admit guests for reading and searching. The host can further limit access with `anslet.view-section`. Check the audience before posting or changing permissions. Adding a role or making a forum public exposes previous messages to the new audience. Archiving closes replies and retains the full history.
 
-Include `anslet_forum_topics`, `anslet_forum_messages`, `anslet_forum_readers` and `anslet_forum_reports` in retention, export and deletion procedures. Messages store plain text and a host authentication identifier. The displayed identity follows the current profile source. Avoid reusing identifiers. Keep personal support requests and credentials out of group discussions.
+Include `anslet_forum_topics`, `anslet_forum_messages`, `anslet_forum_readers` and `anslet_forum_reports` in retention, export and deletion procedures. Messages store Markdown and a host authentication identifier. The displayed identity follows the current profile source. Avoid reusing identifiers. Keep personal support requests and credentials out of group discussions.
 
 Following a topic records the subscription and last read message ID. Access checks cover search, the Following list, menu badges and live updates. Losing access suppresses these views. Prior subscriptions become available again if access returns. No messages or alerts are emailed.
 
@@ -30,7 +30,7 @@ Each pending report includes the reporter’s authentication identifier and an o
 
 Every reader of a [Chat channel](../../README.md#chat-channels) can read its full history. Making a channel public or adding another role opens earlier messages to the new audience. Keep individual support requests and credentials out of shared channels. Removing access blocks further reads and posts. It cannot recall messages already delivered.
 
-Include `anslet_chat_messages` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store plain text and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
+Include `anslet_chat_messages` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store Markdown and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
 
 ## Mentions
 
@@ -46,7 +46,7 @@ Include `anslet_feed_entries`, `anslet_feed_replies` and `anslet_feed_reactions`
 
 ## FAQ visibility
 
-Administrators can read drafts and manage all FAQ sections. The [published view](../../README.md#display-published-faqs) checks access. Hosts using the relationship directly must authorise the reader first. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.
+Administrators can read drafts and manage all FAQ sections. Answers are stored as Markdown. Render them with `formattedAnswer()` on host pages. The [published view](../../README.md#display-published-faqs) checks access. Hosts using the relationship directly must authorise the reader first. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.
 
 ## Knowledge base visibility
 

@@ -106,6 +106,25 @@ it('ignores emails, longer handles, link targets, escaped mentions and code in M
     $this->get($this->channel)->assertOk()->assertDontSee('<span class="mention">@sam</span>', false)->assertSee('<code>@sam</code>', false);
 });
 
+it('renders forum Markdown consistently and only notifies mentions in prose', function () {
+    $this->get($this->topics.'/create')->assertSee('data-toolbar="floating"', false);
+    $this->post($this->topics, ['title' => 'Hello', 'message' => 'Hello **@sam** and `@lee_2`']);
+    /** @var ForumTopic $topic */
+    $topic = $this->forum->topics()->sole();
+    $url = $this->topics.'/'.$topic->id;
+    $message = '[Guide](https://example.test/@lee_2) ![Photo](https://example.test/photo.jpg) *welcome*';
+    $this->postJson($url.'/messages', compact('message'))->assertNoContent();
+    expect($topic->messages()->latest('id')->first()->body)->toBe($message)
+        ->and(Mention::query()->sole()->user_id)->toBe((string) $this->sam->getKey());
+
+    $mention = '<strong><span class="mention">@sam</span></strong>';
+    $this->get($url)->assertOk()->assertSee('data-toolbar="floating"', false)
+        ->assertSee($mention, false)->assertSee('<code>@lee_2</code>', false)
+        ->assertSee('Photo <em>welcome</em>', false)->assertDontSee('photo.jpg');
+    $html = $this->getJson($url.'/messages?after=0')->assertOk()->json('html');
+    expect($html)->toContain($mention, 'Photo <em>welcome</em>')->not->toContain('photo.jpg');
+});
+
 it('links opening posts and replies, hides moderated alerts and keeps other notifications unread', function () {
     $this->post($this->topics, ['title' => 'Launch <day>', 'message' => 'Ready @sam?'])->assertSessionMissing('errors');
     /** @var ForumTopic $topic */

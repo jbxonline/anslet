@@ -18,7 +18,7 @@
                         <a href="{{ route('anslet.topics.show', [$section, $entry->topic, 'message' => $entry->id]) }}#message-{{ $entry->id }}">{{ $entry->topic->title }}</a>
                     </h2>
                     <p class="hint">{{ $authors->get($entry->user_id)?->label() ?? 'Member' }} · {{ $entry->created_at->format('M j, Y · H:i') }}</p>
-                    <p dir="auto">{{ $entry->body }}</p>
+                    <div class="markdown" dir="auto">{{ $markdown->render($entry->body) }}</div>
                     <details open>
                         <summary>{{ $entry->reports->count() }} {{ $entry->reports->count() === 1 ? 'report' : 'reports' }}</summary>
                         @foreach ($entry->reports as $report)

@@ -68,7 +68,8 @@
                             @endif
                         </div>
                         @if ($match)
-                            <p class="topic-excerpt">{{ Str::excerpt($match->body, $query, ['radius' => 64]) ?? Str::limit($match->body, 128) }}</p>
+                            @php($excerpt = $markdown->plainText($match->body))
+                            <p class="topic-excerpt">{{ Str::excerpt($excerpt, $query, ['radius' => 64]) ?? Str::limit($excerpt, 128) }}</p>
                         @endif
                     </div>
                     <span class="topic-replies">

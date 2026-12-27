@@ -438,33 +438,12 @@ select:focus, textarea:focus { --field-line: var(--field-focus); outline: none }
 .published { background: light-dark(#e4f7ef, #12372f); color: light-dark(#14694c, #7ae2bd) }
 .faq-editor { max-width: 760px; margin: 0 auto 48px; overflow-wrap: anywhere }
 .faq-editor label { display: block }
-.faq-editor label[for=answer] { margin-top: 20px }
+.faq-editor .anslet-editor, .article-editor .anslet-editor { margin-top: 20px }
 textarea { display: block; min-height: 160px; resize: vertical }
-#editor { margin-top: 7px }
-#editor:has([aria-invalid]) { border-color: var(--danger) }
-#editor:has(#answer-body:focus) { outline: 3px solid #877af8; outline-offset: 2px }
-.tools { display: flex; gap: 4px; padding: 6px 9px; background: var(--subtle); border-radius: 9px 9px 0 0; border-bottom: 1px solid var(--line) }
-.tools button {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    font-size: 17px;
-    color: light-dark(#454d66, #c2c8dc);
-    background: transparent;
-    box-shadow: none;
-    border: 0;
-    border-radius: 6px;
-}
-.tools button:hover, .tools button[aria-pressed=true] { color: var(--accent); background: var(--tint) }
-.tools i { font: italic 700 20px Georgia, serif }
-.tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
-#answer-body { padding: 14px; min-height: 220px; white-space: pre-wrap; outline: none; cursor: text }
-#link-dialog, #profile-prompt { background: var(--surface); color: inherit; width: min(420px, 94vw); border: none; border-radius: 16px; padding: var(--pad) }
-#link-dialog::backdrop, #profile-prompt::backdrop { background: #1c203464 }
-#link-dialog .form-actions { gap: 15px; flex-wrap: wrap }
-#link-dialog button[type=button] { background: none; border: none; box-shadow: none; color: var(--muted); padding: 6px 0 }
-#link-dialog button[type=button]:hover { text-decoration: underline }
-#link-dialog #remove-link { color: var(--danger); margin-right: auto }
+#article-image, #profile-prompt { background: var(--surface); color: inherit; width: min(420px, 94vw); border: none; border-radius: 16px; padding: var(--pad) }
+#article-image::backdrop, #profile-prompt::backdrop { background: #1c203464 }
+#image-file { max-width: 100%; margin-top: 6px }
+#image-file::file-selector-button { padding: 7px 12px; border: 1px solid var(--field-line); border-radius: 7px; color: var(--ink); background: var(--subtle); cursor: pointer }
 .hint { margin-top: 12px; font-size: 14px; color: var(--muted) }
 .form-actions { justify-content: flex-end; gap: 22px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line) }
 .form-actions a { color: var(--muted) }
@@ -483,7 +462,7 @@ button.danger:hover { background: #931934 }
     .empty p { font-size: 14px }
     th, td { padding-block: 13px }
     .section-options { grid-template-columns: 1fr }
-    input:is([type=text], [type=url], [type=number]), select, textarea, #answer-body { font-size: 16px }
+    input:is([type=text], [type=url], [type=number]), select, textarea { font-size: 16px }
     .breadcrumbs { margin-top: 22px }
     .faq-row { flex-direction: column; gap: 10px; padding-block: 14px }
     .faq-actions { width: 100%; gap: 10px; justify-content: space-between; flex-wrap: wrap }
@@ -546,7 +525,7 @@ button.danger:hover { background: #931934 }
 .topic-excerpt { color: var(--ink); margin-top: 8px }
 .topic-replies { gap: 7px; min-width: 110px }
 .topic-row time { width: 125px; text-align: right; flex: none }
-.topic-editor label[for=message], .topic-editor .section-active { margin-top: 20px }
+.topic-editor .section-active { margin-top: 20px }
 .topic-editor .section-active { display: flex }
 .topic-editor .hint { margin: 3px 0 0 27px }
 .topic-controls { gap: 8px; flex-wrap: wrap }
@@ -599,10 +578,10 @@ button.danger:hover { background: #931934 }
 #reply, .topic-closed { padding: 18px var(--pad); background: var(--subtle); border-top: 1px solid var(--line) }
 .topic-closed { color: var(--muted); text-align: center }
 #reply { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px }
-#reply label, #send-status { grid-column: 1 / -1 }
+#send-status { grid-column: 1 / -1 }
 #reply textarea { min-height: 48px; max-height: 40dvh; resize: vertical }
-#reply button { width: auto; padding-inline: 24px }
-#reply button:disabled { opacity: .6; cursor: default }
+#reply button[type=submit] { width: auto; padding-inline: 24px }
+#reply button[type=submit]:disabled { opacity: .6; cursor: default }
 #send-status:empty { display: none }
 @container content (max-width: 850px) {
     .forum-toolbar { flex-direction: column-reverse; align-items: stretch; padding-top: 16px; gap: 0 }
@@ -629,7 +608,7 @@ button.danger:hover { background: #931934 }
     .forum-message time { margin: 0; width: 100% }
     #reply { grid-template-columns: minmax(0, 1fr); row-gap: 10px }
     #reply textarea { margin: 0 }
-    #reply button { justify-self: end }
+    #reply button[type=submit] { justify-self: end }
 }
 .channel {
     height: calc(100dvh - var(--bar-height) - 56px);
@@ -653,7 +632,8 @@ button.danger:hover { background: #931934 }
 .channel #new-messages { position: absolute; bottom: 10px; align-self: center; width: auto; border-radius: 20px; font-size: 13px; padding: 7px 14px }
 .channel #reply { display: block; padding: 14px var(--pad); background: var(--surface) }
 .composer { display: flex; gap: 6px; align-items: end; border-radius: 12px; padding: 6px; border: 1px solid var(--field-line) }
-.composer:focus-within { outline: 2px solid var(--accent); outline-offset: -1px }
+.composer .anslet-editor { flex: 1; min-width: 0 }
+.composer:focus-within { border-color: var(--field-focus) }
 .channel #reply textarea {
     field-sizing: content;
     flex: 1;
@@ -663,11 +643,10 @@ button.danger:hover { background: #931934 }
     margin: 0;
     padding: 8px;
     border: 0;
-    outline: none;
     resize: none;
     font-size: 16px;
 }
-.channel #reply button { font-size: 14px; padding: 9px 15px }
+.channel #reply button[type=submit] { font-size: 14px; padding: 9px 15px }
 .channel #composer-hints { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font-size: 12px }
 @media (max-width: 760px) {
     .channel { margin-block: 12px; height: calc(100dvh - var(--bar-height) - 83px); --pad: 14px }
@@ -676,8 +655,8 @@ button.danger:hover { background: #931934 }
     .channel .hint { font-size: 12px }
 }
 @container content (max-width: 520px) {
-    .channel #reply button { padding: 11px }
-    .channel #reply button span, .channel #send-hint { display: none }
+    .channel #reply button[type=submit] { padding: 11px }
+    .channel #reply button[type=submit] span, .channel #send-hint { display: none }
 }
 
 .support-home { margin: 32px auto 56px; overflow-wrap: anywhere }
@@ -793,12 +772,12 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 .feed .markdown { margin-top: 6px; line-height: 1.6 }
 .forum-message .markdown { font-size: inherit }
 .forum-message .markdown p { white-space: normal; line-height: inherit }
-:is(.feed, .channel) .markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 1.1em; line-height: 1.35; letter-spacing: -.02em }
-:is(.feed, .channel) .markdown h1 { font-size: 1.35em }
-:is(.feed, .channel) .markdown h2 { font-size: 1.2em }
-:is(.feed, .channel) .markdown :is(ul, ol) { padding-inline-start: 1.4em }
-:is(.feed, .channel) .markdown > * { margin-block: .6em 0 }
-:is(.feed, .channel) .markdown > :first-child { margin-top: 0 }
+:is(.feed, .channel, .topic) .markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 1.1em; line-height: 1.35; letter-spacing: -.02em }
+:is(.feed, .channel, .topic) .markdown h1 { font-size: 1.35em }
+:is(.feed, .channel, .topic) .markdown h2 { font-size: 1.2em }
+:is(.feed, .channel, .topic) .markdown :is(ul, ol) { padding-inline-start: 1.4em }
+:is(.feed, .channel, .topic) .markdown > * { margin-block: .6em 0 }
+:is(.feed, .channel, .topic) .markdown > :first-child { margin-top: 0 }
 .timeline .empty code { display: inline-block; margin-top: 12px; background: var(--subtle); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px }
 .feed-actions, .reactions, .feed-actions a, .reactions > span { display: flex; align-items: center; gap: 6px }
 .feed-actions, .reactions { flex-wrap: wrap }
@@ -815,9 +794,7 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 .feed-thread #messages { max-height: max(200px, 40dvh) }
 .feed-thread #reply { grid-template-columns: minmax(0, 1fr); row-gap: 8px }
 .feed-thread #reply textarea { margin: 0 }
-.feed-thread #reply label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px }
-.feed-thread #reply label .hint { margin: 0; font-size: 13px; font-weight: 400 }
-.feed-thread #reply button { justify-self: end }
+.feed-thread #reply button[type=submit] { justify-self: end }
 @container content (max-width: 840px) {
     .feed-layout:has(.feed-thread) { grid-template-columns: minmax(0, 1fr) }
     .feed-layout:has(.feed-thread) .timeline { display: none }

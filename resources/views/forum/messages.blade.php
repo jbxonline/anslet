@@ -1,4 +1,3 @@
-@use('Anslet\Support\MentionText')
 @foreach ($messages as $entry)
     @php
         $hiddenFromViewer = $entry->is_hidden && ! $admin;
@@ -27,7 +26,7 @@
                         <p dir="auto">{{ $entry->body }}</p>
                     </details>
                 @else
-                    <p dir="auto">{{ MentionText::highlight($entry->body) }}</p>
+                    <div class="markdown" dir="auto">{{ $markdown->render($entry->body) }}</div>
                 @endif
                 <div class="message-actions">
                     @if ($canChooseAnswer && ! $entry->is_hidden && ! $entry->is($topic->openingMessage))
@@ -54,15 +53,7 @@
                         @if ($entry->reports_count)
                             <span>Reported</span>
                         @else
-                            <details class="report-message">
-                                <summary>Report</summary>
-                                <form method="post" action="{{ route('anslet.topics.report', [$section, $topic, $entry]) }}">
-                                    @csrf
-                                    <label for="reason-{{ $entry->id }}">Reason for reporting (optional)</label>
-                                    <textarea id="reason-{{ $entry->id }}" name="reason" maxlength="500" rows="2"></textarea>
-                                    <button class="button secondary">Send report</button>
-                                </form>
-                            </details>
+                            @include('anslet::forum.report-form')
                         @endif
                     @endif
                 </div>
