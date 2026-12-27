@@ -19,7 +19,7 @@
             const links = new Map(Array.from(menu.querySelectorAll('a'), link => [link.href, link]));
             for (const row of body.rows) {
                 const link = links.get(row.querySelector('.section-name a')?.href);
-                if (link instanceof HTMLAnchorElement) menu.append(link);
+                if (link instanceof HTMLAnchorElement) link.parentElement.append(link);
             }
         }
 

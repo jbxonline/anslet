@@ -159,7 +159,7 @@ it('keeps basic formatting and safe links and escapes questions', function (stri
 it('rejects non-FAQ sections and IDs belonging to another section', /** @throws Throwable */ function () {
     $this->actingAsAdmin();
     $other = Section::add('General', SectionType::Faq);
-    $chat = Section::add('Support', SectionType::Chat);
+    $chat = Section::add('Support', SectionType::Channel);
     $this->get(route('anslet.faqs.index', $chat))->assertNotFound();
     $this->post(route('anslet.faqs.store', $chat), $this->content)->assertNotFound();
     /** @var Faq $faq */

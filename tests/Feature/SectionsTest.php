@@ -14,7 +14,7 @@ beforeEach(function () {
 
 it('keeps the configured menu on the dashboard and highlights the section on nested pages', /** @throws Throwable */ function () {
     $faq = Section::add('Sales & billing', SectionType::Faq);
-    Section::add('Community', SectionType::Chat);
+    Section::add('Community', SectionType::Channel);
     expect(route('anslet.home'))->toBe(url('/customer/help'));
     $this->get('/anslet')->assertNotFound();
     $this->get('/customer/help')->assertRedirect('/customer/help/sales-billing');
@@ -63,7 +63,7 @@ it('generates a section path independently of the dashboard path', function () {
 it('keeps the configured prefix out of the stored slug', function () {
     $this->get(route('anslet.dashboard'))->assertSee('id="slug-prefix">/customer/help/</span>', false);
 
-    $this->post(route('anslet.sections.store'), ['name' => 'New releases', 'type' => 'system_feed', 'slug' => '   '])
+    $this->post(route('anslet.sections.store'), ['name' => 'New releases', 'type' => 'channel', 'slug' => '   '])
         ->assertRedirect('/ops/support');
 
     expect(Section::query()->sole()->slug)->toBe('new-releases');
@@ -96,13 +96,12 @@ it('saves a custom section slug and lists it after reload', function (string $ty
     ['knowledge_base', 'Knowledge base'],
     ['documentation', 'Documentation'],
     ['forum', 'Forum'],
-    ['chat', 'Chat'],
-    ['system_feed', 'System feed'],
+    ['channel', 'Channel'],
 ]);
 
 it('configures only the chosen section and updates its dashboard order and status', /** @throws Throwable */ function () {
     $section = Section::add('Questions', SectionType::Faq);
-    $other = Section::add('News', SectionType::SystemFeed);
+    $other = Section::add('News', SectionType::Channel);
     $url = '/ops/support/sections/'.$section->id;
 
     $this->get($url.'/edit')->assertOk()
@@ -145,7 +144,7 @@ it('allows a section to keep its slug when renamed', /** @throws Throwable */ fu
 })->with(['billing', 'customer-billing']);
 
 it('shows validation errors on the settings page and preserves saved data', /** @throws Throwable */ function () {
-    $section = Section::add('General', SectionType::Chat);
+    $section = Section::add('General', SectionType::Channel);
     $other = Section::add('Orders', SectionType::Faq);
     $edit = route('anslet.sections.edit', $section);
     $update = route('anslet.sections.update', $section);
@@ -176,7 +175,7 @@ it('keeps FAQ content attached and prevents changing its section type', /** @thr
     $details = ['name' => 'Orders', 'slug' => 'orders'];
 
     $this->get(route('anslet.sections.edit', $section))->assertOk()->assertSee('name="type" disabled', false);
-    $this->put($url, $details + ['type' => 'chat'])->assertSessionHasErrors('type');
+    $this->put($url, $details + ['type' => 'channel'])->assertSessionHasErrors('type');
     $this->put($url, $details)->assertRedirect('/ops/support');
 
     expect($section->refresh()->type)->toBe(SectionType::Faq);
@@ -209,12 +208,12 @@ it('rejects a duplicate custom slug and keeps the submitted form values', functi
     $this->post(route('anslet.sections.store'), ['name' => 'Billing', 'type' => 'faq']);
     $this->from(route('anslet.dashboard'))->post(route('anslet.sections.store'), [
         'name' => 'Invoices',
-        'type' => 'chat',
+        'type' => 'channel',
         'slug' => 'billing',
     ])->assertRedirect(route('anslet.dashboard'))->assertSessionHasErrors('slug');
 
     $this->get(route('anslet.dashboard'))->assertOk()
-        ->assertSee('value="chat" checked', false)
+        ->assertSee('value="channel" checked', false)
         ->assertSee('value="Invoices"', false)
         ->assertSee('value="billing"', false)
         ->assertSee('id="slug-error"', false);
@@ -237,7 +236,7 @@ it('rejects invalid section data', function (array $input, array $errors) {
     $this->assertDatabaseCount('anslet_sections', 0);
 })->with([
     'missing fields' => [[], ['name', 'type']],
-    'blank name' => [['name' => '   ', 'type' => 'chat'], ['name']],
+    'blank name' => [['name' => '   ', 'type' => 'channel'], ['name']],
     'long name' => [['name' => str_repeat('x', 101), 'type' => 'forum'], ['name']],
     'unknown type' => [['name' => 'Inbox', 'type' => 'ticket'], ['type']],
     'array input' => [['name' => ['Help'], 'type' => ['faq'], 'slug' => ['help']], ['name', 'type', 'slug']],

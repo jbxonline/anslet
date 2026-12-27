@@ -18,7 +18,7 @@ return [
         // 'host' uses header.profile_url. 'anslet' keeps a separate support profile.
         'driver' => 'host',
 
-        // When false, users can dismiss the Forum and Chat setup prompt.
+        // When false, users can dismiss the forum and channel setup prompt.
         'required' => true,
 
         // Fields on the authenticated user. Dot notation can follow a relationship.

@@ -3,11 +3,12 @@
     $name = old('name', $section?->name);
     $slug = old('slug', $section?->slug);
 @endphp
-<label for="name">Section name</label>
+<label for="name"><span class="section-name-label">Section name</span><span class="channel-name-label">Channel name</span></label>
 <input id="name" name="name" type="text" required maxlength="100"
        data-required-message="Enter a section name." placeholder="e.g. Getting started" value="{{ is_string($name) ? $name : '' }}"
        @error('name') aria-invalid="true" aria-describedby="name-error" @enderror>
 <x-anslet::form-error name="name" />
+<p class="hint channel-name-label">For example, beta-feedback. Leave off the leading #.</p>
 <label for="slug">Section slug{{ $section ? '' : ' (optional)' }}</label>
 <div class="slug-input" data-control>
     <span id="slug-prefix">{{ Section::urlPrefix() }}</span>

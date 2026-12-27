@@ -7,7 +7,7 @@ use Anslet\Enums\SectionVisibility;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanViewSection;
-use Anslet\Models\FeedSettings;
+use Anslet\Models\ChannelSettings;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
 use Anslet\Support\SupportHome;
@@ -92,8 +92,7 @@ class SectionController
                 ? app(FaqController::class)->index($section)
                 : app(FaqController::class)->read($section),
             SectionType::Forum => app(ForumController::class)->index($request, $section),
-            SectionType::Chat => app(ChatController::class)->index($request, $section),
-            SectionType::SystemFeed => app(FeedController::class)->index($request, $section),
+            SectionType::Channel => app(ChannelController::class)->index($request, $section),
         };
     }
 
@@ -157,7 +156,7 @@ class SectionController
             match ($previous) {
                 SectionType::KnowledgeBase, SectionType::Documentation => $section->knowledgeBaseSettings()->delete(),
                 SectionType::Forum => $section->forumSettings()->delete(),
-                SectionType::SystemFeed => $section->feedSettings()->delete(),
+                SectionType::Channel => $section->channelSettings()->delete(),
                 default => null,
             };
         } elseif ($settings === null) {
@@ -168,12 +167,8 @@ class SectionController
             $section->knowledgeBaseSettings()->updateOrCreate([], ['author_roles' => $settings['author_roles'] ?? []]);
         } elseif ($section->type === SectionType::Forum) {
             $section->forumSettings()->updateOrCreate([], ['allow_user_topics' => $settings['allow_user_topics'] ?? false]);
-        } elseif ($section->type === SectionType::SystemFeed) {
-            $section->feedSettings()->updateOrCreate([], ($settings ?? []) + [
-                'channel' => trim(preg_replace('/[^a-z]+/', '-', strtolower($section->slug)), '-') ?: 'updates',
-                'allow_reactions' => false,
-                'allow_replies' => false,
-            ]);
+        } elseif ($section->type === SectionType::Channel) {
+            $section->channelSettings()->updateOrCreate([], $settings ?? []);
         }
     }
 
@@ -227,6 +222,9 @@ class SectionController
         }
 
         $type = $request->input('type', $section?->type->value);
+        if ($type === SectionType::Channel->value && is_string($request->input('name'))) {
+            $request->merge(['name' => ltrim($request->input('name'), '# ')]);
+        }
         $usesArticles = is_string($type) && SectionType::tryFrom($type)?->usesArticles();
         if ($usesArticles) {
             $rules['knowledge_base'] = [Rule::array(['author_roles'])];
@@ -235,14 +233,20 @@ class SectionController
         } elseif ($type === SectionType::Forum->value) {
             $rules['forum'] = [Rule::array(['allow_user_topics'])];
             $rules['forum.allow_user_topics'] = ['boolean'];
-        } elseif ($type === SectionType::SystemFeed->value && $request->has('feed')) {
-            $rules['feed'] = [Rule::array(['channel', 'allow_reactions', 'allow_replies'])];
-            $rules['feed.channel'] = [
-                ...FeedSettings::CHANNEL_RULES,
-                Rule::unique(FeedSettings::class, 'channel')->ignore($section?->id, 'section_id'),
-            ];
-            $rules['feed.allow_reactions'] = ['boolean'];
-            $rules['feed.allow_replies'] = ['boolean'];
+        } elseif ($type === SectionType::Channel->value && $request->has('channel')) {
+            $rules['channel'] = [Rule::array(['posting', 'posting_roles', 'publishing_key', 'allow_system', 'allow_reactions', 'allow_replies'])];
+            $rules['channel.posting'] = ['required', Rule::in(array_keys(ChannelSettings::POSTING))];
+            $rules['channel.posting_roles'] = ['exclude_unless:channel.posting,roles', 'required', 'array', 'list'];
+            $rules['channel.posting_roles.*'] = ['string', 'distinct'];
+            $rules['channel.allow_system'] = ['boolean'];
+            if ($request->boolean('channel.allow_system')) {
+                $rules['channel.publishing_key'] = [
+                    ...ChannelSettings::PUBLISHING_KEY_RULES,
+                    Rule::unique(ChannelSettings::class, 'publishing_key')->ignore($section?->id, 'section_id'),
+                ];
+            }
+            $rules['channel.allow_reactions'] = ['boolean'];
+            $rules['channel.allow_replies'] = ['boolean'];
         }
 
         $input = $request->validate($rules, [
@@ -251,9 +255,11 @@ class SectionController
             'type.enum' => 'Choose a section type from the list.',
             'visibility.enum' => 'Choose who can view this section.',
             'position.min' => 'Set the display position to :min or higher.',
-            'feed.channel.regex' => 'Use lowercase letters separated by single hyphens for the channel name.',
-            'feed.channel.unique' => 'This channel name is already in use.',
-            'feed.channel.required' => 'Enter a channel name.',
+            'channel.publishing_key.regex' => 'Use lowercase letters separated by single hyphens for the publishing key.',
+            'channel.publishing_key.unique' => 'This publishing key is already in use.',
+            'channel.publishing_key.required' => 'Enter a publishing key.',
+            'channel.posting_roles.required' => 'Choose at least one posting role.',
+            'channel.posting.in' => 'Choose who can post in this channel.',
             'slug.alpha_dash' => 'Use letters, numbers, hyphens or underscores for the slug.',
             'slug.not_in' => 'This slug is reserved for the dashboard.',
         ]);
@@ -270,9 +276,17 @@ class SectionController
         }
 
         $authors = $input['knowledge_base']['author_roles'] ?? [];
-        if (! empty($input['roles']) || $authors) {
+        if (isset($input['channel'])) {
+            $input['channel']['posting_roles'] = $input['channel']['posting'] === 'roles' ? $input['channel']['posting_roles'] : [];
+            // Disabling publication reserves the existing key, even across renames.
+            if (! $request->boolean('channel.allow_system')) {
+                unset($input['channel']['publishing_key']);
+            }
+        }
+        $posters = $input['channel']['posting_roles'] ?? [];
+        if (! empty($input['roles']) || $authors || $posters) {
             $available = AnsletRoles::all(countUsers: false)->map->key()->all();
-            foreach (['roles' => $input['roles'] ?? [], 'knowledge_base.author_roles' => $authors] as $field => $keys) {
+            foreach (['roles' => $input['roles'] ?? [], 'knowledge_base.author_roles' => $authors, 'channel.posting_roles' => $posters] as $field => $keys) {
                 if (array_diff($keys, $available)) {
                     throw ValidationException::withMessages([$field => 'Choose roles available to this application.']);
                 }
@@ -280,8 +294,8 @@ class SectionController
         }
 
         $settings = $usesArticles
-            ? ['author_roles' => $authors] : ($input['forum'] ?? $input['feed'] ?? null);
-        unset($input['knowledge_base'], $input['forum'], $input['feed']);
+            ? ['author_roles' => $authors] : ($input['forum'] ?? $input['channel'] ?? null);
+        unset($input['knowledge_base'], $input['forum'], $input['channel']);
 
         return [$input, $settings];
     }

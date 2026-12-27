@@ -26,7 +26,7 @@ beforeEach(/** @throws Throwable */ function () {
     $this->alex = User::query()->forceCreate(['name' => 'Alex <Staff>', 'handle' => 'alex', 'email' => 'alex@example.test', 'password' => 'unused']);
     $this->lee = User::query()->forceCreate(['name' => 'Lee Jones', 'handle' => '@Lee_2', 'email' => 'lee@example.test', 'password' => 'unused']);
     $this->sam = User::query()->forceCreate(['name' => 'Sam <Smith>', 'handle' => 'sam', 'email' => 'sam@example.test', 'password' => 'unused']);
-    $this->chat = Section::add('Lounge', SectionType::Chat);
+    $this->chat = Section::add('Lounge', SectionType::Channel);
     $this->chat->update(['visibility' => 'public']);
     $this->forum = Section::add('Feedback', SectionType::Forum);
     $this->forum->update(['visibility' => 'public']);
@@ -245,7 +245,7 @@ it('paginates notifications and jumps to an older message in the correct channel
     $url = $this->channel.'?message='.$first->chat_message_id;
     $this->post($open)->assertRedirect($url.'#message-'.$first->chat_message_id);
     $this->get($url)->assertOk()->assertSeeText('#1!')->assertSeeText('Newer messages');
-    $other = Section::add('Other', SectionType::Chat);
+    $other = Section::add('Other', SectionType::Channel);
     $other->update(['visibility' => 'public']);
     $this->get('/customer/help/other?message='.$first->chat_message_id)->assertNotFound();
 });

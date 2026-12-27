@@ -48,7 +48,7 @@ it('denies access by default and ignores client-supplied privileges', function (
     $this->get('/anslet/dashboard')->assertForbidden();
     $this->post('/anslet/dashboard/sections', [
         'name' => 'Private',
-        'type' => 'chat',
+        'type' => 'channel',
         'admin' => true,
         'email' => 'admin@example.test',
     ])->assertForbidden();
@@ -77,7 +77,7 @@ it('uses the admin gate for the dashboard, menu, sections and direct submissions
     $this->view('anslet::layout')->assertDontSeeText('Anslet Dashboard');
     $this->get('/anslet/dashboard')->assertForbidden();
     $this->get(route('anslet.sections.show', $section))->assertForbidden();
-    $this->post('/anslet/dashboard/sections', ['name' => 'Private', 'type' => 'chat'])->assertForbidden();
+    $this->post('/anslet/dashboard/sections', ['name' => 'Private', 'type' => 'channel'])->assertForbidden();
     $this->assertDatabaseCount('anslet_sections', 1);
 });
 
@@ -85,7 +85,7 @@ it('allows a listed email on a user without Spatie and rechecks on submission', 
     $this->actingAsAdmin()->get('/anslet/dashboard')
         ->assertOk()
         ->assertSee('No sections yet')
-        ->assertSeeInOrder(['FAQ', 'Knowledge base', 'Documentation', 'Forum', 'Chat', 'System feed'])
+        ->assertSeeInOrder(['FAQ', 'Knowledge base', 'Documentation', 'Forum', 'Channel'])
         ->assertSee('name="_token"', false);
 
     config(['anslet.admins.emails' => ['other@example.test'], 'anslet.admins.role' => 'support']);
@@ -124,6 +124,6 @@ it('allows a Spatie role independently of the email list until revoked', functio
 
     $user->removeRole('support');
     $this->get(route('anslet.dashboard'))->assertForbidden();
-    $this->post(route('anslet.sections.store'), ['name' => 'Restricted', 'type' => 'chat'])->assertForbidden();
+    $this->post(route('anslet.sections.store'), ['name' => 'Restricted', 'type' => 'channel'])->assertForbidden();
     $this->assertDatabaseCount('anslet_sections', 1);
 });

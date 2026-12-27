@@ -4,38 +4,39 @@
         let log = document.getElementById('messages');
         const jump = document.getElementById('new-messages');
         // Keep the opening post in view when a short forum thread nearly fits.
-        const linkedMessage = location.hash.startsWith('#message-');
+        const linkedMessage = /^#(message|update)-/.test(location.hash);
         if (!linkedMessage && log.children.length > 1 && log.scrollHeight - log.clientHeight >= log.firstElementChild.offsetHeight) {
             log.scrollTop = log.scrollHeight;
         }
 
         /** @type {HTMLFormElement} */
         const form = document.getElementById('reply');
-        if (!form || !window.fetch) return;
+        if ((!form && !conversation.dataset.poll) || !window.fetch) return;
 
         const status = document.getElementById('send-status');
         /** @type {HTMLTextAreaElement} */
         const input = document.getElementById('message');
-        const send = form.querySelector('button[type="submit"]');
+        const send = form?.querySelector('button[type="submit"]');
         const read = () => input.ansletEditor?.read() ?? input.value;
         const focus = () => input.ansletEditor ? input.ansletEditor.focus() : input.focus();
-        const context = form.elements.namedItem('context');
+        const context = form?.elements.namedItem('context')?.value || conversation.dataset.context;
         const headers = { Accept: 'application/json' };
         const reconnecting = 'Checking for new messages again shortly…';
-        let timer, pending, stopped = false;
+        let timer, pending, stopped = false, postingRevoked = false;
 
         const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 48;
         if (jump) {
             let following = !linkedMessage;
             jump.addEventListener('click', () => {
                 log.scrollTop = log.scrollHeight;
-                focus();
+                if (form) focus();
+                else log.focus();
             });
             log.addEventListener('scroll', () => {
                 following = atBottom();
                 if (following) jump.hidden = true;
             });
-            if (matchMedia('(pointer: fine)').matches && form.requestSubmit) {
+            if (form && matchMedia('(pointer: fine)').matches && form.requestSubmit) {
                 document.getElementById('send-hint').hidden = false;
                 input.closest('.anslet-editor').addEventListener('keydown', event => {
                     if (event.target !== input && !event.target.isContentEditable) return;
@@ -55,12 +56,14 @@
         function stop(text) {
             stopped = true;
             clearTimeout(timer);
-            send.disabled = true;
+            if (send) send.disabled = true;
             status.textContent = text;
         }
 
         function unavailable(code) {
             conversation.replaceChildren();
+            document.getElementById('timeline')?.replaceChildren();
+            document.querySelector('.feed-thread .feed-entry')?.replaceChildren();
             stop(code === 409
                 ? 'The conversation or its audience changed. Reload before sending.'
                 : 'This conversation is no longer available. Reload to check your access.');
@@ -71,14 +74,14 @@
         }
 
         async function refresh() {
-            const url = new URL(form.action);
+            const url = new URL(conversation.dataset.poll || form.action);
             url.searchParams.set('after', log.lastElementChild?.dataset.message || '0');
-            if (context) url.searchParams.set('context', context.value);
+            if (context) url.searchParams.set('context', context);
             try {
                 const response = await fetch(url, { headers, cache: 'no-store' });
                 if ([401, 403, 404, 409].includes(response.status)) return unavailable(response.status);
                 if (!response.ok) return retryLater();
-                const { html, open, revision, more } = await response.json();
+                const { html, open, revision, more, canPost } = await response.json();
                 if (stopped) return;
                 const follow = atBottom();
                 if (revision !== undefined && revision !== Number(conversation.dataset.revision)) {
@@ -100,6 +103,11 @@
                     if (jump && !follow) jump.hidden = false;
                 }
                 if (follow) log.scrollTop = log.scrollHeight;
+                if (form && canPost === false) {
+                    postingRevoked = true;
+                    send.disabled = true;
+                    status.textContent = 'Your posting access changed. Reload to see the latest channel settings.';
+                }
                 if (open === false) stop('Replies are closed. Reload to see the latest topic settings.');
                 if (status.textContent === reconnecting) status.textContent = '';
                 return more;
@@ -119,7 +127,7 @@
         timer = setTimeout(poll, 5000);
         document.addEventListener('visibilitychange', poll);
 
-        form.addEventListener('submit', async event => {
+        form?.addEventListener('submit', async event => {
             event.preventDefault();
             if (send.disabled) return;
             send.disabled = true;
@@ -155,7 +163,7 @@
             } catch {
                 failed();
             } finally {
-                send.disabled = stopped;
+                send.disabled = stopped || postingRevoked;
             }
         });
     })();

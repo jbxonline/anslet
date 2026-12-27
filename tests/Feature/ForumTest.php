@@ -45,7 +45,7 @@ function addForum(array $settings = ['visibility' => 'public', 'forum' => ['allo
 
 it('opens public forums to guests and signed-in users, honours a host veto and keeps other sections private', /** @throws Throwable */ function () {
     $section = addForum();
-    Section::add('Staff only', SectionType::Chat);
+    Section::add('Staff only', SectionType::Channel);
     $this->actingAsGuest()->get($this->forum)->assertOk()->assertDontSeeText('New topic');
     $this->postJson($this->topics, $this->opening)->assertUnauthorized();
     $this->actingAs($this->member)->get('/customer/help')->assertRedirect($this->forum);
@@ -69,7 +69,7 @@ it('restricts private forums, navigation, shortcuts, history and polling to curr
     $this->get(route('anslet.sections.edit', $section))->assertOk()
         ->assertSee('value="'.$second->key().'" checked', false)->assertDontSee('value="'.$other->key().'" checked', false);
     $home = Section::add('Start', SectionType::SupportHome);
-    Section::add('Public chat', SectionType::Chat);
+    Section::add('Public chat', SectionType::Channel);
     $this->put(route('anslet.sections.update', $home), [
         'name' => 'Start', 'slug' => 'start', 'shortcuts' => ['section:'.$section->id],
     ])->assertSessionMissing('errors');
@@ -96,7 +96,7 @@ it('restricts private forums, navigation, shortcuts, history and polling to curr
 it('checks only the current forum on each chat poll and still respects the host gate', /** @throws Throwable */ function () {
     $section = addForum();
     Section::add('Other forum', SectionType::Forum);
-    Section::add('Other chat', SectionType::Chat);
+    Section::add('Other chat', SectionType::Channel);
     $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
     $messages = route('anslet.topics.messages', [$section, ForumTopic::query()->sole()]);
     $checked = [];
@@ -217,7 +217,7 @@ it('keeps read-only and archived history accessible and restores the previous re
     $this->postJson($url.'/messages', ['message' => 'No'])->assertForbidden();
     $this->actingAs($this->admin)->patch($url, ['is_archived' => 1])->assertRedirect($url);
     $this->get($url)->assertSeeText('Restore topic');
-    $this->put(route('anslet.sections.update', $section), ['type' => 'chat'] + TEST_FORUM_DETAILS)->assertSessionHasErrors('type');
+    $this->put(route('anslet.sections.update', $section), ['type' => 'channel'] + TEST_FORUM_DETAILS)->assertSessionHasErrors('type');
     $this->get(route('anslet.sections.edit', $section))->assertSee('name="type" disabled', false);
     $this->actingAs($this->member)->get($this->forum)->assertDontSeeText($this->opening['title']);
     $this->get($this->forum.'?archived=1')->assertSeeText($this->opening['title']);
@@ -244,7 +244,7 @@ it('scopes every topic action to an active forum and prevents bypassing profile 
     $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
     $topic = ForumTopic::query()->sole();
     $url = $this->topics.'/'.$topic->id;
-    foreach ([SectionType::Forum, SectionType::Chat] as $type) {
+    foreach ([SectionType::Forum, SectionType::Channel] as $type) {
         $other = Section::add('Another '.$type->label(), $type);
         $wrong = route('anslet.topics.show', [$other, $topic]);
         $this->get($wrong)->assertNotFound();

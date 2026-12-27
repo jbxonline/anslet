@@ -37,7 +37,7 @@
             @includeWhen($settings, 'anslet::sections.home-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type->usesArticles()), 'anslet::sections.knowledge-base-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Forum), 'anslet::sections.forum-settings')
-            @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::SystemFeed), 'anslet::sections.feed-settings')
+            @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Channel), 'anslet::sections.channel-settings')
             <div class="form-actions">
                 <a href="{{ route('anslet.dashboard') }}">Cancel</a>
                 <button type="submit">Save changes</button>

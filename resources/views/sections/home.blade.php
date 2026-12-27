@@ -59,7 +59,7 @@
                 <div class="home-grid">
                     @foreach ($sources as $item)
                         <a class="panel" href="{{ route('anslet.sections.show', $item) }}">
-                            @include('anslet::icon', ['type' => $item->type])
+                            @include('anslet::icon', ['source' => $item])
                             <span>{{ $item->name }}</span>
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                                 <path d="m6 3 5 5-5 5"/>

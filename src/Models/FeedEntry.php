@@ -3,12 +3,15 @@
 namespace Anslet\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $section_id
+ * @property ?int $chat_message_id
+ * @property ?ChatMessage $chatMessage
  * @property string $message
  * @property ?string $event_id
  * @property Carbon $created_at
@@ -22,6 +25,12 @@ class FeedEntry extends Model
     protected $table = 'anslet_feed_entries';
 
     protected $fillable = ['message', 'event_id'];
+
+    /** @return BelongsTo<ChatMessage, $this> */
+    public function chatMessage(): BelongsTo
+    {
+        return $this->belongsTo(ChatMessage::class);
+    }
 
     /** @return HasMany<FeedReply, $this> */
     public function replies(): HasMany

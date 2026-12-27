@@ -12,12 +12,12 @@ final class MessageHistory
 {
     public const int PAGE_SIZE = 50;
 
-    public static function page(Request $request, HasMany $messages, ?HasMany $visible = null): CursorPaginator
+    public static function page(Request $request, HasMany $messages, ?HasMany $visible = null, string $linkColumn = 'id'): CursorPaginator
     {
         $cursor = null;
         if ($request->has('message')) {
             /** @var Model $match */
-            $match = (clone ($visible ?? $messages))->findOrFail($request->integer('message'));
+            $match = (clone ($visible ?? $messages))->where($linkColumn, $request->integer('message'))->firstOrFail();
             // Keep live replies available when the linked message is still on the latest page.
             if ((clone $messages)->where('id', '>', $match->getKey())->offset(self::PAGE_SIZE - 1)->limit(1)->exists()) {
                 $cursor = new Cursor(['id' => $match->getKey() + 1]);

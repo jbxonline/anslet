@@ -98,7 +98,7 @@ class EnsureCanViewSection
             SectionVisibility::Registered => $user !== null,
             SectionVisibility::Private => $user && $section->roles && array_intersect($section->roles, $roles ?? self::roleKeys($user)),
             SectionVisibility::Hidden => false,
-            null => $user && $hasGate && $section->type !== SectionType::SystemFeed,
+            null => $user && $hasGate,
         };
 
         return $allowed && (! $hasGate || Gate::forUser($user)->allows($gate, $section));

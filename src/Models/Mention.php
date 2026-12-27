@@ -65,7 +65,7 @@ class Mention extends Model
             ->leftJoin('anslet_forum_messages as reply', 'reply.id', '=', 'anslet_mentions.forum_message_id')
             ->leftJoin('anslet_forum_topics as topic', 'topic.id', '=', 'reply.topic_id')
             ->where(fn ($visible) => $visible
-                ->whereIn('chat.section_id', $sections->where('type', SectionType::Chat)->modelKeys())
+                ->whereIn('chat.section_id', $sections->where('type', SectionType::Channel)->modelKeys())
                 ->orWhere(fn ($forum) => $forum->where('reply.is_hidden', false)
                     ->whereIn('topic.section_id', $sections->where('type', SectionType::Forum)->modelKeys())))
             ->select('anslet_mentions.*', 'chat.section_id as channel_id', 'topic.section_id as forum_id',

@@ -1,10 +1,9 @@
 <?php
 
 use Anslet\Http\Controllers\BrandingController;
-use Anslet\Http\Controllers\ChatController;
+use Anslet\Http\Controllers\ChannelController;
 use Anslet\Http\Controllers\EditorAssetController;
 use Anslet\Http\Controllers\FaqController;
-use Anslet\Http\Controllers\FeedController;
 use Anslet\Http\Controllers\ForumController;
 use Anslet\Http\Controllers\ForumMessageController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
@@ -87,9 +86,9 @@ Route::middleware('web')
                     Route::delete('{article}', 'destroy')->middleware(EnsureAdmin::class)->name('destroy');
                 });
             Route::get('{section:slug}/mentions', [MentionController::class, 'suggestions'])->middleware('auth')->name('mentions');
-            Route::get('{section:slug}/messages', [ChatController::class, 'messages'])->name('chat.messages');
-            Route::post('{section:slug}/messages', [ChatController::class, 'store'])->middleware('auth')->name('chat.store');
-            Route::prefix('{section:slug}/updates')->controller(FeedController::class)
+            Route::get('{section:slug}/messages', [ChannelController::class, 'messages'])->name('chat.messages');
+            Route::post('{section:slug}/messages', [ChannelController::class, 'store'])->middleware('auth')->name('chat.store');
+            Route::prefix('{section:slug}/updates')->controller(ChannelController::class)
                 ->where(['entry' => '[0-9]+'])->name('feed.')->group(function () {
                     Route::get('/', 'updates')->name('updates');
                     Route::get('{entry}', 'index')->name('thread');

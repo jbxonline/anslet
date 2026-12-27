@@ -23,7 +23,7 @@ use Throwable;
  * @property list<string>|null $roles
  * @property ?ForumSettings $forumSettings
  * @property ?KnowledgeBaseSettings $knowledgeBaseSettings
- * @property ?FeedSettings $feedSettings
+ * @property ?ChannelSettings $channelSettings
  */
 class Section extends Model
 {
@@ -84,14 +84,19 @@ class Section extends Model
         return $this->hasMany(ChatMessage::class);
     }
 
-    /** @return HasOne<FeedSettings, $this> */
-    public function feedSettings(): HasOne
+    /** @return HasOne<ChannelSettings, $this> */
+    public function channelSettings(): HasOne
     {
-        return $this->hasOne(FeedSettings::class);
+        return $this->hasOne(ChannelSettings::class);
+    }
+
+    public function hasChat(): bool
+    {
+        return $this->type === SectionType::Channel && ($this->channelSettings->posting !== 'nobody' || $this->chatMessages()->exists());
     }
 
     /** @return HasMany<FeedEntry, $this> */
-    public function feedEntries(): HasMany
+    public function posts(): HasMany
     {
         return $this->hasMany(FeedEntry::class);
     }
@@ -101,8 +106,7 @@ class Section extends Model
         return match ($this->type) {
             SectionType::Faq => $this->faqs()->exists(),
             SectionType::Forum => $this->topics()->exists(),
-            SectionType::Chat => $this->chatMessages()->exists(),
-            SectionType::SystemFeed => $this->feedEntries()->exists(),
+            SectionType::Channel => $this->posts()->exists(),
             SectionType::KnowledgeBase, SectionType::Documentation => KnowledgeBaseArticle::query()->where('section_id', $this->id)->exists(),
             default => false,
         };
@@ -158,7 +162,12 @@ class Section extends Model
                 $position = static::query()->max('position') + 1;
             }
 
-            return static::createWithSlug(compact('name', 'type', 'position', 'visibility', 'roles'), $slug);
+            $section = static::createWithSlug(compact('name', 'type', 'position', 'visibility', 'roles'), $slug);
+            if ($type === SectionType::Channel) {
+                $section->channelSettings()->create();
+            }
+
+            return $section;
         }, 5);
     }
 

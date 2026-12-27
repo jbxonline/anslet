@@ -8,7 +8,7 @@
         <div class="title section-title">
             <div>
                 <h1>
-                    @include('anslet::icon', ['type' => $section->type])
+                    @include('anslet::icon', ['source' => $section])
                     {{ $section->name }}
                 </h1>
                 <p class="forum-audience">@include('anslet::sections.audience-label', ['kind' => 'forum'])</p>
@@ -37,7 +37,7 @@
                 @endphp
                 <a class="topic-row" href="{{ $match ? $link.'?message='.$match->id.'#message-'.$match->id : $link }}">
                     @if ($topic->openingMessage->is_hidden)
-                        @include('anslet::icon', ['type' => $section->type])
+                        @include('anslet::icon', ['source' => $section])
                     @else
                         @include('anslet::avatar', ['avatar' => $author?->avatar])
                     @endif

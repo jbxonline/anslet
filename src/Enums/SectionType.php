@@ -2,6 +2,8 @@
 
 namespace Anslet\Enums;
 
+use Anslet\Support\FontAwesome;
+
 enum SectionType: string
 {
     case SupportHome = 'support_home';
@@ -9,17 +11,29 @@ enum SectionType: string
     case KnowledgeBase = 'knowledge_base';
     case Documentation = 'documentation';
     case Forum = 'forum';
-    case Chat = 'chat';
-    case SystemFeed = 'system_feed';
+    case Channel = 'channel';
 
     public function isInteractive(): bool
     {
-        return $this === self::Forum || $this === self::Chat;
+        return $this === self::Forum || $this === self::Channel;
     }
 
     public function usesArticles(): bool
     {
         return $this === self::KnowledgeBase || $this === self::Documentation;
+    }
+
+    /** @return array{icon: string, color: string} */
+    public function appearance(): array
+    {
+        return match ($this) {
+            self::SupportHome => ['icon' => 'house', 'color' => FontAwesome::COLORS['Indigo']],
+            self::Faq => ['icon' => 'circle-question', 'color' => FontAwesome::COLORS['Pink']],
+            self::KnowledgeBase => ['icon' => 'book-open', 'color' => FontAwesome::COLORS['Blue']],
+            self::Documentation => ['icon' => 'file-lines', 'color' => FontAwesome::COLORS['Teal']],
+            self::Forum => ['icon' => 'comments', 'color' => FontAwesome::COLORS['Orange']],
+            self::Channel => ['icon' => 'hashtag', 'color' => FontAwesome::COLORS['Green']],
+        };
     }
 
     public function label(): string
@@ -30,8 +44,7 @@ enum SectionType: string
             self::KnowledgeBase => 'Knowledge base',
             self::Documentation => 'Documentation',
             self::Forum => 'Forum',
-            self::Chat => 'Chat',
-            self::SystemFeed => 'System feed',
+            self::Channel => 'Channel',
         };
     }
 }

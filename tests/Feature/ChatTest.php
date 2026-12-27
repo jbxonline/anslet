@@ -26,14 +26,14 @@ beforeEach(function () {
         'name' => 'Lee <Tester>', 'handle' => 'lee', 'email' => 'member@example.test', 'password' => 'unused',
     ]);
     $this->actingAs($this->admin);
-    $this->details = ['name' => 'General', 'slug' => 'general', 'type' => 'chat'];
+    $this->details = ['name' => 'General', 'slug' => 'general', 'type' => 'channel'];
     $this->channel = '/customer/help/general';
     $this->messages = $this->channel.'/messages';
 });
 
 function addChat(array $settings = ['visibility' => 'public'], string $name = 'General'): Section
 {
-    test()->post(route('anslet.sections.store'), ['name' => $name, 'type' => 'chat'] + $settings)
+    test()->post(route('anslet.sections.store'), ['name' => $name, 'type' => 'channel'] + $settings)
         ->assertSessionMissing('errors')->assertRedirect(route('anslet.dashboard'));
 
     return Section::query()->where('name', $name)->sole();
@@ -46,7 +46,7 @@ it('defaults new channels to admins only and keeps the host gate for unconfigure
     $section = Section::query()->sole();
     expect($section->visibility->value)->toBe('hidden')->and($section->roles)->toBe([]);
     $this->get($this->channel)->assertSeeText('Admins only');
-    $legacy = Section::add('Old channel', SectionType::Chat);
+    $legacy = Section::add('Old channel', SectionType::Channel);
     $this->get(route('anslet.sections.edit', $legacy))->assertSee('Keep host access');
     $this->actingAs($this->member)->get('/customer/help/old-channel')->assertForbidden();
     Gate::define('anslet.view-section', fn () => true);

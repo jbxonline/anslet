@@ -2,6 +2,7 @@
 
 namespace Anslet\Http\Controllers;
 
+use Anslet\Enums\SectionType;
 use Anslet\Models\Section;
 use Anslet\Support\MentionDirectory;
 use Anslet\Support\MentionInbox;
@@ -17,6 +18,7 @@ class MentionController
     {
         abort_unless($section->type->isInteractive(), 404);
         abort_unless(Profile::forUser($request->user())->canInteract(), 403);
+        abort_if($section->type === SectionType::Channel && ! $section->channelSettings->canPost($request->user()), 403);
         $input = $request->validate(['query' => ['nullable', 'string', 'max:100']]);
 
         return response()->json(MentionDirectory::suggestions($section, $input['query'] ?? ''))

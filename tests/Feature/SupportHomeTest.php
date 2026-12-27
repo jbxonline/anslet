@@ -51,8 +51,8 @@ function homeAnswer(Section $section, string $question): Faq
 
 it('shifts all positions exactly once, including ties, gaps and hidden sections', /** @throws Throwable */ function () {
     $first = Section::add('Forum', SectionType::Forum);
-    Section::add('Old', SectionType::Chat)->update(['visibility' => 'hidden']);
-    Section::add('News', SectionType::SystemFeed)->update(['position' => 7]);
+    Section::add('Old', SectionType::Channel)->update(['visibility' => 'hidden']);
+    Section::add('News', SectionType::Channel)->update(['position' => 7]);
     $store = route('anslet.sections.store');
     $details = ['name' => 'Start', 'type' => 'support_home', 'position' => 99, 'visibility' => 'registered'];
 
@@ -72,7 +72,7 @@ it('shifts all positions exactly once, including ties, gaps and hidden sections'
 
     $update = route('anslet.sections.update', $home);
     $fields = ['name' => 'Start', 'slug' => 'start'];
-    $this->put($update, $fields + ['type' => 'chat', 'position' => 2])->assertSessionHasErrors(['type', 'position']);
+    $this->put($update, $fields + ['type' => 'channel', 'position' => 2])->assertSessionHasErrors(['type', 'position']);
     $this->put(route('anslet.sections.update', $first), [
         'name' => 'Forum', 'slug' => 'forum', 'type' => 'support_home', 'position' => 0,
     ])->assertSessionHasErrors(['type', 'position']);
@@ -122,7 +122,7 @@ it('only shows an empty Home to admins and inherits access without granting othe
         ->assertDontSee('role="search"', false);
     Section::add('Internal', SectionType::KnowledgeBase);
     Section::add('Staff', SectionType::Faq);
-    Section::add('Releases', SectionType::SystemFeed);
+    Section::add('Releases', SectionType::Channel)->update(['visibility' => 'hidden']);
     $forum = Section::add('Community', SectionType::Forum);
 
     $this->actingAs($this->reader)->get($this->home)->assertForbidden();
@@ -205,7 +205,7 @@ it('resolves shortcuts in editorial order and hides stale targets on the next re
     $home = Section::add('Start', SectionType::SupportHome);
     $library = Section::add('Guides', SectionType::KnowledgeBase);
     $billing = Section::add('Billing', SectionType::Faq);
-    $team = Section::add('Members', SectionType::Chat);
+    $team = Section::add('Members', SectionType::Channel);
     $answer = homeAnswer($billing, 'Get my invoice?');
     $billing->faqs()->save(new Faq(['question' => 'Secret draft', 'answer' => 'Private']));
     $article = homeGuide($library, 'open', 'Open your account');

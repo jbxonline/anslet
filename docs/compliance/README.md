@@ -26,21 +26,21 @@ Following a topic records the subscription and last read message ID. Access chec
 
 Each pending report includes the reporter’s authentication identifier and an optional reason. Only administrators can review the queue. Hiding the message or dismissing its reports clears those records. A hidden message remains in storage for admin review and restoration. Its text is excluded from member views and forum search. Hiding an opening message leaves the topic title visible. Rolling back the activity and moderation migration removes the hidden flags, so review hidden content before downgrading.
 
-## Chat visibility
+## Channel visibility
 
-Every reader of a [Chat channel](../../README.md#chat-channels) can read its full history. Making a channel public or adding another role opens earlier messages to the new audience. Keep individual support requests and credentials out of shared channels. Removing access blocks further reads and posts. It cannot recall messages already delivered.
+Every reader of a [channel](../../README.md#channels) can read its full history. Making a channel public or adding another role opens earlier messages to the new audience. Keep individual support requests and credentials out of shared channels. Removing access blocks further reads and posts. It cannot recall messages already delivered.
 
-Include `anslet_chat_messages` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store Markdown and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
+A posting role never grants reading access. Disabling new messages leaves thread replies and reactions under their own controls. Include `anslet_chat_messages`, `anslet_feed_entries` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store Markdown and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
 
 ## Mentions
 
-Typing `@` in a chat or forum lets members search the section's audience by support name or handle. Choose profile fields suitable for that audience. In public sections this can include signed-in users who have never posted. Both suggestions and delivery check the section's roles, host gate and profile requirements.
+Typing `@` in a channel message or forum lets authors search the section's audience by support name or handle. Choose profile fields suitable for that audience. In public sections this can include signed-in users who have never posted. Both suggestions and delivery check the section's roles, host gate and profile requirements.
 
 Include `anslet_mentions` in account export, deletion and retention procedures. It stores the recipient's authentication identifier, a reference to the message, and creation and read times. The bell checks the current audience and message visibility again when listing or opening notifications. Restoring access or a hidden message makes previous notifications available again.
 
-## System feed visibility
+## App updates and thread visibility
 
-Choose the destination of each [alert](../../README.md#system-feeds) in trusted application code. Anyone admitted to the feed can read prior alerts and replies, including after a change from Private to Public. Keep credentials, logs and personal details out of shared updates.
+Choose the destination of each [alert](../../README.md#publish-system-updates) in trusted application code. Anyone admitted to the channel can read prior alerts and replies, including after a change from Private to Public. Keep credentials, logs and personal details out of shared updates.
 
 Include `anslet_feed_entries`, `anslet_feed_replies` and `anslet_feed_reactions` in retention and deletion procedures. Entries can include a host event ID. Replies and reactions store the authenticated user's identifier. Turning off interactions preserves the records.
 

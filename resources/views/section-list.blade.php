@@ -54,7 +54,7 @@
                                     </button>
                                 @endif
                             @endif
-                            @include('anslet::icon', ['type' => $section->type])
+                            @include('anslet::icon', ['source' => $section])
                             <div>
                                 <a href="{{ route('anslet.sections.show', $section) }}">{{ $section->name }}</a>
                                 <span class="status">{{ $section->visibility?->label() ?? ($section->type === SectionType::SupportHome ? 'Inherited' : 'Host access') }}</span>

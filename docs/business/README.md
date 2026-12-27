@@ -25,6 +25,6 @@ Compare the experience with the team's current support email. Record where custo
 
 ## Build or reuse?
 
-Forum topics and [chat channels](../../README.md#chat-channels) use Anslet's existing profiles and permissions. Before expanding to more advanced discussions, compare [Waterhole](https://waterhole.dev/docs/0.7/laravel), [Laravel Forum](https://www.teamteatime.net/docs/laravel-forum/8.x/general/features/) and [Wirechat](https://packagist.org/packages/wirechat/wirechat) against the chosen scope. Check host permissions, integration work, licence terms and the need for additional services.
+Forum topics and [channels](../../README.md#channels) use Anslet's existing profiles and permissions. Before expanding to more advanced discussions, compare [Waterhole](https://waterhole.dev/docs/0.7/laravel), [Laravel Forum](https://www.teamteatime.net/docs/laravel-forum/8.x/general/features/) and [Wirechat](https://packagist.org/packages/wirechat/wirechat) against the chosen scope. Check host permissions, integration work, licence terms and the need for additional services.
 
 Licensing, pricing and public distribution remain open.

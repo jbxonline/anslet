@@ -30,17 +30,11 @@ Section deletion remains outside this milestone.
 2. Start a topic with a title and opening message. Exchange replies and revisit older messages.
 3. Close replies, archive a topic or restore it. Revoke a member's access and verify that reads, polling and posts stop.
 
-## System feeds
+## Channels
 
-1. Create a [system feed](../../README.md#system-feeds), give it a unique channel name and choose its audience.
-2. Publish from the host with `Anslet::alert()`. Retry an event with the same optional event ID and confirm a single entry.
-3. Enable reactions and threaded replies independently. Check access after changing roles and settings.
-
-## Chat
-
-1. Add a [Chat section](../../README.md#chat-channels) for each channel. Choose Registered users to require sign-in or Private for administrators and selected roles.
-2. Exchange messages between two accounts. Check unread counts, live delivery and older messages.
-3. Remove a role or change the audience with a draft open. Verify the next poll and submission respect the change.
+1. Create a [channel](../../README.md#channels). Choose its audience, posting roles and whether to accept app updates. Enable reactions and threaded replies independently.
+2. Exchange messages between two accounts. Publish with `Anslet::alert()` and retry with the same event ID. Confirm that only one update appears.
+3. Check unread counts, filtering, live delivery, threads and older messages. Revoke viewing and posting roles separately with a draft open.
 
 ## Private support proposal
 

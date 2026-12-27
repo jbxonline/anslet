@@ -5,7 +5,7 @@
 @section('content')
     <div class="title section-title">
         <h1>
-            @include('anslet::icon', ['type' => $section->type])
+            @include('anslet::icon', ['source' => $section])
             {{ $section->name }}
         </h1>
     </div>

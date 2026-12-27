@@ -61,7 +61,7 @@ it('keeps an independent profile for the signed-in user without administrator pr
 
 it('switches profile sources without copying or losing either identity', /** @throws Throwable */ function () {
     config(['anslet.admins.emails' => [$this->user->email]]);
-    $url = route('anslet.sections.show', Section::add('Lounge', SectionType::Chat));
+    $url = route('anslet.sections.show', Section::add('Lounge', SectionType::Channel));
     $this->actingAs($this->user)->get($url)->assertSeeText('Complete your profile')
         ->assertDontSee('private_handle')->assertDontSee('Private Name')->assertDontSee('/private.jpg');
     $this->put($this->url, $this->details)->assertSessionMissing('errors');
@@ -166,7 +166,7 @@ it('prompts on community pages and returns to the section after setup', /** @thr
     $section->update(['visibility' => 'hidden']);
     $this->get($url)->assertOk();
     $this->get(route('anslet.dashboard'))->assertSeeText('Hidden')->assertSee('href="'.$url.'"', false);
-})->with([[SectionType::Forum, 'No topics yet'], [SectionType::Chat, 'No messages yet']]);
+})->with([[SectionType::Forum, 'No topics yet'], [SectionType::Channel, 'No messages yet']]);
 
 it('uses mapped host fields and the same host URL in the menu and dialog', /** @throws Throwable */ function () {
     config([
@@ -194,7 +194,7 @@ it('uses mapped host fields and the same host URL in the menu and dialog', /** @
 
 it('makes an incomplete profile optional while still offering setup', /** @throws Throwable */ function (string $driver) {
     config(['anslet.profile.required' => false, 'anslet.profile.driver' => $driver]);
-    $section = Section::add('General', SectionType::Chat);
+    $section = Section::add('General', SectionType::Channel);
     $this->actingAsAdmin();
     if ($driver === 'anslet') {
         $this->put($this->url, ['display_name' => 'Sam'])->assertSessionMissing('errors');
@@ -206,7 +206,7 @@ it('makes an incomplete profile optional while still offering setup', /** @throw
 
 it('allows only explicitly authorised community sections without granting dashboard or editor access', /** @throws Throwable */ function () {
     $forum = Section::add('Invited', SectionType::Forum);
-    $chat = Section::add('Secret', SectionType::Chat);
+    $chat = Section::add('Secret', SectionType::Channel);
     $url = route('anslet.sections.show', $forum);
     $this->get($url)->assertRedirect('/sign-in');
     $this->actingAs((new User)->forceFill(['id' => 1]))->get($url)->assertForbidden();
@@ -218,7 +218,7 @@ it('allows only explicitly authorised community sections without granting dashbo
     Gate::define('anslet.view-section', fn () => true);
     $this->get(route('anslet.dashboard'))->assertForbidden();
     $this->get(route('anslet.sections.edit', $forum))->assertForbidden();
-    foreach ([SectionType::Faq, SectionType::KnowledgeBase, SectionType::SystemFeed] as $type) {
+    foreach ([SectionType::Faq, SectionType::KnowledgeBase, SectionType::Documentation] as $type) {
         $this->get(route('anslet.sections.show', Section::add($type->label(), $type)))->assertForbidden();
     }
     Gate::define('anslet.view-section', fn () => false);

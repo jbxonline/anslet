@@ -22,7 +22,7 @@ Store each named section in `anslet_sections` with an ID, name, slug, type, posi
 
 All section types share [four audiences](../../README.md#give-readers-access). The dashboard defaults to Hidden. A null visibility preserves the original host gate or inherited Home access for upgraded installations and legacy calls to `Section::add`. Set `visibility` explicitly when creating sections in application code. The package uses `EnsureCanViewSection` for reader pages and polls. Account routes, the mention directory and writes also require authentication.
 
-Use the section ID for settings, content ownership and FAQ editing. Bind the section page and its article URLs by slug under `base_url`. Generate the slug from the name at creation unless the administrator supplies one. Keep existing slugs when editing other fields. Sections with FAQs, indexed articles, forum topics, chat messages or feed entries retain their type so their content stays accessible.
+Use the section ID for settings, content ownership and FAQ editing. Bind the section page and its article URLs by slug under `base_url`. Generate the slug from the name at creation unless the administrator supplies one. Keep existing slugs when editing other fields. Sections with FAQs, indexed articles, forum topics or channel posts retain their type so their content stays accessible.
 
 The [role manager](roles.md) checks `role_managers` in addition to administrator access on every role request. The host can override this second check with `anslet.manage-roles`. Both checks use `DashboardAccess` to evaluate a gate or match an email or Spatie role on the active guard.
 
@@ -68,21 +68,15 @@ Messages use the authenticated user's identifier. The views resolve current prof
 
 Each pending report is unique per message and reporter. Moderation and answer selection lock the topic before looking up the message within it. Hiding a message clears its reports and any matching accepted answer. The topic revision changes when a message is hidden or restored or an answer changes. An open chat checks that revision and refreshes the conversation without replacing the reply form.
 
-## Chat channels
+## Channels
 
-Each [Chat section](../../README.md#chat-channels) owns one channel. Guests can read public history without writing a read position. The signed-in reader’s roles are resolved once per menu.
+Each [channel](../../README.md#channels) is a section. The section audience and host gate control reading. `anslet_channel_settings` controls who can start a message, whether the host can publish and whether signed-in readers can reply or react. Each write locks the section and checks current permissions. A fingerprint of the section, account, audience and thread rejects stale drafts after an audience change.
 
-The channel loads the latest 50 messages, then polls by increasing message ID. Older pages use cursors. Each write locks the section and rechecks the audience. The open page also sends a fingerprint of the section ID, account and audience settings so a change stops the composer. The fingerprint protects against stale forms and never grants access.
+The timeline uses `anslet_feed_entries.id` as the order for both sources. System posts store Markdown and an optional event ID on the entry. A human post points to its original `anslet_chat_messages` row through `chat_message_id`. Its entry has an empty message field. This keeps the original mention targets and the existing thread IDs intact. Creating a chat message through Eloquent creates its timeline entry in the same request transaction. [MessageMarkdown](../../src/Support/MessageMarkdown.php) renders history and live posts. Only member messages enable mentions.
 
-Chat stores the original Markdown. Both history and live updates use [MessageMarkdown](../../src/Support/MessageMarkdown.php), shared with forums and system feeds. It renders GitHub Flavored Markdown, preserves line breaks, escapes raw HTML, disables unsafe links and displays image descriptions without requesting the images.
+The latest 50 posts load first, followed by polls by increasing entry ID. Older pages use cursors. `anslet_chat_readers.last_read_message_id` tracks the highest entry loaded in the full timeline. The migration translates the former chat message IDs to entry IDs. `last_read_update_id` tracks the filtered view separately. Delayed polls cannot rewind either value. The menu counts unread app posts and other members’ messages only in accessible channels. Guests never write read positions.
 
-`anslet_chat_readers` records the highest message ID loaded per user and channel. The menu counts other users' messages beyond that position in visible channels. A delayed poll or an older page cannot move the position backwards.
-
-## System feeds
-
-The [Anslet facade](../../src/Facades/Anslet.php) resolves the [publisher](../../src/SystemFeed.php) through Laravel's container. Publishing is synchronous and independent of the web session. A transaction locks the section and checks its unique channel before inserting an entry. An optional event ID is unique within that section. Changing the URL or channel leaves the history attached to the section.
-
-Only the host publishes entries. Reader routes scope each thread to the authorised feed. Replies and reactions recheck section access and their individual settings under the section lock. Each reaction is unique per entry, emoji and user. The timeline groups counts in one query and indicates the current reader's own reactions. Replies use the same profile lookup and conversation view as chat.
+The [Anslet facade](../../src/Facades/Anslet.php) resolves the [publisher](../../src/SystemFeed.php) through Laravel's container. Publishing is synchronous and independent of the web session. The publisher verifies the enabled publishing key under lock. The optional event ID is unique within the channel. Reader routes scope each thread to the authorised channel. Each reaction is unique per entry, emoji and user.
 
 ## Later section features
 

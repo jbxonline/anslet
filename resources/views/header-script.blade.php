@@ -16,7 +16,9 @@
         }, true);
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.querySelector('.section-menu [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            const current = document.querySelector('.section-menu [aria-current]');
+            const collapsed = current?.closest('details:not([open])');
+            (collapsed?.parentElement || current)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
             const themes = document.querySelector('#account-menu .theme');
             if (!themes) return;

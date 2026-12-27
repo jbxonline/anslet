@@ -3,8 +3,8 @@
 namespace Anslet;
 
 use Anslet\Enums\SectionType;
+use Anslet\Models\ChannelSettings;
 use Anslet\Models\FeedEntry;
-use Anslet\Models\FeedSettings;
 use Anslet\Models\Section;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -16,19 +16,19 @@ class SystemFeed
     public function alert(string $channel, string $message, ?string $eventId = null): FeedEntry
     {
         Validator::make(compact('channel', 'message', 'eventId'), [
-            'channel' => FeedSettings::CHANNEL_RULES,
+            'channel' => ChannelSettings::PUBLISHING_KEY_RULES,
             'message' => FeedEntry::MESSAGE_RULES,
             'eventId' => [$eventId === null ? 'nullable' : 'required', 'string', 'max:255'],
         ])->validate();
 
         return DB::transaction(function () use ($channel, $message, $eventId) {
             // Lock in the same order as section edits, then verify the channel still belongs here.
-            $section = Section::query()->where('type', SectionType::SystemFeed)
-                ->whereHas('feedSettings', fn ($settings) => $settings->where('channel', $channel))
+            $section = Section::query()->where('type', SectionType::Channel)
+                ->whereHas('channelSettings', fn ($settings) => $settings->where('publishing_key', $channel)->where('allow_system', true))
                 ->lockForUpdate()->firstOrFail();
-            $section->feedSettings()->where('channel', $channel)->lockForUpdate()->firstOrFail();
+            $section->channelSettings()->where('publishing_key', $channel)->where('allow_system', true)->lockForUpdate()->firstOrFail();
 
-            $entries = $section->feedEntries();
+            $entries = $section->posts();
 
             return $eventId === null
                 ? $entries->create(compact('message'))

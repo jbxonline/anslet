@@ -145,3 +145,15 @@ body { background: var(--surface) }
     .wrap { width: 90% }
     .library-article { margin-top: 18px }
 }
+@media (min-width: 761px) {
+    .section-menu .channel-menu summary { justify-content: center; margin-right: 0; position: relative; height: 42px }
+    .section-menu .channel-menu summary span:not(.count) { display: none }
+    .section-menu .channel-menu summary::after { content: "#"; font-size: 20px }
+    .section-menu .channel-menu .add-channel { position: static; width: 100% }
+    .channel-links {
+        position: fixed; top: calc(var(--bar-height) + 12px); left: calc(var(--rail-width) - 3px);
+        max-height: calc(100dvh - var(--bar-height) - 24px); width: var(--menu-width); overflow: auto;
+        padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 10px 24px #15163322;
+    }
+    .channel-links .forum-alert { position: static }
+}

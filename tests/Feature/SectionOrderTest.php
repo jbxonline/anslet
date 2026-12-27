@@ -31,9 +31,9 @@ it('pins Home and reorders all other sections including hidden ones, ties and ga
     $home = Section::add('Start', SectionType::SupportHome);
     $home->update(['visibility' => $hidden ? 'hidden' : 'registered']);
     $this->get('/ops/support')->assertDontSee('aria-label="Move Billing"', false);
-    $archive = Section::add('Archive', SectionType::Chat);
+    $archive = Section::add('Archive', SectionType::Channel);
     $archive->update(['position' => 1, 'visibility' => 'hidden']);
-    $news = Section::add('News', SectionType::SystemFeed);
+    $news = Section::add('News', SectionType::Channel);
     $news->update(['position' => 9]);
 
     $this->get('/ops/support')->assertOk()->assertDontSee('aria-label="Move Start"', false)
@@ -52,7 +52,7 @@ it('pins Home and reorders all other sections including hidden ones, ties and ga
 it('rejects moving Home and invalid or outdated lists without changing any position', /** @throws Throwable */ function () {
     $home = Section::add('Start', SectionType::SupportHome);
     $home->update(['visibility' => 'hidden']);
-    $one = Section::add('One', SectionType::Chat);
+    $one = Section::add('One', SectionType::Channel);
     $two = Section::add('Two', SectionType::Faq);
     $two->update(['position' => 7]);
 
@@ -70,7 +70,7 @@ it('rejects moving Home and invalid or outdated lists without changing any posit
 });
 
 it('rechecks administrator access before saving an order', /** @throws Throwable */ function () {
-    $one = Section::add('One', SectionType::Chat);
+    $one = Section::add('One', SectionType::Channel);
     $two = Section::add('Two', SectionType::Faq);
     $this->get('/ops/support')->assertOk();
     $input = ['order' => [$two->id, $one->id]];

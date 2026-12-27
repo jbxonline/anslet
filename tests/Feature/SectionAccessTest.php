@@ -73,9 +73,9 @@ it('allows public history and search without exposing member actions, writing re
     $this->actingAs($this->admin);
     $store = route('anslet.sections.store');
     $this->post($store, ['name' => 'Forum', 'type' => 'forum', 'visibility' => 'public', 'forum' => ['allow_user_topics' => 1]]);
-    $this->post($store, ['name' => 'Chat', 'type' => 'chat', 'visibility' => 'public']);
-    $this->post($store, ['name' => 'News', 'type' => 'system_feed', 'visibility' => 'public',
-        'feed' => ['channel' => 'news', 'allow_replies' => 1, 'allow_reactions' => 1]]);
+    $this->post($store, ['name' => 'Chat', 'type' => 'channel', 'visibility' => 'public']);
+    $this->post($store, ['name' => 'News', 'type' => 'channel', 'visibility' => 'public',
+        'channel' => ['posting' => 'nobody', 'allow_system' => true, 'publishing_key' => 'news', 'allow_replies' => 1, 'allow_reactions' => 1]]);
     $this->post('/anslet/forum/topics', ['title' => 'Discussion', 'message' => 'Forum history']);
     $topic = '/anslet/forum/topics/'.ForumTopic::query()->sole()->id;
     $this->post('/anslet/chat/messages', ['message' => 'Chat history']);
@@ -115,6 +115,8 @@ it('allows public history and search without exposing member actions, writing re
 
 it('upgrades existing permissions without publishing history and retains the forum and feed options', function () {
     $migration = require __DIR__.'/../../database/migrations/2026_12_27_000013_move_visibility_to_sections.php';
+    $channels = require __DIR__.'/../../database/migrations/2026_12_27_000017_unify_channels.php';
+    $channels->down();
     $migration->down();
     foreach (['forum', 'chat', 'system_feed', 'faq', 'knowledge_base', 'support_home'] as $type) {
         $ids[$type] = DB::table('anslet_sections')->insertGetId([
@@ -129,6 +131,7 @@ it('upgrades existing permissions without publishing history and retains the for
         'section_id' => $ids['system_feed'], 'visibility' => 'public', 'roles' => '[]', 'channel' => 'news', 'allow_replies' => true,
     ]);
     $migration->up();
+    $channels->up();
 
     expect(Schema::hasColumn('anslet_sections', 'is_active'))->toBeFalse();
     $sections = Section::query()->get()->keyBy('slug');
@@ -137,8 +140,8 @@ it('upgrades existing permissions without publishing history and retains the for
         ->and($sections['forum']->forumSettings->allow_user_topics)->toBeTrue()
         ->and($sections['chat']->visibility)->toBe(SectionVisibility::Registered)
         ->and($sections['system_feed']->visibility)->toBe(SectionVisibility::Registered)
-        ->and($sections['system_feed']->feedSettings->channel)->toBe('news')
-        ->and($sections['system_feed']->feedSettings->allow_replies)->toBeTrue()
+        ->and($sections['system_feed']->channelSettings->publishing_key)->toBe('news')
+        ->and($sections['system_feed']->channelSettings->allow_replies)->toBeTrue()
         ->and($sections['faq']->visibility)->toBe(SectionVisibility::Hidden);
     $this->get('/anslet/chat')->assertRedirect('/sign-in');
     $this->get('/anslet/system_feed')->assertRedirect('/sign-in');
@@ -147,10 +150,12 @@ it('upgrades existing permissions without publishing history and retains the for
     $this->get('/anslet/knowledge_base')->assertOk();
     $this->get('/anslet/support_home')->assertOk();
 
+    $channels->down();
     $migration->down();
     $this->assertDatabaseHas('anslet_chat_settings', ['section_id' => $ids['chat'], 'visibility' => 'public']);
     $this->assertDatabaseHas('anslet_sections', ['id' => $ids['faq'], 'is_active' => false]);
     $migration->up();
+    $channels->up();
 });
 
 it('honours host restrictions on public sections for guests as well as members', /** @throws Throwable */ function () {

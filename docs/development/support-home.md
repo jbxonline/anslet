@@ -10,7 +10,7 @@ The page starts with **How can we help?** and skips blocks without content.
 | --- | --- |
 | Search | Search readable knowledge bases, documentation and published FAQ questions together. Results appear in two groups of up to ten items per page. Each result names its source section. |
 | Start here | Up to three shortcuts to a section, article or published FAQ. A question opens with the answer expanded. |
-| Browse support | Each accessible section appears once, in menu order. Forum and Chat still check the profile when the reader opens the section. |
+| Browse support | Each accessible section appears once, in dashboard order. Forums and channels with member messages check the profile when the reader opens the section. |
 | Latest articles | Up to five guides ordered by `publish_date`, newest first. Folder overviews and featured articles are excluded. When all remaining guides are undated, **Explore guides** lists them alphabetically. Reindexing does not reset their dates. |
 | Frequently asked questions | Up to five expandable published answers. Anslet takes one from each readable FAQ section in turn, in section and FAQ order, skipping featured questions. |
 
@@ -40,7 +40,7 @@ Home restricts Scout searches to readable Knowledge base and Documentation secti
 
 Home currently links to visible forums. A future **Active discussions** block could list active topics by last visible reply. Introduce **Trending topics** only when there is enough history to measure growth. A starting rule is to rank by the increase in distinct contributors over the previous seven-day period, requiring at least three contributors this week and positive growth. Show up to five readable topics. Hide the block when none qualify.
 
-Respect topic visibility, moderation and profile requirements before computing activity. Never include chat excerpts, private requests or raw searches. A future **Latest updates** block could show entries from readable system feeds.
+Respect topic visibility, moderation and profile requirements before computing activity. Never include chat excerpts, private requests or raw searches. A future **Latest updates** block could show system updates from readable channels.
 
 ## Acceptance checks
 

@@ -4,20 +4,20 @@
     @foreach ($types as $type)
         @if ($type === SectionType::SupportHome && $home)
             <a class="choice home-settings" href="{{ route('anslet.sections.edit', $home) }}">
-                @include('anslet::icon', ['type' => $type])
+                @include('anslet::icon', ['source' => $home])
                 Support Home settings
             </a>
             @continue
         @endif
         <label class="choice">
-            @include('anslet::icon', ['type' => $type])
+            @include('anslet::icon', ['source' => $type])
             <span>{{ $type->label() }}
                 @if ($type === SectionType::SupportHome)
                     <small>Always first · One per installation</small>
                 @endif
             </span>
             <input type="radio" name="type" form="section-details" aria-controls="section-details"
-                   data-label="{{ $type->label() }}" required value="{{ $type->value }}" @checked(old('type') === $type->value)>
+                   data-label="{{ $type->label() }}" required value="{{ $type->value }}" @checked(old('type', request('add') === 'channel' ? 'channel' : null) === $type->value)>
         </label>
     @endforeach
 </fieldset>

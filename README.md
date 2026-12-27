@@ -4,7 +4,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
 [![Total Downloads](https://img.shields.io/packagist/dt/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 
-Anslet adds a support dashboard to your Laravel application. Publish FAQs, host [forum discussions](#forums) and [chat channels](#chat-channels), and write and search [Markdown articles](#create-a-knowledge-base) in Anslet.
+Anslet adds a support dashboard to your Laravel application. Publish FAQs, host [forum discussions](#forums) and [channels](#channels), and write and search [Markdown articles](#create-a-knowledge-base) in Anslet.
 
 Your application handles sign-in and decides who can read each section. Anslet includes Blade views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
@@ -96,9 +96,9 @@ If your app has no profile editor or you want a separate support identity, run `
 ],
 ```
 
-In both modes, signed-in users visiting **Forum** or **Chat** with a missing display name or handle see a prompt. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
+In both modes, signed-in users who lack a display name or handle see a prompt when they visit a forum or a channel that allows or contains member messages. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
 
-To further restrict [forums](#forums), [chat channels](#chat-channels) and [system feeds](#system-feeds), define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums, chats and feeds stay admin-only.
+To further restrict [forums](#forums) and [channels](#channels), define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums and channels stay admin-only.
 
 ```php
 use Anslet\Models\Section;
@@ -116,9 +116,9 @@ Sign in as an administrator and visit `/anslet/dashboard`. Choose a type under *
 
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
 
-The fixed menu lists the sections each visitor can open, excluding Hidden sections. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section in the menu. If the menu is empty, guests go to sign-in, administrators go to the dashboard and other users receive a 403 response.
+The fixed menu lists the sections each visitor can open, excluding Hidden sections. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section the visitor can access in dashboard order. If the menu is empty, guests go to sign-in, administrators go to the dashboard and other users receive a 403 response.
 
-Use a [System feed](#system-feeds) to publish updates from your application.
+The collapsible [Channels](#channels) list groups conversations and app updates below the other sections. Dashboard order determines the order within each group.
 
 Change `base_url` in `config/anslet.php` to move the entry point and all section pages together. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` for a specific section. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
 
@@ -140,7 +140,7 @@ Run `php artisan migrate` after upgrading, then choose **Support Home** on the d
 
 ### Give readers access
 
-Choose **Access** when adding a section or open its settings cog to change the audience. The same options apply to Support Home, FAQs, knowledge bases, documentation, forums, chat channels and system feeds.
+Choose **Access** when adding a section or open its settings cog to change the audience. The same options apply to Support Home, FAQs, knowledge bases, documentation, forums and channels.
 
 | Access | Who can read and search |
 | --- | --- |
@@ -153,7 +153,7 @@ Changing access affects **the entire history**, including older messages, archiv
 
 **Upgrading an existing installation.** Run `php artisan migrate`. The migration replaces Active with the section audience. Inactive sections and previously admin-only feeds, forums and channels become Hidden. Old Public settings become Registered users so existing conversations remain behind sign-in. Private role selections are retained. Existing host-controlled sections and inherited Home access keep their previous rules until you choose an audience.
 
-**Optional host restrictions.** The `anslet.read-section` gate can further restrict FAQ, knowledge base and documentation readers. The `anslet.view-section` gate does the same for forums, chat and feeds. Neither gate grants additional access to a configured section. A gate requiring a signed-in user will also block guests on Public sections. Accept a nullable user if your rule allows guests, as in this example from the host's `AppServiceProvider::boot`.
+**Optional host restrictions.** The `anslet.read-section` gate can further restrict FAQ, knowledge base and documentation readers. The `anslet.view-section` gate does the same for forums and channels. Neither gate grants additional access to a configured section. A gate requiring a signed-in user will also block guests on Public sections. Accept a nullable user if your rule allows guests, as in this example from the host's `AppServiceProvider::boot`.
 
 ```php
 use Anslet\Models\Section;
@@ -167,9 +167,9 @@ Gate::define('anslet.read-section', fn (?User $user, Section $section) =>
 
 ### Visual and Markdown editing
 
-Article bodies, FAQ answers, forum posts, chat messages and system feed replies use [Milkdown Crepe](https://milkdown.dev/docs/guide/using-crepe). Choose **Visual** to format text or **Markdown** to edit the source. Switch between them while writing. Both modes save Markdown. If JavaScript is unavailable, the form still accepts Markdown.
+Article bodies, FAQ answers, forum posts, channel messages and thread replies use [Milkdown Crepe](https://milkdown.dev/docs/guide/using-crepe). Choose **Visual** to format text or **Markdown** to edit the source. Switch between them while writing. Both modes save Markdown. If JavaScript is unavailable, the form still accepts Markdown.
 
-Articles and FAQs have a toolbar above the text. In forums, chat and feed replies, select text to open a floating toolbar. Chat has a smaller set of controls. Use **Markdown** for additional formatting. Character limits include the Markdown syntax.
+Articles and FAQs have a toolbar above the text. In forums, channels and threads, select text to open a floating toolbar. The channel composer has a smaller set of controls. Use **Markdown** for additional formatting. Character limits include the Markdown syntax.
 
 Anslet ships the editor with the package. Host applications need no Node.js installation, frontend build or CDN.
 
@@ -193,31 +193,38 @@ Open a topic to read the latest 50 messages in chronological order or follow **O
 
 Admins can also hide or restore a message directly in a topic. Members see a placeholder for a hidden message. Hiding an accepted answer clears the solution. Restoring the message leaves it unmarked. See [forum visibility](docs/compliance/README.md#forum-visibility) for retention details.
 
-### Chat channels
+### Channels
 
-Run `php artisan migrate` after upgrading. Add a **Chat** section on the dashboard for each channel, such as General or Design. Use the sections menu to switch channels and **Channel settings** to change the audience.
+Choose **Channel** under **Add section** on the dashboard, or use **+** beside **Channels** in the menu. Enter a display name such as `beta-feedback`. Anslet adds the `#` in the menu. New channels start Hidden. Choose an [audience](#give-readers-access) and set **Who can post new messages?** independently.
 
-Choose the [section audience](#give-readers-access) carefully. Everyone admitted can read the entire history. Signed-in members can send messages once they meet the [profile requirements](#support-profiles).
+Choose a preset to fill in the settings. You can then adjust any option without changing the audience.
 
-Chat supports Markdown in new messages and existing history. Try `**bold**`, `_italics_`, `~~strikethrough~~`, lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files.
+| Preset | Who can start a message | App updates | Threaded replies | Reactions |
+| --- | --- | --- | --- | --- |
+| Chat | All signed-in readers | Off | Off | Off |
+| Announcements | Admins only | On | Off | On |
+| System feed | Nobody | On | Off | Off |
+| Mixed | All signed-in readers | On | On | On |
 
-Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The channel opens at the latest 50 messages. Select **Older messages** for earlier history or **Latest** to return to the conversation.
+For staff announcements, choose **Admins and selected roles** and select Staff. A posting role only works for people who can already view the channel. **Nobody** prevents everyone, including admins, from starting a message. Signed-in readers can still reply in threads or react to any post if enabled. Replies require a [support profile](#support-profiles) when configured. Turning off an option preserves past messages, replies and reactions.
 
-The visible channel checks for new messages every five seconds. Scroll up to keep your place and choose **New messages** to catch up. The sections menu counts other people's messages since the last message loaded in each channel. Without JavaScript, use **Send** and refresh to see replies.
+Members and the app share a chronological timeline. **Updates only** filters a mixed channel to app posts. **All messages** returns to the conversation. Open a thread to discuss a single post. The sidebar hides inaccessible channels, marks private channels with a lock and totals unread posts when collapsed. Opening the filtered view leaves unread member messages alone.
+
+Messages support Markdown, including lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files. Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The latest 50 posts load first. Choose **Older messages** to read back and **Latest** to return. The latest page checks for posts every five seconds. Without JavaScript, use **Send** and refresh to see replies.
+
+**Upgrading existing installations.** Run `php artisan migrate` with channel writes paused. Existing Chat and System feed sections become channels with the same IDs, URLs, audiences, history, mentions, thread links and publishing keys. Chats retain signed-in posting. Feeds retain app-only posting and their individual interaction settings. Update host code that checks `SectionType::Chat` or `SectionType::SystemFeed` to use `SectionType::Channel`. If host gates distinguish those groups, use the section ID or slug to keep the distinction. The migration blocks rollback when an older version cannot represent the current settings or history.
 
 ### Mentions and notifications
 
-Run `php artisan migrate` after upgrading. Type `@` in a chat message, a forum opening message or a reply. Type part of a display name or handle to narrow the list. Click or tap a person, or use the arrow keys and **Enter** or **Tab**. Press **Escape** to dismiss the list. Typing a full handle such as `@sam_42` also works without JavaScript.
+Run `php artisan migrate` after upgrading. Type `@` in a channel message, a forum opening message or a forum reply. Type part of a display name or handle to narrow the list. Click or tap a person, or use the arrow keys and **Enter** or **Tab**. Press **Escape** to dismiss the list. Typing a full handle such as `@sam_42` also works without JavaScript.
 
 Suggestions use the configured [support profiles](#support-profiles) and include only other people who can access that section and have a handle. Host profiles use the signed-in user's Eloquent model. Keep host handles unique regardless of case. Handles can contain letters, digits and underscores, with dots or hyphens between groups on the host.
 
 Mentions in code and link destinations are ignored. Each person mentioned gets one in-app notification per message. The bell beside the avatar shows the unread count. Open a notification to mark it read and jump to the original message, even in older history. Reading the conversation leaves the bell unchanged. Hidden messages and sections you can no longer access disappear from the bell.
 
-### System feeds
+### Publish system updates
 
-Run `php artisan migrate` after upgrading. Add a **System feed** on the dashboard or open the settings for an existing feed. Choose a unique **Channel name** such as `product-updates`. Use lowercase letters a–z with single hyphens between words. You can change the section name and URL slug without changing the channel.
-
-The [section audience](#give-readers-access) controls who can read current and previous updates. Hidden feeds can still receive alerts for administrators to preview.
+Enable **Accept system messages** in [Channel settings](#channels). Choose a unique **Publishing key** such as `product-updates`. Use lowercase letters a–z with single hyphens between words. Changing the display name or URL leaves the key alone. Disabling system messages reserves the key and stops new alerts. Hidden channels can receive updates for administrators to preview.
 
 Publish from application code, including jobs or event listeners.
 
@@ -229,14 +236,7 @@ Anslet::alert('product-updates', "## New export tools\n\nYou can now export **mo
 
 Alerts and threaded replies support Markdown up to 5,000 characters. Use headings, emphasis, lists, links and code blocks. Anslet displays raw HTML as text and shows image descriptions without loading remote images. Existing messages render as Markdown on the next page load.
 
-The method saves and returns a feed entry. Each call creates a new update. For retries, pass a stable third argument such as `eventId: 'release-42'`. Reusing that ID in the same feed returns the original entry. An unknown channel raises `ModelNotFoundException`. Invalid input raises `ValidationException`.
-
-Only application code can publish top-level updates. Both reader interactions are off by default.
-
-- **Allow reactions** lets readers toggle emoji reactions. Each reader counts once per emoji on an update.
-- **Allow replies** opens one thread per update. Readers can follow the conversation without mixing replies into the main feed. The [profile requirement](#support-profiles) applies when posting a reply.
-
-Turning either setting off keeps existing activity visible and prevents new changes. With JavaScript enabled, the newest page checks for alerts every ten seconds and open reply forms check for replies every five seconds. Without it, refresh to see new activity.
+The method saves and returns a feed entry. Each call creates a new update. For retries, pass a stable third argument such as `eventId: 'release-42'`. Reusing that ID in the same channel returns the original entry. An unknown or disabled key raises `ModelNotFoundException`. Invalid input raises `ValidationException`.
 
 ### Manage roles
 

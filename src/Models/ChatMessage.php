@@ -15,11 +15,23 @@ use Illuminate\Support\Carbon;
  */
 class ChatMessage extends Model
 {
-    public const int MAX_LENGTH = 5000;
+    public const int MAX_LENGTH = FeedEntry::MAX_LENGTH;
 
     protected $table = 'anslet_chat_messages';
 
     protected $fillable = ['user_id', 'body'];
+
+    protected static function booted(): void
+    {
+        static::created(function (self $message) {
+            // Both sources share the same sequence for history, polling and threads.
+            FeedEntry::query()->forceCreate([
+                'section_id' => $message->section_id,
+                'chat_message_id' => $message->id,
+                'message' => '',
+            ]);
+        });
+    }
 
     public function section(): BelongsTo
     {

@@ -9,6 +9,7 @@
     --subtle: light-dark(#fafbfe, #222637);
     --primary: light-dark(var(--primary-light), var(--primary-dark));
     --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --icon-color: var(--accent);
     --tint: color-mix(in srgb, var(--accent) 12%, var(--surface));
     --hover: color-mix(in srgb, var(--accent) 6%, var(--surface));
     --danger: light-dark(#b12140, #ff91a5);
@@ -90,7 +91,7 @@ main { container: content / inline-size }
 .section-menu a:hover { background: var(--hover) }
 .section-menu a[aria-current] { background: var(--tint); color: var(--accent); font-weight: 650 }
 .section-menu .icon { width: 28px; height: 28px }
-.section-menu a[aria-current] .icon { background: var(--surface); color: var(--accent) }
+.section-menu hr { flex: none; margin: auto 0 10px; border: 0 solid var(--line); border-top-width: 1px }
 @media (max-width: 760px) {
     :root { --menu-width: 0; scroll-padding-top: calc(var(--bar-height) + 64px) }
     .section-menu {
@@ -104,6 +105,7 @@ main { container: content / inline-size }
         scroll-padding: 6px;
     }
     .section-menu h2 { display: none }
+    .section-menu hr { margin: 0 6px; border-width: 0 0 0 1px }
     .section-menu a { padding: 7px 10px; gap: 7px; max-width: 90% }
     .section-menu .section-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 }
@@ -326,11 +328,9 @@ legend { padding: 0 }
 .choice:has(:checked) { background: var(--hover) }
 input[type=radio] { width: 17px; height: 17px; margin: 0 0 0 auto; accent-color: var(--muted); cursor: pointer }
 .icon { width: 32px; height: 32px; border-radius: 8px }
-.knowledge_base { background: light-dark(#e6f1ff, #1b3356); color: light-dark(#2668cd, #90c1ff) }
-.documentation { background: light-dark(#def5fa, #153947); color: light-dark(#08738b, #78dfef) }
-.forum { background: light-dark(#fff0df, #462f20); color: light-dark(#bc610f, #ffb774) }
-.chat { background: light-dark(#def7ef, #12372f); color: light-dark(#0b8667, #7ae2bd) }
-.system_feed { background: light-dark(#ffe8f0, #462238); color: light-dark(#c4336a, #ff96c0) }
+.icon > svg[data-icon] { width: 56%; height: 56% }
+.icon.colored-icon { background: color-mix(in srgb, var(--icon-color) 13%, var(--surface)) }
+
 button, .button {
     justify-content: center;
     gap: 7px;
@@ -398,6 +398,15 @@ select:focus, textarea:focus { --field-line: var(--field-focus); outline: none }
 .library-card:is(:hover, :focus-visible) :is(h2, .card-arrow) { color: var(--accent) }
 .library-category { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600 }
 .library-category svg { color: var(--accent); flex: none; width: 20px; height: 20px }
+/* Keep very light and dark custom colours visible on both themes. */
+.icon.colored-icon, svg[data-icon].colored-icon {
+    color: light-dark(var(--icon-color), color-mix(in srgb, var(--icon-color) 60%, white));
+}
+@supports (color: oklch(from currentColor l c h)) {
+    .icon.colored-icon, svg[data-icon].colored-icon {
+        color: light-dark(oklch(from var(--icon-color) min(l, .56) c h), oklch(from var(--icon-color) max(l, .79) c h));
+    }
+}
 .library-category .card-arrow { color: var(--muted); margin-left: auto }
 .library-card h2 { margin-top: 12px; font-size: 21px; font-weight: 700; line-height: 1.25 }
 .library-card p { margin-top: 8px; color: light-dark(#505970, #c2c8dc); max-width: 90ch }
@@ -505,7 +514,10 @@ button.danger:hover { background: #931934 }
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=documentation]:checked)) .knowledge-base-settings > legend span:last-child,
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option):is([value=knowledge_base], [value=documentation]):checked)) .knowledge-base-settings,
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=forum]:checked)) .forum-settings,
-:is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=system_feed]:checked)) .feed-settings,
+:is(.columns, .section-editor):has(:is([name=type], #type option)[value=channel]:checked) .section-name-label,
+:is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=channel]:checked)) :is(.channel-name-label, .channel-settings),
+.channel-settings:not(:has([value=roles]:checked)) .posting-roles,
+.channel-settings:not(:has([name="channel[allow_system]"]:checked)) .publishing-key,
 .audience-settings:not(:has([value="private"]:checked)) .audience-private,
 .audience-settings:not(:has([value="public"]:checked)) .audience-public,
 .audience-settings:not(:has([value="registered"]:checked)) .audience-registered,
@@ -641,6 +653,7 @@ button.danger:hover { background: #931934 }
     #reply button[type=submit] { justify-self: end }
 }
 .channel {
+    width: 100%;
     height: calc(100dvh - var(--bar-height) - 56px);
     min-height: 400px;
     margin: 28px auto;
@@ -648,11 +661,12 @@ button.danger:hover { background: #931934 }
 .channel .panel-head { padding-block: 16px }
 .channel h1 { font-size: 22px; letter-spacing: -.6px; line-height: 1.3 }
 .channel .hint { margin-top: 3px; font-size: 13px }
-.channel .section-settings { flex: none; margin-left: auto }
+.channel .section-settings { flex: none }
+.channel-title { flex: 1; min-width: 0 }
 .channel .icon { width: 40px; height: 40px; border-radius: 12px }
-.channel #conversation { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 140px }
+.channel :is(#conversation, #timeline) { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 140px }
 .channel .library-pages { flex-wrap: wrap; gap: 6px 16px; padding: 10px; border: 0; border-bottom: 1px solid var(--line) }
-.channel #messages { max-height: none; flex: 1; overscroll-behavior: contain; padding: 8px 0 }
+.channel :is(#messages, #timeline-messages) { overflow-y: auto; max-height: none; flex: 1; overscroll-behavior: contain; padding: 8px 0 }
 .channel .empty { min-height: 100%; padding-block: 12px }
 .channel .empty .icon { margin: 0 auto 12px; width: 50px; height: 50px }
 .channel .forum-message { padding: 10px var(--pad); border: 0 }
@@ -788,30 +802,38 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
     .member-row { gap: 9px }
 }
 
-.feed { max-width: 900px; margin: 0 auto 48px; overflow-wrap: anywhere }
-.feed:has(.feed-thread) { max-width: none }
-.feed .title { flex-wrap: wrap }
-.feed #new-updates { position: sticky; top: calc(var(--bar-height) + 70px); display: block; width: fit-content; margin: 0 auto 14px; padding: 7px 16px; border-radius: 22px; background: var(--tint); font-weight: 600; text-decoration: none }
-.channel-name { font-weight: 600; color: var(--muted); font-size: 14px }
-.feed-layout { display: grid; align-items: start; gap: 20px }
+.updates-filter { font-size: 13px; font-weight: 600; text-decoration: none; background: var(--tint); border-radius: 8px; padding: 6px 10px }
+.updates-filter:hover { text-decoration: underline }
+@container content (max-width: 480px) {
+    .channel .panel-head { flex-wrap: wrap }
+    .channel .updates-filter { order: 1; text-align: center; width: 100% }
+}
+.channel-post[aria-current], .channel-post:target { background: var(--hover); box-shadow: inset 3px 0 var(--accent) }
+.system-post { margin: 10px var(--pad); padding: 14px 18px; background: var(--subtle); border: 1px solid var(--line); border-radius: 10px }
+.system-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 12px; margin-bottom: 8px }
+.system-heading strong { color: var(--accent); font-weight: 650 }
+.member-post .feed-actions { margin: 0 var(--pad) 10px; padding-left: 54px }
+@container content (max-width: 520px) {
+    .member-post .feed-actions { padding-left: 0 }
+}
+.feed-thread { margin-block: 28px }
+.feed-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px }
 .feed-layout:has(.feed-thread) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
 .feed-entry { padding: 22px var(--pad) }
-.feed-entry + .feed-entry { border-top: 1px solid var(--line) }
-.feed-entry[aria-current] { background: var(--hover); box-shadow: inset 3px 0 var(--accent) }
 .feed-entry time { font-size: 13px; color: var(--muted) }
-.feed .markdown { margin-top: 6px; line-height: 1.6 }
+.feed-thread .markdown { margin-top: 6px; line-height: 1.6 }
 .forum-message .markdown { font-size: inherit }
 .forum-message .markdown p { white-space: normal; line-height: inherit }
-:is(.feed, .channel, .topic) .markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 1.1em; line-height: 1.35; letter-spacing: -.02em }
-:is(.feed, .channel, .topic) .markdown h1 { font-size: 1.35em }
-:is(.feed, .channel, .topic) .markdown h2 { font-size: 1.2em }
-:is(.feed, .channel, .topic) .markdown :is(ul, ol) { padding-inline-start: 1.4em }
-:is(.feed, .channel, .topic) .markdown > * { margin-block: .6em 0 }
-:is(.feed, .channel, .topic) .markdown > :first-child { margin-top: 0 }
+:is(.feed-layout, .topic) .markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 1.1em; line-height: 1.35; letter-spacing: -.02em }
+:is(.feed-layout, .topic) .markdown h1 { font-size: 1.35em }
+:is(.feed-layout, .topic) .markdown h2 { font-size: 1.2em }
+:is(.feed-layout, .topic) .markdown :is(ul, ol) { padding-inline-start: 1.4em }
+:is(.feed-layout, .topic) .markdown > * { margin-block: .6em 0 }
+:is(.feed-layout, .topic) .markdown > :first-child { margin-top: 0 }
 .timeline .empty code { display: inline-block; margin-top: 12px; background: var(--subtle); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px }
 .feed-actions, .reactions, .feed-actions a, .reactions > span { display: flex; align-items: center; gap: 6px }
 .feed-actions, .reactions { flex-wrap: wrap }
-.feed-actions { margin-top: 15px; gap: 12px 22px }
+.feed-actions { margin-top: 10px; gap: 6px 16px }
 .reactions button, .reactions > span { width: auto; border-radius: 20px; padding: 5px 10px; font-size: 13px; font-weight: 600; background: var(--subtle); color: var(--ink); box-shadow: none; border: 1px solid var(--line) }
 .reactions [role=img] { font-size: 15px; line-height: 20px }
 .reactions button span:empty { display: none }
@@ -828,4 +850,45 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 @container content (max-width: 840px) {
     .feed-layout:has(.feed-thread) { grid-template-columns: minmax(0, 1fr) }
     .feed-layout:has(.feed-thread) .timeline { display: none }
+}
+
+#channel-presets { margin-bottom: 18px; font-size: 14px }
+#channel-presets > span { font-weight: 550 }
+#channel-presets > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
+#channel-presets button { width: auto; padding: 7px 11px; background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); box-shadow: none }
+#channel-presets button:hover, #channel-presets button[aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--accent) }
+.publishing-key { padding: 12px 0 0 25px }
+.section-links { display: contents }
+.channel-menu { position: relative; flex: none }
+.section-links + .channel-menu { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px }
+.channel-menu summary {
+    display: flex; gap: 6px; align-items: center; min-height: 34px; padding: 4px 10px; cursor: pointer;
+    font-size: 13px; font-weight: 650; color: var(--muted); list-style: none; border-radius: 7px;
+}
+.channel-menu summary::-webkit-details-marker { display: none }
+.channel-menu summary:hover { background: var(--hover); color: var(--ink) }
+.channel-menu details[open] summary svg { transform: rotate(90deg) }
+.channel-menu details[open] summary .count { display: none }
+.channel-menu:has(.add-channel) summary { margin-right: 32px }
+.section-menu .add-channel {
+    position: absolute; top: 0; right: 0; justify-content: center; width: 32px; height: 34px;
+    padding: 0; color: var(--muted); font-size: 21px; font-weight: 450;
+}
+.section-links + .channel-menu .add-channel { top: 14px }
+.channel-links { display: grid; gap: 2px; grid-template-columns: minmax(0, 1fr); margin-top: 4px }
+.section-menu .channel-links a { padding: 7px 12px; gap: 8px; max-width: none; min-width: 0 }
+.channel-links a > svg { flex: none; color: var(--muted) }
+.channel-links a:has(.count) { font-weight: 700 }
+.channel-links .icon { width: 24px; height: 24px; border-radius: 7px }
+.channel-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+@media (max-width: 760px) {
+    .section-links + .channel-menu { border: 0; padding: 0; margin: 0 }
+    .section-links + .channel-menu .add-channel, .channel-menu .add-channel { top: 4px }
+    .channel-menu summary { margin-top: 4px; font-size: 14px }
+    .channel-menu:has([aria-current]) summary { background: var(--tint); color: var(--accent) }
+    .channel-links {
+        position: fixed; top: calc(var(--bar-height) + 55px); right: 10px; left: 10px; padding: 10px;
+        max-height: calc(100dvh - var(--bar-height) - 75px); overflow: auto; border-radius: 12px;
+        border: 1px solid var(--line); background: var(--surface); box-shadow: 0 10px 24px #15163322;
+    }
 }
