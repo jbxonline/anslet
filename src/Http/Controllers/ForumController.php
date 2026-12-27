@@ -7,6 +7,7 @@ use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Models\ForumMessage;
 use Anslet\Models\ForumReader;
 use Anslet\Models\ForumTopic;
+use Anslet\Models\Mention;
 use Anslet\Models\Section;
 use Anslet\Support\ForumTopics;
 use Anslet\Support\MessageHistory;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use League\CommonMark\Exception\CommonMarkException;
 use Throwable;
 
 class ForumController
@@ -88,7 +90,7 @@ class ForumController
                 'is_pinned' => $input['is_pinned'] ?? false,
             ]);
             $section->topics()->save($topic);
-            $this->postMessage($request, $topic, $input['message']);
+            $this->postMessage($request, $section, $topic, $input['message']);
 
             return $topic;
         }, 5);
@@ -164,7 +166,7 @@ class ForumController
             $topic = $section->topics()->lockForUpdate()->findOrFail($topic);
             abort_unless($topic->acceptsReplies(), 403);
             $input = $request->validate(['message' => self::MESSAGE_RULES]);
-            $this->postMessage($request, $topic, $input['message']);
+            $this->postMessage($request, $section, $topic, $input['message']);
         }, 5);
 
         return $request->expectsJson()
@@ -177,10 +179,12 @@ class ForumController
         return EnsureAdmin::allowed($request->user()) || $section->forumSettings?->allow_user_topics;
     }
 
-    private function postMessage(Request $request, ForumTopic $topic, string $body): void
+    /** @throws CommonMarkException */
+    private function postMessage(Request $request, Section $section, ForumTopic $topic, string $body): void
     {
         $message = new ForumMessage(['user_id' => (string) $request->user()->getAuthIdentifier(), 'body' => $body]);
         $topic->messages()->save($message);
+        Mention::record($section, $message);
     }
 
     /** @param Collection<int, ForumMessage> $messages */

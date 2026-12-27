@@ -20,7 +20,7 @@
                 <p class="error" id="title-error">{{ $message }}</p>
             @enderror
             <label for="message">Opening message</label>
-            <textarea id="message" name="message" required rows="6" maxlength="{{ ForumMessage::MAX_LENGTH }}"
+            <textarea id="message" name="message" required rows="6" maxlength="{{ ForumMessage::MAX_LENGTH }}" placeholder="Type @ to mention someone"
                       @error('message') aria-invalid="true" aria-describedby="message-error" @enderror>{{ is_string($body) ? $body : '' }}</textarea>
             @error('message')
                 <p class="error" id="message-error">{{ $message }}</p>
@@ -48,5 +48,6 @@
                 <button type="submit">Create topic</button>
             </div>
         </form>
+        @include('anslet::sections.mention-picker')
     </div>
 @endsection

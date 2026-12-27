@@ -144,6 +144,31 @@ readonly class RoleManager
         return $this->driver->present($this->driver->rolesFor($user));
     }
 
+    /** @return array<int|string, list<string>> Selected role keys by user ID. */
+    public function roleKeysForUsers(Collection $users, array $keys): array
+    {
+        if ($users->isEmpty()) {
+            return [];
+        }
+
+        $users->each($this->checkUser(...));
+        $ids = $users->map(fn ($user) => $user->getKey())->all();
+        $prefix = config('anslet.roles.driver').'-';
+        $roles = collect($keys)->filter(fn ($key) => str_starts_with($key, $prefix))
+            ->map(fn ($key) => Str::after($key, $prefix));
+
+        $memberships = [];
+        foreach ($this->driver->query()->whereKey($roles->all())->get() as $role) {
+            // Use the driver's relation to preserve the guard, user type and active team.
+            $members = $this->driver->members($role);
+            foreach ($members->whereKey($ids)->pluck($members->getQualifiedRelatedKeyName()) as $id) {
+                $memberships[$id][] = $prefix.$role->getKey();
+            }
+        }
+
+        return $memberships;
+    }
+
     private function checkUser(Model $user): void
     {
         if (! $user->exists || ! is_a($user, RoleUsers::model())) {

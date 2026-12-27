@@ -88,10 +88,11 @@
                     @csrf
                     <label for="message">Reply</label>
                     <textarea name="message" id="message" rows="2" maxlength="{{ ForumMessage::MAX_LENGTH }}" required
-                              aria-describedby="send-status" placeholder="Write a message…">{{ is_string($body) ? $body : '' }}</textarea>
+                              aria-describedby="send-status" placeholder="Write a message… Type @ to mention someone">{{ is_string($body) ? $body : '' }}</textarea>
                     <button type="submit">Send</button>
                     <p id="send-status" class="error" role="status">{{ $errors->first('message') }}</p>
                 </form>
+                @include('anslet::sections.mention-picker')
             @endif
         </section>
         @if ($page->onFirstPage())

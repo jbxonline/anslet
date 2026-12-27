@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -63,6 +64,25 @@ class EnsureCanViewSection
         $request->attributes->set(self::class, $visible);
 
         return $visible;
+    }
+
+    /** @param BaseCollection<int|string, Authenticatable> $users */
+    public static function audience(Section $section, BaseCollection $users): BaseCollection
+    {
+        if (! $section->is_active || ! $section->type->isInteractive()) {
+            return collect();
+        }
+
+        $settings = $section->{$section->type->audienceKey().'Settings'};
+        if ($settings?->visibility === 'public' && ! Gate::has('anslet.view-section')) {
+            return $users;
+        }
+
+        $roles = $settings?->visibility === 'private' && $settings->roles
+            ? AnsletRoles::roleKeysForUsers($users->whereInstanceOf(Model::class), $settings->roles) : [];
+
+        return $users->filter(fn (Authenticatable $user) => EnsureAdmin::allowed($user)
+            || self::granted($section, $user, $user instanceof Model ? ($roles[$user->getKey()] ?? []) : []));
     }
 
     private static function roleKeys(Authenticatable $user): array

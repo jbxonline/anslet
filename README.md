@@ -191,6 +191,14 @@ Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and 
 
 The visible channel checks for new messages every five seconds. Scroll up to keep your place and choose **New messages** to catch up. The sections menu counts other people's messages since the last message loaded in each channel. Without JavaScript, use **Send** and refresh to see replies.
 
+### Mentions and notifications
+
+Run `php artisan migrate` after upgrading. Type `@` in a chat message, a forum opening message or a reply. Type part of a display name or handle to narrow the list. Click or tap a person, or use the arrow keys and **Enter** or **Tab**. Press **Escape** to dismiss the list. Typing a full handle such as `@sam_42` also works without JavaScript.
+
+Suggestions use the configured [support profiles](#support-profiles) and include only other people who can access that section and have a handle. Host profiles use the signed-in user's Eloquent model. Keep host handles unique regardless of case. Handles can contain letters, digits and underscores, with dots or hyphens between groups on the host.
+
+Each person mentioned gets one in-app notification per message. The bell beside the avatar shows the unread count. Open a notification to mark it read and jump to the original message, even in older history. Reading the conversation leaves the bell unchanged. Hidden messages and sections you can no longer access disappear from the bell.
+
 ### System feeds
 
 Run `php artisan migrate` after upgrading. Add a **System feed** on the dashboard or open the settings for an existing feed. Choose a unique **Channel name** such as `product-updates`. Use lowercase letters a–z with single hyphens between words. You can change the section name and URL slug without changing the channel.

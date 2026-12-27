@@ -68,10 +68,11 @@
                 </div>
                 <p id="send-status" class="error" role="status">{{ $errors->first('message') }}</p>
                 <p class="hint" id="composer-hints">
-                    <span>Markdown supported</span>
+                    <span>Markdown supported · Type @ to mention</span>
                     <span id="send-hint" hidden>Enter to send · Shift + Enter for a new line</span>
                 </p>
             </form>
+            @include('anslet::sections.mention-picker')
             @include('anslet::sections.conversation-script')
         @else
             <p class="topic-closed"><a href="{{ $channelUrl }}#reply">Go to the latest messages to send a message</a></p>

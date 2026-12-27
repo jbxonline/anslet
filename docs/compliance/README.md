@@ -32,6 +32,12 @@ Every member of a [Chat channel](../../README.md#chat-channels) can read its ful
 
 Include `anslet_chat_messages` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store plain text and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
 
+## Mentions
+
+Typing `@` in a chat or forum lets members search the section's audience by support name or handle. Choose profile fields suitable for that audience. In public sections this can include signed-in users who have never posted. Both suggestions and delivery check the section's roles, host gate and profile requirements.
+
+Include `anslet_mentions` in account export, deletion and retention procedures. It stores the recipient's authentication identifier, a reference to the message, and creation and read times. The bell checks the current audience and message visibility again when listing or opening notifications. Restoring access or a hidden message makes previous notifications available again.
+
 ## System feed visibility
 
 Choose the destination of each [alert](../../README.md#system-feeds) in trusted application code. Anyone admitted to the feed can read prior alerts and replies, including after a change from Private to Public. Keep credentials, logs and personal details out of shared updates.

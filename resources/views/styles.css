@@ -112,7 +112,7 @@ main { container: content / inline-size }
 .account-trigger:hover { opacity: .8 }
 .avatar { position: relative; width: 40px; height: 40px; overflow: hidden; font-size: 14px; font-weight: 600 }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--tint) }
-#account-menu {
+#account-menu, #notifications {
     position: fixed;
     inset: 60px var(--gutter) auto auto;
     margin: 0;
@@ -126,6 +126,33 @@ main { container: content / inline-size }
     color: var(--ink);
     font-size: 14px;
 }
+#notification-bell { position: relative; color: var(--muted); width: 40px; height: 40px; margin-left: auto }
+#notification-bell:hover, #notification-bell:has(+ :popover-open) { color: var(--accent); background: var(--hover); opacity: 1 }
+#notification-bell span {
+    position: absolute;
+    right: -3px;
+    top: -1px;
+    min-width: 20px;
+    padding: 0 4px;
+    border-radius: 12px;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    color: var(--surface);
+    font-size: 11px;
+    line-height: 16px;
+}
+#notifications { width: min(390px, 100% - 32px); max-height: min(520px, 100dvh - 76px); overscroll-behavior: contain }
+#notification-title { font-size: 17px; padding: 8px 10px 12px }
+#notification-list { display: grid; gap: 4px; overflow-wrap: anywhere }
+#notification-list p { color: var(--muted); padding: 16px 10px 24px; text-align: center }
+#notifications button { background: transparent; border: 0; box-shadow: none; text-align: left; color: var(--accent); padding: 10px }
+#notifications .notification-item { align-items: start; justify-content: start; gap: 12px; color: var(--ink); font-weight: 400 }
+#notifications .unread { background: var(--tint) }
+#notifications .unread .avatar { background: var(--surface) }
+#notifications button:hover { background: var(--hover) }
+.notification-item small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px }
+.notification-item b { color: var(--accent) }
+#notification-list nav { display: flex; border-top: 1px solid var(--line) }
 .account-details { padding: 12px }
 .account-details .avatar { width: 48px; height: 48px; font-size: 16px }
 .account-details > div { min-width: 0 }
@@ -555,6 +582,34 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
 .forum-message header strong { color: var(--ink); font-size: 15px }
 .forum-message time { margin-left: auto; font-size: 13px }
 .forum-message p { white-space: pre-wrap; margin-top: 5px; line-height: 1.6 }
+.mention { color: var(--accent); background: var(--tint); border-radius: 4px; padding-inline: 2px; font-weight: 600 }
+#mention-options {
+    position: fixed;
+    z-index: 3;
+    width: min(330px, 100vw - 24px);
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    box-shadow: 0 6px 24px #08092222;
+    background: var(--surface);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+#mention-options:not(:has([role=option])) { padding: 12px 15px; color: var(--muted); font-size: 14px }
+#mention-options [role=option] {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+#mention-options strong { color: var(--ink); font-weight: 600 }
+#mention-options [aria-selected=true] { background: var(--tint); color: var(--accent) }
+#mention-options [role=option]:hover { background: var(--hover) }
 .forum-message:target { background: var(--hover); box-shadow: 0 0 0 var(--pad) var(--hover); clip-path: inset(0 calc(-1 * var(--pad))) }
 .message-actions { display: flex; gap: 4px 16px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px }
 .message-actions > * { margin-top: 7px }

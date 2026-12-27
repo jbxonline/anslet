@@ -7,6 +7,7 @@ use Anslet\Http\Controllers\FeedController;
 use Anslet\Http\Controllers\ForumController;
 use Anslet\Http\Controllers\ForumMessageController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
+use Anslet\Http\Controllers\MentionController;
 use Anslet\Http\Controllers\ProfileController;
 use Anslet\Http\Controllers\RoleController;
 use Anslet\Http\Controllers\RoleUserController;
@@ -56,9 +57,13 @@ Route::middleware(['web', 'auth'])
         Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('account/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::get('account/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
+        Route::get('account/notifications', [MentionController::class, 'index'])->name('notifications.index');
+        Route::post('account/notifications/{notification}', [MentionController::class, 'open'])
+            ->whereNumber('notification')->name('notifications.open');
 
         Route::middleware(EnsureCanViewSection::class)->group(function () {
             Route::get('{section:slug}', [SectionController::class, 'show'])->name('sections.show');
+            Route::get('{section:slug}/mentions', [MentionController::class, 'suggestions'])->name('mentions');
             Route::get('{section:slug}/messages', [ChatController::class, 'messages'])->name('chat.messages');
             Route::post('{section:slug}/messages', [ChatController::class, 'store'])->name('chat.store');
             Route::prefix('{section:slug}/updates')->controller(FeedController::class)

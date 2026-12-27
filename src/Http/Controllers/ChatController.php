@@ -6,6 +6,7 @@ use Anslet\Enums\SectionType;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\ChatMessage;
 use Anslet\Models\ChatReader;
+use Anslet\Models\Mention;
 use Anslet\Models\Section;
 use Anslet\Support\MessageHistory;
 use Anslet\Support\MessageMarkdown;
@@ -72,6 +73,7 @@ class ChatController
                 'body' => $input['message'],
             ]);
             $section->chatMessages()->save($message);
+            Mention::record($section, $message);
         }, 5);
 
         return $request->expectsJson()
@@ -104,7 +106,7 @@ class ChatController
 
         return [
             'messages' => $messages,
-            'markdown' => new MessageMarkdown,
+            'markdown' => new MessageMarkdown(mentions: true),
             'authors' => Profile::participants($messages->pluck('user_id'), $request->user()),
         ];
     }

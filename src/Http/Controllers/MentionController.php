@@ -1,0 +1,45 @@
+<?php
+
+namespace Anslet\Http\Controllers;
+
+use Anslet\Models\Section;
+use Anslet\Support\MentionDirectory;
+use Anslet\Support\MentionInbox;
+use Anslet\Support\Profile;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Throwable;
+
+class MentionController
+{
+    public function suggestions(Request $request, Section $section): JsonResponse
+    {
+        abort_unless($section->is_active && $section->type->isInteractive(), 404);
+        abort_unless(Profile::forUser($request->user())->canInteract(), 403);
+        $input = $request->validate(['query' => ['nullable', 'string', 'max:100']]);
+
+        return response()->json(MentionDirectory::suggestions($section, $input['query'] ?? ''))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    /** @throws Throwable */
+    public function index(Request $request): JsonResponse
+    {
+        $input = $request->validate(['page' => ['integer', 'min:1']]);
+        $inbox = new MentionInbox(Profile::forUser($request->user()));
+        $data = ['unread' => $inbox->unread()];
+        if (isset($input['page'])) {
+            $data['html'] = view('anslet::notification-list', $inbox->page((int) $input['page']))->render();
+        }
+
+        return response()->json($data)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function open(Request $request, string $notification): RedirectResponse
+    {
+        $inbox = new MentionInbox(Profile::forUser($request->user()));
+
+        return redirect($inbox->open($notification));
+    }
+}

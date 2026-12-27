@@ -6,6 +6,7 @@
     $name = filled($profile->displayName) ? $profile->displayName : ($email ?? 'User');
     $avatar = $profile->avatar;
 @endphp
+@include('anslet::notifications')
 <button type="button" class="account-trigger" popovertarget="account-menu" aria-label="Open account menu">
     @include('anslet::avatar')
 </button>

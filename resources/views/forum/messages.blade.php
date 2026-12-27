@@ -1,3 +1,4 @@
+@use('Anslet\Support\MentionText')
 @foreach ($messages as $entry)
     @php
         $hiddenFromViewer = $entry->is_hidden && ! $admin;
@@ -26,7 +27,7 @@
                         <p dir="auto">{{ $entry->body }}</p>
                     </details>
                 @else
-                    <p dir="auto">{{ $entry->body }}</p>
+                    <p dir="auto">{{ MentionText::highlight($entry->body) }}</p>
                 @endif
                 <div class="message-actions">
                     @if ($canChooseAnswer && ! $entry->is_hidden && ! $entry->is($topic->openingMessage))

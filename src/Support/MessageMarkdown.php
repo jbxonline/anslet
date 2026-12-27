@@ -5,6 +5,7 @@ namespace Anslet\Support;
 use Illuminate\Support\HtmlString;
 use League\CommonMark\Exception\CommonMarkException;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use League\CommonMark\Extension\Mention\Mention;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Renderer\ChildNodeRendererInterface;
@@ -14,7 +15,7 @@ final readonly class MessageMarkdown
 {
     private GithubFlavoredMarkdownConverter $converter;
 
-    public function __construct()
+    public function __construct(bool $mentions = false)
     {
         $this->converter = new GithubFlavoredMarkdownConverter([
             'html_input' => 'escape',
@@ -23,6 +24,11 @@ final readonly class MessageMarkdown
             'max_delimiters_per_line' => 1000,
             'renderer' => ['soft_break' => "<br>\n"],
         ]);
+
+        if ($mentions) {
+            $parser = new MentionText;
+            $this->converter->getEnvironment()->addInlineParser($parser)->addRenderer(Mention::class, $parser);
+        }
 
         // Show image descriptions without sending readers' browsers to third-party servers.
         $this->converter->getEnvironment()->addRenderer(Image::class, new class implements NodeRendererInterface
@@ -38,5 +44,22 @@ final readonly class MessageMarkdown
     public function render(string $message): HtmlString
     {
         return new HtmlString((string) $this->converter->convert($message));
+    }
+
+    /**
+     * @return list<string>
+     *
+     * @throws CommonMarkException
+     */
+    public function handles(string $message): array
+    {
+        $handles = [];
+        foreach ($this->converter->convert($message)->getDocument()->iterator() as $node) {
+            if ($node instanceof Mention) {
+                $handles[] = $node->getIdentifier();
+            }
+        }
+
+        return $handles;
     }
 }

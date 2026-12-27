@@ -34,5 +34,53 @@
                 }
             });
         });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const bell = document.getElementById('notification-bell');
+            if (!bell || !window.fetch) return;
+            const badge = bell.querySelector('span');
+            /** @type {HTMLElement} */
+            const menu = document.getElementById('notifications');
+            const list = document.getElementById('notification-list');
+            let pending;
+
+            async function refresh(page) {
+                if (document.hidden) return;
+                const failed = () => {
+                    if (page) list.textContent = 'Could not load notifications. Reopen to retry.';
+                };
+                pending?.abort();
+                pending = new AbortController();
+                const url = new URL(menu.dataset.url);
+                if (page) url.searchParams.set('page', page);
+                try {
+                    const response = await fetch(url, {
+                        headers: { Accept: 'application/json' }, cache: 'no-store', signal: pending.signal
+                    });
+                    if (!response.ok) return failed();
+                    const { unread, html } = await response.json();
+                    bell.setAttribute('aria-label', 'Notifications, ' + unread + ' unread');
+                    badge.hidden = !unread;
+                    badge.textContent = unread > 99 ? '99+' : unread;
+                    if (page) {
+                        list.innerHTML = html;
+                        menu.scrollTop = 0;
+                    }
+                } catch (error) {
+                    if (error.name !== 'AbortError') failed();
+                }
+            }
+
+            menu.addEventListener('toggle', () => {
+                if (menu.matches(':popover-open')) refresh(1);
+            });
+            list.addEventListener('click', event => {
+                if (event.target.dataset.page) refresh(event.target.dataset.page);
+            });
+            document.addEventListener('visibilitychange', () => refresh(menu.matches(':popover-open') ? 1 : null));
+            setInterval(() => {
+                if (!menu.matches(':popover-open')) refresh();
+            }, 30000);
+        });
     })();
 </script>
