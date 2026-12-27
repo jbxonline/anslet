@@ -1,4 +1,6 @@
 @use('Anslet\Support\KnowledgeBaseIcon')
+@use('Anslet\Support\KnowledgeBaseStorage')
+@use('Anslet\Models\KnowledgeBaseSettings')
 @extends('anslet::layout')
 
 @section('title', $title)
@@ -6,6 +8,12 @@
 @section('content')
     @php($libraryUrl = route('anslet.sections.show', $section))
     @include('anslet::knowledge-base.breadcrumbs')
+    @if (KnowledgeBaseSettings::canWrite($section, auth()->user()))
+        <nav class="article-actions" aria-label="Author tools">
+            <a href="{{ route('anslet.articles.index', $section) }}">Manage articles</a>
+            <a class="button" href="{{ route('anslet.articles.create', $section) }}">+ New article</a>
+        </nav>
+    @endif
 
     <div class="library knowledge-base" role="region" aria-label="Knowledge base">
         <div class="title section-title">
@@ -30,7 +38,7 @@
 
         @if ($query === '')
             <x-anslet::author :author="$overview?->author" />
-            @if ($overview && (filled($overview->markdown) || $overview->featuredImage))
+            @if ($overview && ($overview->storage_path || filled($overview->markdown) || $overview->featuredImage))
                 <div class="library-overview">
                     <div class="markdown">{{ $overview->formattedContent($libraryUrl) }}</div>
                     @if ($overview->featuredImage)
@@ -46,7 +54,7 @@
                             'url' => $folder->url($libraryUrl),
                             'heading' => $folder->title(),
                             'isFolder' => true,
-                            'intro' => $folder->overview?->intro,
+                            'intro' => $folder->overview ? KnowledgeBaseStorage::intro($folder->overview) : null,
                         ])
                     @endforeach
                 </section>

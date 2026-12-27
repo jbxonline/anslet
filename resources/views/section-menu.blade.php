@@ -17,6 +17,7 @@
     <h2>Sections</h2>
     @forelse ($visible as $item)
         <a href="{{ route('anslet.sections.show', $item) }}"
+           @hasSection('sidebar') title="{{ $item->name }}" @endif
            @if ($item->is($current)) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
             @include('anslet::icon', [
                 'type' => $item->type,

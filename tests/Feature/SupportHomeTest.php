@@ -3,15 +3,14 @@
 use Anslet\Enums\SectionType;
 use Anslet\Models\Faq;
 use Anslet\Models\KnowledgeBaseArticle;
+use Anslet\Models\KnowledgeBaseFolder;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
 use Anslet\Tests\Fixtures\WithCustomPath;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Laravel\Scout\EngineManager;
 use Laravel\Scout\Engines\Engine;
 
@@ -21,18 +20,29 @@ beforeEach(function () {
     $this->actingAsAdmin();
     $this->home = '/customer/help/start';
     $this->reader = (new User)->forceFill(['id' => 2, 'email' => 'reader@example.test']);
-    $this->root = 'storage/framework/testing/home-'.Str::random(12);
-    config(['anslet.knowledge_base.path' => $this->root.'/{slug}']);
 });
 
-afterEach(function () {
-    File::deleteDirectory(base_path($this->root));
-});
+function homeGuide(Section $section, string $path, string $title, string $body = '', ?string $date = null, bool $published = true): KnowledgeBaseArticle
+{
+    $folder = KnowledgeBaseFolder::parentPath($path);
+    KnowledgeBaseFolder::ensurePath($section->id, $folder);
+    $article = (new KnowledgeBaseArticle)->forceFill([
+        'id' => KnowledgeBaseArticle::documentId($section->id, $path.'.md'),
+        'section_id' => $section->id,
+        'folder_id' => KnowledgeBaseArticle::documentId($section->id, $folder),
+        'slug' => $path === 'index' ? null : basename($path),
+        'title' => $title, 'path' => $path.'.md', 'markdown' => $body, 'body' => $body,
+        'publish_date' => $date, 'published' => $published,
+    ]);
+    $article->saveQuietly();
+
+    return $article;
+}
 
 function homeAnswer(Section $section, string $question): Faq
 {
     /** @var Faq $faq */
-    $faq = $section->faqs()->save(new Faq(['question' => $question, 'answer' => '<p>Read the <b>instructions</b>.</p>']));
+    $faq = $section->faqs()->save(new Faq(['question' => $question, 'answer' => 'Read the **instructions**.']));
     $faq->is_published = true;
     $faq->save();
 
@@ -85,12 +95,9 @@ it('enforces uniqueness in the database independently of the dashboard', /** @th
 it('recomputes the audience once per request for different readers with matching guide titles', /** @throws Throwable */ function () {
     Section::add('Start', SectionType::SupportHome);
     foreach (['sales', 'finance'] as $slug) {
-        Section::add(ucfirst($slug), SectionType::KnowledgeBase);
-        $folder = base_path($this->root.'/'.$slug);
-        File::ensureDirectoryExists($folder);
-        File::put($folder.'/invite.md', '# Invite your team');
+        $section = Section::add(ucfirst($slug), SectionType::KnowledgeBase);
+        homeGuide($section, 'invite', 'Invite your team');
     }
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
     $checks = [];
     Gate::define('anslet.read-section', function ($user, Section $section) use (&$checks) {
         $checks[] = $section->slug;
@@ -134,10 +141,7 @@ it('requires the reader grant for every deep link and never exposes drafts or ed
     $answer = homeAnswer($faq, 'Reset my password?');
     $faq->faqs()->save(new Faq(['question' => 'Hidden draft', 'answer' => 'Hidden answer']));
     $guides = Section::add('Guides', SectionType::KnowledgeBase);
-    $dir = base_path($this->root.'/guides/team');
-    File::ensureDirectoryExists($dir);
-    File::put($dir.'/join.md', "# Join a team\n\nWelcome to the team.");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    homeGuide($guides, 'team/join', 'Join a team', 'Welcome to the team.');
 
     Gate::define('anslet.read-section', fn () => true);
     $this->actingAs($this->reader)->get('/customer/help/accounts?faq='.$answer->id)
@@ -171,19 +175,16 @@ it('selects dated guides and rotates published answers across readable sections 
         homeAnswer($billing, "Billing $i?");
         homeAnswer($account, "Account $i?");
     }
-    foreach (['guides', 'training', 'private'] as $slug) {
-        Section::add(ucfirst($slug), SectionType::KnowledgeBase);
-        File::ensureDirectoryExists(base_path($this->root.'/'.$slug));
-    }
-    $root = base_path($this->root);
-    File::put($root.'/private/note.md', "---\npublish_date: '2025-03-01'\n---\n# Staff instructions");
-    File::put($root.'/guides/index.md', "---\npublish_date: '2025-03-01'\n---\n# Folder heading");
-    File::put($root.'/guides/note.md', "---\npublish_date: '2025-02-01'\n---\n# New article");
-    File::put($root.'/training/note.md', "---\npublish_date: '2025-01-01'\n---\n# Old article");
-    File::put($root.'/training/future.md', "---\npublish_date: '2999-01-01'\n---\n# Future article");
-    File::put($root.'/training/draft.md', "---\npublished: false\n---\n# Draft article");
-    File::put($root.'/training/other.md', '# Undated article');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    $guides = Section::add('Guides', SectionType::KnowledgeBase);
+    $training = Section::add('Training', SectionType::KnowledgeBase);
+    $private = Section::add('Private', SectionType::KnowledgeBase);
+    homeGuide($private, 'note', 'Staff instructions', date: '2025-03-01');
+    homeGuide($guides, 'index', 'Folder heading', date: '2025-03-01');
+    homeGuide($guides, 'note', 'New article', date: '2025-02-01');
+    homeGuide($training, 'note', 'Old article', date: '2025-01-01');
+    homeGuide($training, 'future', 'Future article', date: '2999-01-01');
+    homeGuide($training, 'draft', 'Draft article', published: false);
+    homeGuide($training, 'other', 'Undated article');
     Gate::define('anslet.read-section', fn ($user, Section $section) => ! in_array($section->slug, ['private', 'team']));
     $this->actingAs($this->reader)->get($this->home)->assertOk()
         ->assertSeeInOrder(['Latest articles', 'New article', 'Feb 1, 2025', 'Old article'])
@@ -207,12 +208,8 @@ it('resolves shortcuts in editorial order and hides stale targets on the next re
     $team = Section::add('Members', SectionType::Chat);
     $answer = homeAnswer($billing, 'Get my invoice?');
     $billing->faqs()->save(new Faq(['question' => 'Secret draft', 'answer' => 'Private']));
-    $folder = base_path($this->root.'/guides');
-    File::ensureDirectoryExists($folder);
-    File::put($folder.'/open.md', '# Open your account');
-    File::put($folder.'/close.md', '# Close your account');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $article = KnowledgeBaseArticle::query()->where('slug', 'open')->sole();
+    $article = homeGuide($library, 'open', 'Open your account');
+    homeGuide($library, 'close', 'Close your account');
     $edit = route('anslet.sections.edit', $home);
     $this->get($edit)->assertOk()->assertSee('Open your account')->assertSee('Get my invoice?')->assertDontSee('Secret draft');
 
@@ -231,11 +228,9 @@ it('resolves shortcuts in editorial order and hides stale targets on the next re
         ->assertDontSee('Get my invoice?')->assertDontSee('billing?faq=')->assertDontSee('Members');
     $this->get($this->home.'?query=account')->assertSee('Open your account')->assertSee('Close your account');
     $this->get($this->home.'?query=invoice')->assertSee('No matching results');
-    File::put($folder.'/open.md', '# Welcome aboard');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    $article->forceFill(['title' => 'Welcome aboard'])->saveQuietly();
     $this->get($this->home)->assertSeeInOrder(['Start here', 'Welcome aboard', 'Browse support']);
-    File::delete($folder.'/open.md');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    $article->deleteQuietly();
     $answer->forceFill(['is_published' => false])->save();
     $team->update(['visibility' => 'hidden']);
     $this->actingAsAdmin()->get($this->home)->assertDontSee('Start here')->assertDontSee('Welcome aboard')
@@ -270,15 +265,13 @@ it('sends only allowed IDs to Scout and rechecks stale search hits in the databa
     $allowed = Section::add('Library', SectionType::KnowledgeBase);
     $private = Section::add('Private', SectionType::KnowledgeBase);
     foreach ([$allowed, $private] as $section) {
-        File::ensureDirectoryExists(base_path($this->root.'/'.$section->slug));
-        File::put(base_path($this->root.'/'.$section->slug.'/note.md'), '# '.$section->name.' guide');
+        homeGuide($section, 'note', $section->name.' guide');
     }
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
     $hits = KnowledgeBaseArticle::query()->pluck('id')->all();
     Gate::define('anslet.read-section', fn ($user, Section $section) => $section->is($allowed));
     $engine = $this->mock(Engine::class);
     app(EngineManager::class)->extend('test', fn () => $engine);
-    config(['anslet.knowledge_base.scout.driver' => 'test']);
+    config(['anslet.knowledge-base.storage.driver' => 'disk', 'anslet.knowledge-base.scout.driver' => 'test']);
     $engine->shouldReceive('paginate')->once()->withArgs(fn ($builder) => $builder->whereIns === ['section_id' => [$allowed->id]])->andReturn($hits);
     $engine->shouldReceive('map')->once()->andReturnUsing(fn ($builder, $ids, $model) => $model->getScoutModelsByIds($builder, $ids));
     $engine->shouldReceive('getTotalCount')->andReturn(count($hits));
@@ -291,7 +284,7 @@ it('paginates matching questions without sending a search to an inaccessible lib
     $section = Section::add('Help', SectionType::Faq);
     Section::add('Secret', SectionType::KnowledgeBase);
     Gate::define('anslet.read-section', fn ($user, Section $source) => $source->is($section));
-    config(['anslet.knowledge_base.scout.driver' => 'unavailable']);
+    config(['anslet.knowledge-base.storage.driver' => 'disk', 'anslet.knowledge-base.scout.driver' => 'unavailable']);
     foreach (range(1, 11) as $i) {
         homeAnswer($section, "Question $i?");
     }
@@ -312,10 +305,7 @@ it('limits guest search, shortcuts and article links to public sources and enfor
     $secret = homeAnswer($team, 'Join as staff?');
     $guides = Section::add('Guides', SectionType::KnowledgeBase);
     $guides->update(['visibility' => 'public']);
-    $folder = base_path($this->root.'/guides/team');
-    File::ensureDirectoryExists($folder);
-    File::put($folder.'/join.md', "# Join a team\n\nMembers guide.");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    homeGuide($guides, 'team/join', 'Join a team', 'Members guide.');
     SupportHomeSettings::query()->findOrFail(1)->update(['shortcuts' => ['faq:'.$secret->id]]);
 
     $this->actingAsGuest()->get($this->home)->assertOk()->assertSee('Join as a customer?')

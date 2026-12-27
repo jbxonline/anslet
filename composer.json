@@ -9,8 +9,7 @@
         "fortawesome/font-awesome": "^7.3.1",
         "laravel/framework": "^13.0",
         "laravel/scout": "^11.0",
-        "symfony/html-sanitizer": "^7.4 || ^8.0",
-        "symfony/yaml": "^7.4 || ^8.0"
+        "symfony/html-sanitizer": "^7.4 || ^8.0"
     },
     "require-dev": {
         "laravel/pint": "^1.0",

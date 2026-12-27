@@ -321,6 +321,7 @@ legend { padding: 0 }
 input[type=radio] { width: 17px; height: 17px; margin: 0 0 0 auto; accent-color: var(--muted); cursor: pointer }
 .icon { width: 32px; height: 32px; border-radius: 8px }
 .knowledge_base { background: light-dark(#e6f1ff, #1b3356); color: light-dark(#2668cd, #90c1ff) }
+.documentation { background: light-dark(#def5fa, #153947); color: light-dark(#08738b, #78dfef) }
 .forum { background: light-dark(#fff0df, #462f20); color: light-dark(#bc610f, #ffb774) }
 .chat { background: light-dark(#def7ef, #12372f); color: light-dark(#0b8667, #7ae2bd) }
 .system_feed { background: light-dark(#ffe8f0, #462238); color: light-dark(#c4336a, #ff96c0) }
@@ -353,6 +354,23 @@ select:focus, textarea:focus { --field-line: var(--field-focus); outline: none }
 .anslet-author img { border-radius: 50%; object-fit: cover }
 :is(.knowledge-base, .library-article) > .anslet-author { display: flex; margin: -6px 0 18px }
 .knowledge-base { margin-bottom: 48px; overflow-wrap: anywhere }
+.article-manager { max-width: 820px; margin: 0 auto 48px; overflow-wrap: anywhere }
+.article-actions, .article-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px }
+.article-actions { justify-content: flex-end; margin: 14px 0 }
+.article-row { padding: 18px var(--pad) }
+.article-row + .article-row { border-top: 1px solid var(--line) }
+.article-row > div { flex: 1 1 240px; min-width: 0 }
+.article-row a { text-decoration: none; font-weight: 600 }
+.article-row a:hover { text-decoration: underline }
+.article-manager .hint { margin: 6px 0 0 }
+.article-editor > label { margin-top: 20px }
+.article-editor > label[for] { display: block }
+.article-editor > label[for=title] { margin-top: 0 }
+.article-editor textarea { font: 15px/1.65 ui-monospace, monospace; tab-size: 4 }
+.article-manager .title, .article-editor .form-actions { flex-wrap: wrap; gap: 12px }
+.article-delete { margin-top: 24px; color: var(--danger) }
+.article-delete summary { cursor: pointer }
+.article-delete button { width: auto; padding-inline: 16px }
 .knowledge-base .title { flex-wrap: wrap; gap: 16px; margin-bottom: 18px }
 .knowledge-base h1 { line-height: 1.2; flex: 1 1 300px }
 .knowledge-base form { flex: 0 1 410px; gap: 10px }
@@ -412,7 +430,7 @@ select:focus, textarea:focus { --field-line: var(--field-focus); outline: none }
 .markdown { font-size: 16px; line-height: 1.7 }
 .markdown > * + * { margin-top: 1em }
 .markdown h2 { margin-top: 1.4em; font-size: 23px }
-.markdown img { max-width: 100% }
+.markdown img { max-width: 100%; height: auto }
 .markdown pre, .markdown code { background: light-dark(#f4f5fa, #282c40); border-radius: 6px; padding: 2px 5px }
 .markdown pre { overflow-x: auto; padding: 16px }
 .markdown pre code { padding: 0 }
@@ -474,6 +492,9 @@ button.danger:hover { background: #931934 }
 .choice small { display: block; color: var(--muted); font-size: 12px; font-weight: 400 }
 .home-shortcuts label { display: block; margin-top: 12px }
 .home-shortcuts select { text-overflow: ellipsis }
+:is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=knowledge_base]:checked)) .knowledge-base-settings > legend span:first-child,
+:is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=documentation]:checked)) .knowledge-base-settings > legend span:last-child,
+:is(.columns, .section-editor):not(:has(:is([name=type], #type option):is([value=knowledge_base], [value=documentation]):checked)) .knowledge-base-settings,
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=forum]:checked)) .forum-settings,
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=system_feed]:checked)) .feed-settings,
 .audience-settings:not(:has([value="private"]:checked)) .audience-private,

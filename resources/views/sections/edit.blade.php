@@ -35,6 +35,7 @@
 
             @include('anslet::sections.audience')
             @includeWhen($settings, 'anslet::sections.home-settings')
+            @includeWhen(! $settings && (! $hasContent || $section->type->usesArticles()), 'anslet::sections.knowledge-base-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Forum), 'anslet::sections.forum-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::SystemFeed), 'anslet::sections.feed-settings')
             <div class="form-actions">

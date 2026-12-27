@@ -3,100 +3,124 @@
 namespace Anslet\Support;
 
 use Anslet\Models\KnowledgeBaseArticle;
-use Anslet\Models\KnowledgeBaseFolder;
 use Anslet\Models\KnowledgeBaseImage;
-use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use League\CommonMark\Exception\CommonMarkException;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use Throwable;
 
 final class KnowledgeBaseImages
 {
-    private array $stored = [];
+    public const string UPLOAD = '/^anslet-image:([a-f0-9]{64})$/D';
 
-    public function __construct(
-        private readonly int $sectionId,
-        private readonly string $directory,
-        private readonly string $root,
-    ) {}
-
-    public function capture(string $source, ?string $reference): ?string
+    /** @throws Throwable */
+    public static function upload(int $sectionId, string $owner, UploadedFile $file): string
     {
-        if (! $reference || preg_match('~^(?:[a-z][a-z0-9+.-]*:|//)~i', $reference)) {
-            return null;
-        }
-
-        $path = rawurldecode(strtok($reference, '?#') ?: '');
-        if (str_starts_with($path, $this->root.'/')) {
-            $path = substr($path, strlen($this->root) + 1);
-        } elseif (! str_starts_with($path, 'img/')) {
-            $parent = KnowledgeBaseFolder::parentPath($source);
-            $path = UriResolver::removeDotSegments(($parent === '' ? '' : $parent.'/').$path);
-        }
-
-        if (! str_starts_with($path, 'img/') || str_contains($path, "\0") || str_contains($path, '\\')) {
-            return null;
-        }
-        if (isset($this->stored[$path])) {
-            return $this->stored[$path];
-        }
-
-        // Only real files below this section's img directory may be embedded.
-        $file = $this->directory.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $path);
-        if (realpath($file) !== $file || ! is_file($file) || ! is_readable($file)) {
-            return null;
-        }
-
-        $mime = match (strtolower(pathinfo($file, PATHINFO_EXTENSION))) {
-            'png' => 'image/png',
-            'jpg', 'jpeg' => 'image/jpeg',
-            'gif' => 'image/gif',
-            'webp' => 'image/webp',
-            'svg' => 'image/svg+xml',
-            default => null,
+        $extension = match ($file->getMimeType()) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
         };
-        if (! $mime || mime_content_type($file) !== $mime) {
-            return null;
-        }
 
-        $id = KnowledgeBaseArticle::documentId($this->sectionId, $path);
-        KnowledgeBaseImage::query()->insert([
-            'id' => $id,
-            'section_id' => $this->sectionId,
-            'path' => $path,
-            'data_uri' => 'data:'.$mime.';base64,'.base64_encode(file_get_contents($file)),
-        ]);
+        return DB::transaction(function () use ($sectionId, $owner, $file, $extension) {
+            // Reclaim abandoned uploads in small batches without requiring a scheduled job.
+            self::remove(KnowledgeBaseImage::query()->where('expires_at', '<=', now())->limit(25));
 
-        return $this->stored[$path] = $id;
+            $id = bin2hex(random_bytes(32));
+            $image = (new KnowledgeBaseImage)->forceFill([
+                'id' => $id, 'section_id' => $sectionId, 'uploaded_by' => $owner,
+                'path' => $id.'.'.$extension,
+                'expires_at' => now()->addDay(),
+            ]);
+            KnowledgeBaseStorage::writeImage($image, $file->get());
+
+            return 'anslet-image:'.$id;
+        });
     }
 
-    public function inline(string $source, string $html): array
+    /** @return array{string, ?int} */
+    public static function source(Image $image): array
     {
-        // CommonMark has already stripped raw HTML and resolved Markdown reference links.
-        preg_match_all('~<img src="([^"]+)"~', $html, $matches);
-        $images = [];
-        foreach (array_unique($matches[1]) as $url) {
-            $reference = html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            // Leave public URLs alone. Only section images belong in the snapshot.
-            if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $reference)
-                || (str_starts_with($reference, '/') && ! str_starts_with(rawurldecode($reference), $this->root.'/'))) {
-                continue;
-            }
-
-            $images[$url] = $this->capture($source, $reference);
+        $url = $image->getUrl();
+        if (str_contains($url, '#') && preg_match('/[#&]anslet-width=(\d{1,4})$/D', $url, $match)) {
+            return [substr($url, 0, -strlen($match[0])), max(32, min(2048, (int) $match[1]))];
         }
 
-        return $images;
+        return [$url, null];
+    }
+
+    /**
+     * Only actual Markdown images claim files. Ignore examples in code blocks and ordinary links.
+     *
+     * @throws CommonMarkException
+     */
+    public static function sync(KnowledgeBaseArticle $page, string $owner, string $markdown): void
+    {
+        $ids = [];
+        if (str_contains($markdown, '![')) {
+            foreach (KnowledgeBaseArticle::converter()->convert($markdown)->getDocument()->iterator() as $node) {
+                if (! $node instanceof Image) {
+                    continue;
+                }
+
+                [$url] = self::source($node);
+                if (preg_match(self::UPLOAD, $url, $match)) {
+                    $ids[$match[1]] = true;
+                } elseif (preg_match('/^(?:anslet-image|data|blob):/i', $url)) {
+                    throw ValidationException::withMessages(['markdown' => 'Upload the image again or use a web URL.']);
+                }
+            }
+        }
+
+        $ids = array_keys($ids);
+        if ($ids) {
+            $available = KnowledgeBaseImage::query()->where('section_id', $page->section_id)
+                ->whereKey($ids)->where(fn ($query) => $query->where('article_id', $page->id)
+                ->orWhere(fn ($pending) => $pending->whereNull('article_id')
+                    ->where('uploaded_by', $owner)->where('expires_at', '>', now())))
+                ->lockForUpdate()->pluck('id');
+            if ($available->count() !== count($ids)) {
+                throw ValidationException::withMessages(['markdown' => 'An image has expired or belongs to another article or author. Upload it again.']);
+            }
+
+            KnowledgeBaseImage::query()->whereKey($ids)->whereNull('article_id')
+                ->update(['article_id' => $page->id, 'expires_at' => null]);
+        }
+
+        if ($page->exists) {
+            self::removeUnused($page, $ids);
+        }
+    }
+
+    public static function removeUnused(KnowledgeBaseArticle $page, array $keep = []): void
+    {
+        self::remove(KnowledgeBaseImage::query()->where('article_id', $page->id)->whereNotIn('id', $keep));
+    }
+
+    private static function remove(Builder $query): void
+    {
+        foreach ($query->lockForUpdate()->get(['id', 'storage_disk', 'path']) as $image) {
+            KnowledgeBaseStorage::retireImage($image);
+            $image->deleteQuietly();
+        }
     }
 
     public static function embed(int $sectionId, array $images, string $html): string
     {
-        $data = KnowledgeBaseImage::query()->where('section_id', $sectionId)
+        $data = KnowledgeBaseImage::query()->where('section_id', $sectionId)->whereNull('uploaded_by')
             ->whereKey(array_filter(array_values($images)))->pluck('data_uri', 'id');
 
-        $replace = [];
-        foreach ($images as $url => $id) {
-            // Substitute only image sources. A data URI must never become an anchor or raw SVG.
-            $replace['<img src="'.$url.'"'] = isset($data[$id]) ? '<img src="'.$data[$id].'"' : '<img';
-        }
+        // Substitute only image sources, including resized snapshots. Never rewrite anchors.
+        return preg_replace_callback('/(<img(?: width="\d+")?) src="([^"]+)"/', function ($match) use ($images, $data) {
+            if (! array_key_exists($match[2], $images)) {
+                return $match[0];
+            }
+            $id = $images[$match[2]];
 
-        return strtr($html, $replace);
+            return $match[1].(isset($data[$id]) ? ' src="'.$data[$id].'"' : '');
+        }, $html);
     }
 }

@@ -1,0 +1,147 @@
+body { background: var(--surface) }
+.docs-menu {
+    --edge: 14px;
+    position: fixed;
+    inset: var(--bar-height) auto 0 var(--rail-width);
+    width: var(--docs-width);
+    background: var(--subtle);
+    border-right: 1px solid var(--line);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.docs-menu > summary { display: none }
+.docs-menu nav { display: flex; flex-direction: column; height: calc(100dvh - var(--bar-height)) }
+.docs-menu form { position: relative; margin: 24px var(--edge) 16px }
+.docs-menu input {
+    display: block;
+    width: 100%;
+    color: inherit;
+    border: 1px solid var(--field-line);
+    border-radius: 9px;
+    padding: 8px 10px 8px 36px;
+}
+.docs-menu button {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+.docs-menu button:hover { color: var(--accent); background: var(--hover) }
+.docs-tree { overflow: auto; overscroll-behavior: contain; padding: 4px var(--edge) 32px; scroll-padding: 12px }
+.docs-tree h2 { padding: 6px 10px 10px; font-size: 15px; letter-spacing: -.2px }
+.docs-tree :is(a, summary) {
+    display: block;
+    border-radius: 7px;
+    padding: 7px 10px;
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 450;
+    cursor: pointer;
+    margin-bottom: 2px;
+}
+.docs-menu summary { cursor: pointer; list-style: none; font-weight: 600 }
+.docs-menu summary::-webkit-details-marker { display: none }
+.docs-tree summary { display: flex; gap: 11px; align-items: center }
+.docs-menu summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border: solid var(--muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+.docs-menu[open] > summary::before, .docs-tree details[open] > summary::before { transform: rotate(45deg) }
+.docs-branch { container: branch / inline-size; margin: 0 0 6px 13px; border-left: 1px solid var(--line); padding-left: 8px }
+@container branch (max-width: 155px) {
+    .docs-branch { margin-left: 0; padding-left: 0; border: 0 }
+}
+.docs-tree :is(a, summary):hover { background: var(--hover); color: var(--accent) }
+.docs-tree a[aria-current] { background: var(--tint); color: var(--accent); font-weight: 600 }
+.docs-tree small { display: block; color: var(--muted); font-size: 12px }
+.docs-results { display: flex; align-items: baseline; justify-content: space-between }
+.docs-tree .library-pages { margin-top: 12px; padding: 12px 0; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px }
+.docs-tree :is(.library-pages, .docs-results) a { color: var(--accent); padding: 6px; font-weight: 600 }
+.wrap { width: min(760px, 88%) }
+.docs-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 36px }
+.docs-header :is(.library-trail, .article-actions) { margin: 0 }
+.docs-header .article-actions { font-size: 14px }
+.docs-header .button { padding: 7px 12px }
+.library-article { border: 0; padding: 0; box-shadow: none; margin-top: 24px }
+.library-article h1 { font-size: clamp(28px, 3.3vw, 38px); letter-spacing: -.035em }
+.library-article .markdown { line-height: 1.75; text-wrap: pretty }
+.docs-header + .empty { margin-top: 50px }
+@media (min-width: 761px) {
+    :root { --rail-width: 72px; --docs-width: clamp(228px, 23vw, 300px) }
+    main { margin-left: calc(var(--rail-width) + var(--docs-width)) }
+    .section-menu { width: var(--rail-width); padding: 20px 12px; overflow-x: hidden }
+    .section-menu h2, .section-menu p { display: none }
+    .section-menu a { position: relative; padding: 9px 10px }
+    .section-menu .section-label { position: absolute; left: 50px; width: calc(var(--menu-width) - 86px); opacity: 0; pointer-events: none }
+    .section-menu a:focus-visible .section-label {
+        position: fixed;
+        left: calc(var(--rail-width) - 4px);
+        width: max-content;
+        max-width: 15rem;
+        background: var(--ink);
+        color: var(--surface);
+        padding: 6px 10px;
+        border-radius: 7px;
+        opacity: 1;
+    }
+    .section-menu .forum-alert { position: absolute; right: -3px; top: -2px; font-size: 10px; height: 17px; min-width: 17px; padding: 0 4px }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+    .enter-docs .section-menu { animation: collapse-sections .2s ease-out }
+    .enter-docs .section-label { animation: hide-labels .12s ease-out }
+    .enter-docs .docs-menu { animation: reveal-contents .24s .15s ease-out backwards }
+    @keyframes collapse-sections {
+        from { width: var(--menu-width); padding-top: 60px }
+    }
+    @keyframes hide-labels {
+        from { opacity: 1 }
+    }
+    @keyframes reveal-contents {
+        from { transform: translateX(-100%) }
+    }
+}
+@media (max-width: 760px) {
+    :root { scroll-padding-top: calc(var(--bar-height) + 110px) }
+    .docs-menu {
+        position: sticky;
+        top: calc(var(--bar-height) + 59px);
+        z-index: 1;
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+    }
+    .docs-menu > summary { display: flex; align-items: center; gap: 10px; padding: 11px 5% }
+    .docs-menu nav {
+        --edge: 0px;
+        height: auto;
+        max-height: min(75dvh, 100dvh - var(--bar-height) - 110px);
+        margin-inline: 8px;
+        padding: 8px;
+        background: var(--menu-surface);
+        border: 1px solid var(--menu-line);
+        border-radius: 4px;
+        box-shadow: var(--menu-shadow);
+        overflow-y: auto;
+    }
+    .docs-menu form { margin-block: 0 8px }
+    .docs-menu input { font-size: 16px }
+    .docs-tree { padding-bottom: 0; scroll-padding-block: 8px }
+    .docs-tree :is(a, summary) { padding: 10px 12px; border-radius: 4px }
+    .docs-tree a[aria-current] { font-weight: 600; background: transparent; color: var(--menu-selected) }
+    .docs-tree :is(a, summary):is(:hover, :focus-visible) { background: var(--menu-hover); color: var(--menu-selected) }
+    .docs-tree :is(a, summary):focus-visible { outline: 1px solid var(--menu-selected); outline-offset: -1px }
+    .docs-header { margin-top: 22px }
+    .wrap { width: 90% }
+    .library-article { margin-top: 18px }
+}

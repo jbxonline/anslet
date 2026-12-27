@@ -23,7 +23,7 @@ final readonly class SupportHome
     public function __construct(Collection $visible)
     {
         $this->sources = $visible->toBase()->reject(fn (Section $section) => $section->type === SectionType::SupportHome)->keyBy('id');
-        $this->libraries = $this->sources->where('type', SectionType::KnowledgeBase)->keys()->all();
+        $this->libraries = $this->sources->filter(fn (Section $section) => $section->type->usesArticles())->keys()->all();
         $this->faqSections = $this->sources->where('type', SectionType::Faq)->keys()->all();
     }
 
@@ -116,8 +116,7 @@ final readonly class SupportHome
 
     private function scopeArticles(Builder $articles): Builder
     {
-        return $articles->whereIn('section_id', $this->libraries)->where('published', true)
-            ->where(fn ($dates) => $dates->whereNull('publish_date')->orWhere('publish_date', '<=', today()->toDateString()));
+        return KnowledgeBaseArticle::published($articles)->whereIn('section_id', $this->libraries);
     }
 
     private function faqs(): Builder

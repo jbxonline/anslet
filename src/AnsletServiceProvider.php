@@ -7,6 +7,7 @@ use Anslet\Models\KnowledgeBaseArticle;
 use Anslet\Roles\CustomRoleDriver;
 use Anslet\Roles\RoleDriver;
 use Anslet\Roles\SpatieRoleDriver;
+use Anslet\Support\KnowledgeBaseStorage;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
@@ -43,8 +44,8 @@ class AnsletServiceProvider extends ServiceProvider
 
     private function configureArticleIndex(): void
     {
-        $driver = config('anslet.knowledge_base.scout.driver') ?? config('scout.driver');
-        $defaults = config("anslet.knowledge_base.scout.index_settings.$driver");
+        $driver = KnowledgeBaseStorage::scoutDriver();
+        $defaults = config("anslet.knowledge-base.scout.index_settings.$driver");
 
         if (! $defaults) {
             return;

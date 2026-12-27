@@ -2,17 +2,15 @@
 
 namespace Anslet\Models;
 
-use Anslet\Support\KnowledgeBaseDocument;
 use Anslet\Support\KnowledgeBaseImages;
 use Anslet\Support\KnowledgeBaseLinks;
+use Anslet\Support\KnowledgeBaseStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
-use JsonException;
-use Laravel\Scout\EngineManager;
 use Laravel\Scout\Engines\Engine;
 use Laravel\Scout\Searchable;
 use League\CommonMark\Event\DocumentParsedEvent;
@@ -22,6 +20,11 @@ use League\CommonMark\GithubFlavoredMarkdownConverter;
 /**
  * @property string $id
  * @property int $section_id
+ * @property string|null $created_by
+ * @property string|null $storage_disk
+ * @property string|null $intro_path
+ * @property string|null $storage_path
+ * @property string $folder_id
  * @property string $path
  * @property string|null $slug
  * @property string $title
@@ -45,7 +48,7 @@ class KnowledgeBaseArticle extends Model
 
     protected $table = 'anslet_knowledge_base_articles';
 
-    protected $hidden = ['author'];
+    protected $hidden = ['author', 'created_by', 'storage_disk', 'storage_path', 'intro_path'];
 
     protected $keyType = 'string';
 
@@ -69,19 +72,43 @@ class KnowledgeBaseArticle extends Model
         return $this->belongsTo(KnowledgeBaseImage::class, 'featured_image_id');
     }
 
+    /** @return Builder<self> */
+    public static function published(?Builder $query = null): Builder
+    {
+        return ($query ?? static::query())->where('published', true)
+            ->where(fn ($dates) => $dates->whereNull('publish_date')->orWhereDate('publish_date', '<=', today()->toDateString()));
+    }
+
+    public function shouldBeSearchable(): bool
+    {
+        return $this->published && ! $this->publish_date?->isAfter(today());
+    }
+
     protected function makeAllSearchableUsing(Builder $query): Builder
     {
-        return $query->select(['id', 'section_id', 'published', 'publish_date', ...self::SEARCH_FIELDS]);
+        return self::published($query)->select(['id', 'section_id', 'published', 'publish_date', 'storage_disk', 'storage_path', 'intro_path', ...self::SEARCH_FIELDS]);
     }
 
     public function searchableUsing(): Engine
     {
-        return app(EngineManager::class)->engine(config('anslet.knowledge_base.scout.driver'));
+        return KnowledgeBaseStorage::engine();
     }
 
+    /** @throws CommonMarkException */
     public function toSearchableArray(): array
     {
-        return $this->only(self::SEARCH_FIELDS);
+        // A queued update can run after the article has returned to draft.
+        if ($this->exists && ! $this->shouldBeSearchable()) {
+            return [];
+        }
+
+        $fields = $this->only(self::SEARCH_FIELDS);
+        if ($this->storage_path !== null) {
+            $fields['body'] = self::plainBody(KnowledgeBaseStorage::read($this), $this->title);
+            $fields['intro'] = KnowledgeBaseStorage::intro($this);
+        }
+
+        return $fields;
     }
 
     public function scoutMetadata(): array
@@ -99,40 +126,10 @@ class KnowledgeBaseArticle extends Model
         return hash('sha256', $sectionId.'/'.$path);
     }
 
-    /** @throws JsonException|CommonMarkException */
-    public static function indexEntry(int $sectionId, string $path, string $markdown, ?string $fallbackTitle = null, ?KnowledgeBaseImages $images = null): ?array
+    /** @throws CommonMarkException */
+    public static function plainBody(string $markdown, string $title): string
     {
-        $document = KnowledgeBaseDocument::parse($path, $markdown);
-        if ($document === null) {
-            return null;
-        }
-
-        $metadata = $document->metadata;
-        [$heading, $html] = self::render($document->markdown);
-        $inline = $images?->inline($path, $html);
-        $fallbackTitle ??= Str::headline(pathinfo($path, PATHINFO_FILENAME));
-        $body = self::plainText($html);
-        $intro = preg_match('~^<p>(.*?)</p>~s', ltrim($html), $first)
-            ? Str::squish(self::plainText($first[1]))
-            : Str::before($body, "\n");
-
-        return [
-            'id' => self::documentId($sectionId, $path),
-            'section_id' => $sectionId,
-            'path' => $path,
-            'title' => $metadata['title'] ?? ($heading !== '' ? $heading : $fallbackTitle),
-            'author' => $metadata['author'] ?? null,
-            'category' => $metadata['category'] ?? null,
-            'tags' => json_encode($metadata['tags'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-            'publish_date' => $metadata['publish_date'],
-            'published' => true,
-            'featured_image_id' => $images?->capture($path, $metadata['featured_image'] ?? null),
-            'inline_images' => $inline ? json_encode($inline, JSON_THROW_ON_ERROR) : null,
-            'icon' => $metadata['icon'] ?? null,
-            'intro' => $metadata['intro'] ?? Str::limit($intro, 180, '…', preserveWords: true),
-            'body' => $body,
-            'markdown' => $document->markdown,
-        ];
+        return self::plainText(self::render($markdown, $title));
     }
 
     public function categoryLabel(): ?string
@@ -146,12 +143,19 @@ class KnowledgeBaseArticle extends Model
         return $label && strcasecmp($label, $this->title) === 0 ? null : $label;
     }
 
+    /** @throws CommonMarkException */
     public function excerpt(string $query): string
     {
-        $intro = $this->intro ?? Str::limit(Str::before($this->body, "\n"), 180, '…', preserveWords: true);
+        $intro = KnowledgeBaseStorage::intro($this);
+        if ($intro !== null && ($query === '' || Str::contains($intro, $query, ignoreCase: true))) {
+            return $intro;
+        }
+
+        $body = $this->storage_path === null ? $this->body : self::plainBody(KnowledgeBaseStorage::read($this), $this->title);
+        $intro ??= Str::limit(Str::before($body, "\n"), 180, '…', preserveWords: true);
 
         if ($query !== '' && ! Str::contains($intro, $query, ignoreCase: true)) {
-            return Str::excerpt(Str::squish($this->body), $query, ['omission' => '…']) ?? $intro;
+            return Str::excerpt(Str::squish($body), $query, ['omission' => '…']) ?? $intro;
         }
 
         return $intro;
@@ -181,8 +185,8 @@ class KnowledgeBaseArticle extends Model
     /** @throws CommonMarkException */
     public function formattedContent(?string $libraryUrl = null): HtmlString
     {
-        $links = $libraryUrl === null ? null : new KnowledgeBaseLinks($this, $libraryUrl);
-        [, $html] = self::render($this->markdown, $links);
+        $links = new KnowledgeBaseLinks($this, $libraryUrl);
+        $html = self::render(KnowledgeBaseStorage::read($this), $this->title, $links);
         if ($this->inline_images) {
             $html = KnowledgeBaseImages::embed($this->section_id, $this->inline_images, $html);
         }
@@ -190,30 +194,31 @@ class KnowledgeBaseArticle extends Model
         return new HtmlString($html);
     }
 
-    /**
-     * @return array{string, string}
-     *
-     * @throws CommonMarkException
-     */
-    private static function render(string $markdown, ?KnowledgeBaseLinks $links = null): array
+    public static function converter(): GithubFlavoredMarkdownConverter
     {
-        $converter = new GithubFlavoredMarkdownConverter([
+        return new GithubFlavoredMarkdownConverter([
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 100,
             'max_delimiters_per_line' => 1000,
         ]);
+    }
+
+    /** @throws CommonMarkException */
+    private static function render(string $markdown, string $title, ?KnowledgeBaseLinks $links = null): string
+    {
+        $converter = self::converter();
         if ($links) {
             $converter->getEnvironment()->addEventListener(DocumentParsedEvent::class, $links);
         }
         $html = (string) $converter->convert($markdown);
 
         // The page renders the document title separately from the article body.
-        if (preg_match('~^\s*<h1>(.*?)</h1>~s', $html, $match)) {
-            return [Str::squish(self::plainText($match[1])), substr($html, strlen($match[0]))];
+        if (preg_match('~^\s*<h1>(.*?)</h1>~s', $html, $match) && Str::squish(self::plainText($match[1])) === $title) {
+            return substr($html, strlen($match[0]));
         }
 
-        return ['', $html];
+        return $html;
     }
 
     private static function plainText(string $html): string

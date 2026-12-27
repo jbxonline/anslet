@@ -59,15 +59,15 @@ return [
         'avatar_directory' => 'avatars',
     ],
 
-    'knowledge_base' => [
-        // Relative to the host repository. Use '/blah' to read that folder directly.
-        'path' => '/docs/knowledgebase/{slug}',
-
-        // Optional paths keyed by section slug, e.g. ['billing' => '/help/invoices'].
-        'section_paths' => [],
+    'knowledge-base' => [
+        'storage' => [
+            'driver' => env('ANSLET_KNOWLEDGE_BASE_DRIVER', 'database'), // database or disk
+            'disk' => env('ANSLET_KNOWLEDGE_BASE_DISK', 'local'), // Private disk in config/filesystems.php
+        ],
 
         'scout' => [
-            // Set null to follow the driver in the host's config/scout.php.
+            // Disk storage only. Set null to follow the host's Scout driver.
+            // Database storage always uses Scout's database engine.
             'driver' => env('ANSLET_SCOUT_DRIVER', env('SCOUT_DRIVER', 'database')),
 
             // Article settings for Scout's sync-index-settings command. The host can

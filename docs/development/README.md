@@ -18,11 +18,11 @@ Section deletion remains outside this milestone.
 2. Preview, edit, publish, unpublish or permanently delete an entry. Confirm deletion first. Editing a published entry takes effect immediately.
 3. Let the host [display published entries](../../README.md#display-published-faqs) from one section. The published view enforces section access.
 
-## Knowledge bases
+## Knowledge bases and documentation
 
-1. Add a Knowledge base section and put Markdown guides in its [repository folder](knowledge-base.md).
-2. Run the indexing command, then browse, search and read guides in the dashboard.
-3. Let the host choose the audience for its own article pages and the Scout engine for search. The default engine is `database`.
+1. Add a [Knowledge base or Documentation section](knowledge-base.md) and choose its reader audience and author roles separately.
+2. Let authors draft and publish their own guides in Anslet. Administrators can manage every article.
+3. Configure the host to store Markdown in the database with database search, or on a private Laravel disk with an external Scout engine.
 
 ## Forums
 

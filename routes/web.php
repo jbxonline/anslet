@@ -7,6 +7,7 @@ use Anslet\Http\Controllers\FeedController;
 use Anslet\Http\Controllers\ForumController;
 use Anslet\Http\Controllers\ForumMessageController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
+use Anslet\Http\Controllers\KnowledgeBaseEditorController;
 use Anslet\Http\Controllers\MentionController;
 use Anslet\Http\Controllers\ProfileController;
 use Anslet\Http\Controllers\RoleController;
@@ -66,6 +67,18 @@ Route::middleware('web')
 
         Route::middleware(EnsureCanViewSection::class)->group(function () {
             Route::get('{section:slug}', [SectionController::class, 'show'])->name('sections.show');
+            Route::get('{section:slug}/articles/images/{image}', [KnowledgeBaseEditorController::class, 'image'])
+                ->where('image', '[0-9a-f]{64}')->name('articles.image');
+            Route::prefix('{section:slug}/articles')->middleware('auth')->controller(KnowledgeBaseEditorController::class)
+                ->where(['article' => '[0-9a-f]{64}'])->name('articles.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('create', 'edit')->name('create');
+                    Route::post('images', 'upload')->name('upload');
+                    Route::post('/', 'save')->name('store');
+                    Route::get('{article}/edit', 'edit')->name('edit');
+                    Route::put('{article}', 'save')->name('update');
+                    Route::delete('{article}', 'destroy')->middleware(EnsureAdmin::class)->name('destroy');
+                });
             Route::get('{section:slug}/mentions', [MentionController::class, 'suggestions'])->middleware('auth')->name('mentions');
             Route::get('{section:slug}/messages', [ChatController::class, 'messages'])->name('chat.messages');
             Route::post('{section:slug}/messages', [ChatController::class, 'store'])->middleware('auth')->name('chat.store');

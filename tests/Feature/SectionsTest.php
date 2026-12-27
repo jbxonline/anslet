@@ -94,6 +94,7 @@ it('saves a custom section slug and lists it after reload', function (string $ty
 })->with([
     ['faq', 'FAQ'],
     ['knowledge_base', 'Knowledge base'],
+    ['documentation', 'Documentation'],
     ['forum', 'Forum'],
     ['chat', 'Chat'],
     ['system_feed', 'System feed'],

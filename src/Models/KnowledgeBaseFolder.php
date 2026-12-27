@@ -24,7 +24,23 @@ class KnowledgeBaseFolder extends Model
 
     public function overview(): HasOne
     {
-        return $this->hasOne(KnowledgeBaseArticle::class, 'folder_id')->whereNull('slug');
+        return $this->hasOne(KnowledgeBaseArticle::class, 'folder_id')->whereNull('slug')->where(KnowledgeBaseArticle::published(...));
+    }
+
+    /** Only published pages create folders in the reader. */
+    public static function ensurePath(int $sectionId, string $path): void
+    {
+        $parent = null;
+        $rows = [];
+        $current = '';
+        foreach (['', ...($path === '' ? [] : explode('/', $path))] as $part) {
+            $current = ltrim($current.'/'.$part, '/');
+            $id = KnowledgeBaseArticle::documentId($sectionId, $current);
+            $rows[] = ['id' => $id, 'section_id' => $sectionId, 'parent_id' => $parent, 'path' => $current];
+            $parent = $id;
+        }
+
+        static::query()->insertOrIgnore($rows);
     }
 
     public function title(): string

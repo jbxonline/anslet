@@ -4,7 +4,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
 [![Total Downloads](https://img.shields.io/packagist/dt/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 
-Anslet adds a support dashboard to your Laravel application. Publish FAQs, host [forum discussions](#forums) and [chat channels](#chat-channels), and make guides in your Git repository searchable with one Artisan command.
+Anslet adds a support dashboard to your Laravel application. Publish FAQs, host [forum discussions](#forums) and [chat channels](#chat-channels), and write and search [Markdown articles](#create-a-knowledge-base) in Anslet.
 
 Your application handles sign-in and decides who can read each section. Anslet includes Blade views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
@@ -134,7 +134,7 @@ Run `php artisan migrate` after upgrading, then choose **Support Home** on the d
 
 ### Give readers access
 
-Choose **Access** when adding a section or open its settings cog to change the audience. The same options apply to Support Home, FAQs, knowledge bases, forums, chat channels and system feeds.
+Choose **Access** when adding a section or open its settings cog to change the audience. The same options apply to Support Home, FAQs, knowledge bases, documentation, forums, chat channels and system feeds.
 
 | Access | Who can read and search |
 | --- | --- |
@@ -147,7 +147,7 @@ Changing access affects **the entire history**, including older messages, archiv
 
 **Upgrading an existing installation.** Run `php artisan migrate`. The migration replaces Active with the section audience. Inactive sections and previously admin-only feeds, forums and channels become Hidden. Old Public settings become Registered users so existing conversations remain behind sign-in. Private role selections are retained. Existing host-controlled sections and inherited Home access keep their previous rules until you choose an audience.
 
-**Optional host restrictions.** The `anslet.read-section` gate can further restrict FAQ and knowledge base readers. The `anslet.view-section` gate does the same for forums, chat and feeds. Neither gate grants additional access to a configured section. A gate requiring a signed-in user will also block guests on Public sections. Accept a nullable user if your rule allows guests, as in this example from the host's `AppServiceProvider::boot`.
+**Optional host restrictions.** The `anslet.read-section` gate can further restrict FAQ, knowledge base and documentation readers. The `anslet.view-section` gate does the same for forums, chat and feeds. Neither gate grants additional access to a configured section. A gate requiring a signed-in user will also block guests on Public sections. Accept a nullable user if your rule allows guests, as in this example from the host's `AppServiceProvider::boot`.
 
 ```php
 use Anslet\Models\Section;
@@ -262,49 +262,29 @@ Include the published FAQs in `resources/views/billing.blade.php`.
 
 The view checks section access and excludes drafts. For a custom layout, check `\Anslet\Http\Middleware\EnsureCanViewSection::allowed($section)` before looping over `$section->publishedFaqs` and render `{{ $faq->question }}` and `{{ $faq->formattedAnswer() }}`.
 
-### Index a knowledge base
+### Create a knowledge base
 
-Create a **Knowledge base** section named **Getting started**. The settings cog shows its source folder. Add a file such as `docs/knowledgebase/getting-started/welcome.md`.
+Under **Add section**, choose **Knowledge base** for a library of cards or **Documentation** for a [folder tree beside the article](docs/development/knowledge-base.md#read-documentation). Both use the same editor, access options, storage and search settings.
 
-```markdown
----
-category: Course
-icon: graduation-cap
----
-# Welcome
+Set the reader audience and choose **Author roles**. Authors must be able to read the section. They can create, edit and publish their own articles. Administrators manage all articles. Leave the author roles empty for an admin-only editorial team.
 
-Learn how to set up your account and invite your team.
+Open the section and choose **New article**. Use the toolbar or type `/` on an empty line to choose a block. Save a draft or publish the article. **Manage articles** lists your drafts and published articles. Readers can browse folders, search and open published articles immediately.
+
+Choose **Insert image**, drop a file into the editor or paste a screenshot. Anslet [optimizes large images](docs/development/knowledge-base.md#add-images) before uploading them. In **Visual**, drag the lower-right handle to resize an image proportionally. Double-click the image to edit its description.
+
+The defaults store Markdown in the database and use Scout's database engine. To use a private Laravel disk, set the following environment variables and configure the external Scout engine in your application.
+
+```dotenv
+ANSLET_KNOWLEDGE_BASE_DRIVER=disk
+ANSLET_KNOWLEDGE_BASE_DISK=s3
+ANSLET_SCOUT_DRIVER=meilisearch
 ```
 
-Add an optional `index.md` to introduce each folder. Below the introduction, readers see a grid of subfolders followed by full-width article links. Use [YAML front matter](docs/development/knowledge-base.md#customise-cards) for titles, categories, tags, Font Awesome icons, introductions, featured images and publication dates. Store private images in the section's `img/` directory.
-
-Set `author` to a name, user ID or email to show a byline on the open page. Configure the [user, display name and avatar fields](docs/development/knowledge-base.md#configure-authors) under `authors` in `config/anslet.php`. The same byline is available as `<x-anslet::author :author="$article->author" />`.
-
-Run migrations and rebuild the index when upgrading. Repeat the indexing command whenever you add, edit, move or delete a guide or folder.
-
-```bash
-php artisan migrate
-php artisan anslet:knowledge-base:index
-```
-
-You can now browse and search the guides in the dashboard. To search from your own application, check the reader's access to the section before calling `search`.
-
-```php
-use Anslet\KnowledgeBase;
-use Anslet\Models\Section;
-
-$section = Section::where('slug', 'getting-started')->firstOrFail();
-
-$articles = app(KnowledgeBase::class)->search($section, 'invite');
-```
-
-The default path is `/docs/knowledgebase/{slug}`. For a single section, set `knowledge_base.path` to a folder such as `/guides` to read Markdown files directly from that folder in your repository.
-
-Scout uses the database by default. Set `ANSLET_SCOUT_DRIVER` to override your application's `SCOUT_DRIVER` for articles.
+**Upgrading from repository-based guides** — run `php artisan migrate`. Anslet keeps the last indexed articles, folders, images and URLs. It no longer reads files from your repository. See the [storage migration steps](docs/development/knowledge-base.md#upgrade-or-move-existing-articles) before changing drivers.
 
 ## Documentation
 
-See the [knowledge base guide](docs/development/knowledge-base.md) for per-section paths, Algolia and Meilisearch examples, and rendering articles in your application. The [configuration file](config/anslet.php) lists all available settings.
+See the [knowledge base guide](docs/development/knowledge-base.md) for article permissions, private disks, Scout and rendering articles in your application. The [configuration file](config/anslet.php) lists all available settings.
 
 <a name="develop-the-package"></a>
 

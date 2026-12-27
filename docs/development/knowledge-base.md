@@ -1,207 +1,103 @@
-# Markdown knowledge bases
+# Knowledge bases and documentation
 
-## Organise the files
+Anslet creates, edits and publishes Markdown articles through the package. The host controls storage and search infrastructure. Each Knowledge base or Documentation section has its own audience, authors and content.
 
-Set `knowledge_base.path` in `config/anslet.php` to the folder containing your Markdown files. Paths start at the Laravel application's base directory, even with a leading slash. For a single section with a guide at `blah/welcome.md`, use the following configuration.
+## Set up a section
 
-```php
-'knowledge_base' => [
-    'path' => '/blah',
-],
-```
+1. Under **Add section**, choose **Knowledge base** for a library of cards or **Documentation** for a reading pane with a folder tree. Give the section a name and URL slug.
+2. Set **Access** for readers. [Section permissions](../../README.md#give-readers-access) and the optional host gate also apply to authors.
+3. Under **Author roles**, select the roles that can contribute. Leave every box unchecked to give only admins authoring access.
+4. Save the section. Open it from the dashboard to write the first article.
 
-The default path is `/docs/knowledgebase/{slug}`. Anslet replaces `{slug}` with the section slug. For example, `/anslet/getting-started` uses the folder `docs/knowledgebase/getting-started`. If you previously configured a root such as `/guides` and want to keep a subfolder per slug, change it to `/guides/{slug}`. Open section settings to see the resulting folder.
+Role keys use the configured [role driver](roles.md). Changing a role's name keeps its assignments. Removing membership or clearing the author role prevents further edits. A private section may have different reader and author roles. A contributor needs both permissions. Hidden sections remain admin-only.
 
-```text
-docs/knowledgebase/
-├── getting-started/
-│   ├── index.md
-│   ├── welcome.md
-│   └── account/
-│       ├── index.md
-│       └── password.md
-└── billing/
-    └── invoices.md
-```
+| Action | Reader | Author | Administrator |
+| --- | --- | --- | --- |
+| Browse or search published pages | Yes | Yes | Yes |
+| Create articles | No | Yes | Yes |
+| Manage drafts, edit and publish | No | Own articles | All articles |
+| Create folder introductions or permanently delete articles | No | No | Yes |
 
-For independent locations, key `section_paths` by section slug. This example reads `blah/welcome.md` for Getting started, `help/accounts/invoices.md` for Billing and the default folders for other sections.
+## Write and publish
 
-```php
-'knowledge_base' => [
-    'path' => '/docs/knowledgebase/{slug}',
-    'section_paths' => [
-        'getting-started' => '/blah',
-        'billing' => '/help/accounts',
-    ],
-],
-```
+Choose **New article** and enter the title. Use the fixed toolbar in **Visual**, type `/` on an empty line to choose a block, or switch to **Markdown** to edit the source.
 
-All sections need distinct folders. The indexer rejects identical or overlapping source folders so one section cannot accidentally include another's articles.
+Add a category, a Font Awesome Free icon such as `book-open`, a short card summary or comma-separated tags. Use **Save draft** to keep working or **Publish article** to make the page available to readers. **Manage articles** lists the pages you can edit. Moving a published page to draft removes it from reader pages, shortcuts and search.
 
-Article paths are relative to the section folder. Changing `base_url` from `/anslet` to `/help` keeps the same folder, indexed paths and article IDs. If you change the slug, check the source folder in section settings before reindexing.
+To group articles, enter a folder such as `account/billing`. Use lowercase words separated by hyphens and forward slashes. Publishing creates any missing folders. Admins can choose **Use this page as the folder introduction** for one page per folder. Leave the folder blank to introduce the knowledge base itself.
 
-## Browse folders
+A page titled “Change plan” in that folder opens at `/read/account/billing/change-plan` under the section URL. A folder opens at `/browse/account/billing`. Editing the title keeps the original URL. Markdown links such as `[Change plan](change-plan.md)` resolve relative to the current logical folder. Raw HTML is stripped and unsafe links are disabled.
 
-The root and each nested folder use the same layout.
+## Add images
 
-1. The optional `index.md` supplies the heading and full introduction.
-2. Each immediate subfolder gets a square card in a grid. Opening a card shows that folder's contents.
-3. Each other Markdown file in the current folder gets a full-width article link.
+In **Visual**, choose **Insert image** to select a file or enter a web URL. You can also drop files or paste a screenshot in either editing mode. Double-click an image in **Visual** to add a description for screen readers. Leave it blank for a decorative image.
 
-Both groups are sorted by title. A folder without an index still appears, even when empty. Use one index per folder. Anslet also recognises `index.markdown` and ignores case when identifying index files. Search covers the entire knowledge base. A matching index opens its folder.
+Drag the lower-right handle to change the display width while keeping the aspect ratio. You can also tab to the handle and use the arrow keys. Hold Shift for one-pixel steps. Double-click the handle to restore the natural size. The image always fits within the reader's column.
 
-Use UTF-8 Markdown. In `welcome.md`, link to the password guide with `[Reset your password](account/password.md)` and the folder with `[Your account](account/index.md)` or `[Your account](account/)`. Anslet resolves relative links to indexed guides and folders. The dashboard strips raw HTML and disables unsafe Markdown links.
+The editor accepts PNG, JPEG and WebP files up to 20 MB and 40 megapixels. Use still images. Converting an animated file can flatten it to one frame.
 
-Reader URLs use `/browse/account` and `/read/account/password` under the section URL. Old links ending in a Markdown filename redirect to the corresponding page. When filenames in one folder produce the same article slug, Anslet adds a numeric suffix such as `-2`.
+- The browser keeps files that fit within 2,048 pixels on the longest side and 512 KB. It scales larger dimensions proportionally. For screenshots, it tries lossless PNG first. Larger files use WebP where supported, adjusting quality and dimensions to target 512 KB.
+- Laravel checks the file type, dimensions and a hard limit of 1 MB per upload. Anslet stores one copy of the uploaded result. Resizing changes the Markdown width marker, so you can enlarge the image again without another upload.
+- Uploaded images use the article storage driver and follow the section's access rules. Save a draft within 24 hours to keep an upload. Pending files are private to the uploader and expire after 24 hours. Later uploads clear expired files in batches.
+- Each upload belongs to one article. Saving after removing its last reference deletes the file. Linked web images stay on the external host. Readers load those URLs directly.
 
-## Customise cards
+In Markdown, keep the generated `anslet-image:` identifier intact. The optional suffix `#anslet-width=360` sets a width of 360 pixels. Anslet resolves the identifier when rendering the page, so changing the section URL or moving storage keeps the image available.
 
-Add a YAML block at the start of a file. Use the same fields in an article or a folder's index. For example, put this in `account/index.md`.
+## Read documentation
 
-```markdown
----
-title: Your account
-category: Course
-icon: graduation-cap
-intro: Learn how to sign in and protect your account.
-tags: [login, security]
-featured_image: img/account.svg
-author: writer@example.test
-published: true
-publish_date: '2026-01-01'
----
+For example, name a Documentation section **Docs** and choose **Public** to make it available to everyone. Drag it to the desired position in the dashboard. Opening **Docs** collapses the sections menu to icons and shows a second menu with search, folders and published articles. On small screens, open **Contents** below the sections row.
 
-Start by setting your password. Then invite your team.
-```
+The reader opens the section introduction first. To choose that page, publish an article with **Use this page as the folder introduction** checked and leave the folder blank. A folder link opens its own introduction. Without an introduction, the reader opens the first published article in that branch. Articles appear alphabetically before subfolders.
 
-All fields are optional. Quote text containing a colon followed by a space.
-
-| Field | Default |
-| --- | --- |
-| `title` | The leading level-one heading, then a readable file or folder name. The root falls back to the section name. |
-| `category` | Section for a folder, Article for a guide. Cards also use this default when the category repeats the title. Scout retains the original category. |
-| `icon` | `folder` or `file-text`. Use a Font Awesome Free icon name such as `book-open`, `fa-receipt` or `graduation-cap`. Unknown names use the default. |
-| `intro` | The opening paragraph, shortened to 180 characters. |
-| `tags` | An empty list. Use a YAML list of searchable terms. |
-| `featured_image` | No image. Use a path in the section's `img` directory. |
-| `author` | No byline. Supply a name, user ID or email. |
-| `published` | `true`. Set to `false` to exclude a draft. |
-| `publish_date` | No restriction. Use `YYYY-MM-DD` to include a page on the first reindex on or after that date in the application's timezone. |
-
-The title appears once on the page, even when the file also starts with a heading. The intro customises the card only. Readers see the full Markdown body when they open the page. Invalid YAML or multiple index files in one folder stop the rebuild and leave the previous snapshot intact.
-
-An unpublished or future-dated `index.md` excludes the entire folder and its descendants. Schedule a regular reindex if you use publication dates.
-
-## Embed private images
-
-Put images under `img/` at the root of each knowledge base. The indexer skips directories named `img` at every level, including any Markdown files inside them. For a section rooted at `/docs/knowledge-base`, use `featured_image: /docs/knowledge-base/img/account.svg` or `featured_image: img/account.svg`. From `account/password.md` you can also write `![Reset form](../img/reset.png)`.
-
-Anslet stores each referenced PNG, JPEG, GIF, WebP or SVG once per section in `anslet_knowledge_base_images` and embeds it as a data URI. Missing files, symlinks and files outside the section's image directory cannot be embedded. Allow `data:` in your site's `img-src` policy if needed. Font Awesome Free SVGs come from the Composer dependency.
+Expand a folder and choose an article to read it. Direct links expand the path to the selected article. Submit a search to see matches from this section in the sidebar and read the first match. Choose a result to return to the tree at that article. **Clear** returns to the section start.
 
 ## Configure authors
 
-Use `author: Support team` for a literal name. Numeric IDs, UUIDs, ULIDs and email addresses are looked up when the page opens. A missing user or blank display name hides the byline. A missing avatar leaves the name visible. Changing a user's name or avatar takes effect without reindexing.
+New articles use the signed-in account as their owner. The byline can show the current name and avatar for supported user IDs. Configure the host user lookup under `authors` in `config/anslet.php`. The [profile driver](../../README.md#support-profiles) determines which display name and avatar readers see. Older bylines are preserved separately from edit permissions.
 
-With [separate support profiles](../../README.md#support-profiles), Anslet resolves the author reference to a host user ID, then reads only that user's Anslet display name and avatar. Make sure `authors.id_column` matches the authentication identifier. Until the author sets a support display name, the byline stays hidden. Literal names still appear as written.
+The default user lookup follows the current guard's table and primary key. To resolve names from a related table, set `authors.name_column` to a qualified field such as `profiles.display_name` and `authors.name_user_column` to its user key. For private avatar paths, set `authors.avatar_column`, `authors.avatar_disk` and `authors.avatar_directory`. Render the same byline in another Blade view with `<x-anslet::author :author="$article->author" />`.
 
-With host profiles, the default lookup follows the active guard's user table and primary key, using `email` and `name`. Set `authors` in `config/anslet.php` to match your schema. These database settings are independent of the signed-in user's `profile.host` attributes. For example, an application with a members table and separate profile and photo tables could use these settings.
+## Configure storage and search
 
-```php
-'authors' => [
-    'users_table' => 'members',
-    'id_column' => 'id',
-    'email_column' => 'email',
-    'name_column' => 'profiles.display_name',
-    'name_user_column' => 'member_id',
-    'avatar_table' => 'photos',
-    'avatar_column' => 'url',
-    'avatar_user_column' => 'member_id',
-],
-```
+Set the following keys in the host's `config/anslet.php`. Section administrators never choose a disk, credential, path or search engine.
 
-For a name on the users table, set `name_column` to `name`, `display_name` or a qualified column such as `members.display_name`. A related table joins its configured user column (default `user_id`) to the users table's primary key. Use one profile and one avatar row per user. The active user model's scopes apply when querying its table. A different users table uses the default database connection directly.
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `knowledge-base.storage.driver` | `database` | Select `database` or `disk`. |
+| `knowledge-base.storage.disk` | `local` | Name of a private disk defined in `config/filesystems.php`. |
+| `knowledge-base.scout.driver` | `ANSLET_SCOUT_DRIVER`, then `SCOUT_DRIVER`, then `database` | External Scout engine for disk storage. Set to `null` in PHP to follow the host's Scout driver. |
 
-If `avatar_column` is unset, Anslet checks `avatar_url`, `profile_photo_url` and `avatar` on the user. For a URL on the users table, set `avatar_column` and leave `avatar_table` unset. For private files such as `avatars/writer.jpg`, set `avatar_column` to the path field, `avatar_disk` to the Laravel disk name and `avatar_directory` to `avatars`. The component embeds PNG, JPEG, GIF and WebP files up to 2 MiB.
+**Database storage** keeps Markdown, card summaries and searchable text in the database. Anslet always uses Scout's database engine in this mode. The host's global Scout driver stays unchanged.
 
-Reuse the byline in any Blade view.
+**Disk storage** uses private Markdown files with random names and a separate private text file for an optional card summary. The database retains the title, logical path, tags, category, icon, author, publication status and file references. Renaming a section leaves the files in place. Use persistent storage shared by the web and queue workers. A local disk works on a persistent single host. A cloud disk can serve multiple instances.
 
-```blade
-<x-anslet::author :author="$article->author" />
-```
-
-## Refresh the index
-
-Run `php artisan migrate` followed by `php artisan anslet:knowledge-base:index` when installing or upgrading. Reindex after changing sections, folders, files, the root or the driver. On [Laravel Cloud](https://laravel.com/cloud/docs/environments#deploy-commands), include the Markdown files in the deployment and put the indexing command after migrations in **Deploy Commands**.
-
-The command scans nested `.md` and `.markdown` files, skipping hidden entries, symlinks, image directories and other extensions. It stores the folder tree in `anslet_knowledge_base_folders` and each page's path, slug, metadata, plain text and Markdown body in `anslet_knowledge_base_articles`. Pages read this snapshot, so file changes take effect on the next run.
-
-- Edits retain the article URL. Moving or deleting a file removes its old URL on the next run.
-- An empty folder clears that section's entries. For a path ending in `/{slug}`, a missing slug folder under an existing parent counts as empty. Hidden sections stay indexed for administrators.
-- A missing literal path or parent folder fails the command and preserves the previous index. Keep empty folders in Git with a `.gitkeep` file if needed. Use real repository directories for the configured paths. A symlink in place of a directory fails the command.
-
-## Configure Scout
-
-Composer installs [Laravel Scout](https://laravel.com/php/docs/13.x/scout) with Anslet. A new application can run the indexing command and search its database without publishing `config/scout.php`. Scout reads its own environment variables. Anslet supplies the driver and article settings in `config/anslet.php` under `knowledge_base.scout`.
-
-| Setting | Effect |
-| --- | --- |
-| `ANSLET_SCOUT_DRIVER` | Selects the Scout engine for knowledge base articles only. |
-| `SCOUT_DRIVER` | Selects the host's engine and, unless overridden, the article engine. |
-| Neither variable set | Articles use Scout's `database` engine. |
-
-To follow a driver chosen in PHP by the host, set `knowledge_base.scout.driver` to `null`. Anslet leaves the global `scout.driver` setting alone.
-
-Search covers the title, relative path, plain text, category, tags and intro. Scout's engine decides how to match and rank results. The [database engine](https://laravel.com/php/docs/13.x/scout#database-engine) uses substring matches for these fields, including on Laravel Cloud's [MySQL](https://laravel.com/cloud/docs/resources/databases/laravel-mysql) and [Postgres](https://laravel.com/cloud/docs/resources/databases/postgres).
-
-### Use a hosted engine
-
-Install the chosen engine's PHP client in the host application. Set its credentials through the host environment. Use a distinct `SCOUT_PREFIX` for each application and environment sharing a search service. The service receives the six search fields, document ID, numeric section ID, publication flag and publish date. Raw front matter, author references, avatars, icons and image data stay local. Keep the index and credentials private.
-
-The example settings in `knowledge_base.scout.index_settings` apply to the selected driver and the `Anslet\Models\KnowledgeBaseArticle` index only. If the host already has `config/scout.php`, its settings for that index take precedence. Preserve the `section_id` filter when overriding the filter settings.
-
-#### Algolia
-
-Install the [Algolia client](https://laravel.com/php/docs/13.x/scout#algolia) with `composer require algolia/algoliasearch-client-php`. Check [Algolia's record size limits](https://www.algolia.com/doc/guides/scaling/algolia-service-limits) for long guides. Anslet supplies `filterOnly(section_id)` under `attributesForFaceting`.
+Disk storage requires an external Scout engine. The built-in database, collection and null engines cannot be used. Install the client for the selected engine in the host application and supply credentials through Scout. For example, with a private disk named `s3` and Meilisearch, set these values.
 
 ```dotenv
-ANSLET_SCOUT_DRIVER=algolia
-SCOUT_PREFIX=myapp_production_
-ALGOLIA_APP_ID=your-app-id
-ALGOLIA_SECRET=your-server-key
-```
-
-```sh
-php artisan scout:sync-index-settings --driver=algolia
-php artisan anslet:knowledge-base:index
-```
-
-#### Meilisearch
-
-Install the [Meilisearch client](https://laravel.com/php/docs/13.x/scout#meilisearch) with `composer require meilisearch/meilisearch-php`. Anslet includes `section_id` in `filterableAttributes`.
-
-```dotenv
+ANSLET_KNOWLEDGE_BASE_DRIVER=disk
+ANSLET_KNOWLEDGE_BASE_DISK=s3
 ANSLET_SCOUT_DRIVER=meilisearch
 SCOUT_PREFIX=myapp_production_
-MEILISEARCH_HOST=https://your-search-host.example
-MEILISEARCH_KEY=your-server-key
 ```
 
-```sh
-php artisan scout:sync-index-settings --driver=meilisearch
-php artisan anslet:knowledge-base:index
-```
+For Algolia, set `ANSLET_SCOUT_DRIVER=algolia`. The package supplies default filter settings for both engines under `knowledge-base.scout.index_settings`. Keep `section_id` filterable if overriding them. After configuring the engine, sync index settings with `php artisan scout:sync-index-settings --driver=meilisearch` or the equivalent for your driver.
 
-### Switch engines
+Publication sends the title, logical path, plain text, category, tags, summary, document ID, section ID and publication details to Scout. Returning a page to draft or deleting it removes the search document. Run queue workers if `SCOUT_QUEUE` is enabled. Keep external indexes private. Use separate index namespaces for different databases or tenants because section IDs can repeat. Hosts with multiple tenants must establish the correct database and Scout prefix for requests, commands and queued jobs.
 
-Refresh cached configuration after changing drivers or credentials. For a hosted engine, sync settings first. Scout's settings command applies all configured indexes for the specified driver. Run the Anslet command to submit all articles, including unchanged files. If `SCOUT_QUEUE` is enabled, run the host's queue workers. Hosted engines may also process updates asynchronously.
+## Upgrade or move existing articles
 
-To use the database locally, set `ANSLET_SCOUT_DRIVER=database` and rerun the Anslet command. Only the selected engine receives changes. Retire unused external indexes separately. If returning to an old hosted service, use a fresh index prefix or clear the old article index before repopulating it.
+1. Before upgrading, use the previous version to index any repository changes you want to keep. Unindexed files and unpublished repository drafts are outside the database snapshot.
+2. Run `php artisan migrate`. Existing article IDs, links, folders, bylines and embedded images remain available. Admins manage legacy pages because bylines alone cannot establish ownership.
+3. Replace the former `knowledge_base` block in any published configuration with the [current settings](../../config/anslet.php). Repository paths and section overrides are retired. Refresh the application's cached configuration.
+4. When changing storage or disk names, keep the previous disk accessible. Back up the database and files, then run `php artisan anslet:knowledge-base:index --move`. The command moves uploaded images and existing pages, including drafts, to the configured storage and submits published articles to external Scout. It commits one image or article at a time, so a retry can continue after an interruption.
+
+Ordinary edits update search automatically. Run `php artisan anslet:knowledge-base:index` to repopulate a new external index from managed articles. It never scans a repository or discovers files placed on the disk manually. If the command reports a storage mismatch, run it with `--move`. Retire unused indexes and credentials separately.
 
 ## Use a host page
 
-The built-in pages allow administrators and readers granted [section access](../../README.md#give-readers-access). To offer articles elsewhere, authorise the reader for the selected section on **both** search and detail requests. Inject `Anslet\KnowledgeBase` as `$library` and pass an active `Anslet\Models\Section`. Validate search input as a string of up to 200 characters.
+Check `Anslet\Http\Middleware\EnsureCanViewSection::allowed($section)` on every reader request. Inject `Anslet\KnowledgeBase` as `$library`. Pass a Knowledge base or Documentation section and validate any search query as a string of up to 200 characters.
 
-- `$library->browse($section, 'account')` returns an array with `overview`, `folders` and `articles`. Omit the path for the root. Each folder has a `title()` and an optional `overview` article with the card fields.
-- `$library->search($section, $query)` returns a paginator. An empty query still returns an alphabetical list of all indexed documents. Use each result's `title` and `excerpt($query)` for the listing.
-- If you follow the dashboard URL scheme, use `$folder->url($libraryUrl)` and `$article->url($libraryUrl)` for links. Pass the same section URL to `$article->formattedContent($libraryUrl)` to resolve internal links. Use `$library->read($section, 'account/password')` to look up a guide by its reader path.
-- `$library->article($section, $path)` reads the indexed article by its section-relative path, such as `account/password.md`. Render `{{ $article->title }}` and `{{ $article->formattedContent() }}` in Blade. Preserve the folder structure in the page URL for relative links.
+- `$library->browse($section, 'account')` returns the overview, immediate folders and articles. Omit the path for the root.
+- `$library->search($section, $query)` returns paginated results. Use `$article->excerpt($query)` for the listing.
+- `$library->read($section, 'account/change-plan')` looks up a published article by reader path.
+- Use `$article->url($libraryUrl)` and `$article->formattedContent($libraryUrl)` to generate article URLs and render Markdown with internal links.

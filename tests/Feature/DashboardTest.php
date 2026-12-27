@@ -85,7 +85,7 @@ it('allows a listed email on a user without Spatie and rechecks on submission', 
     $this->actingAsAdmin()->get('/anslet/dashboard')
         ->assertOk()
         ->assertSee('No sections yet')
-        ->assertSeeInOrder(['FAQ', 'Knowledge base', 'Forum', 'Chat', 'System feed'])
+        ->assertSeeInOrder(['FAQ', 'Knowledge base', 'Documentation', 'Forum', 'Chat', 'System feed'])
         ->assertSee('name="_token"', false);
 
     config(['anslet.admins.emails' => ['other@example.test'], 'anslet.admins.role' => 'support']);

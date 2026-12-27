@@ -3,13 +3,15 @@
 namespace Anslet\Support;
 
 use Anslet\Models\KnowledgeBaseArticle;
+use Anslet\Models\Section;
 use GuzzleHttp\Psr7\UriResolver;
 use League\CommonMark\Event\DocumentParsedEvent;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 
 final readonly class KnowledgeBaseLinks
 {
-    public function __construct(private KnowledgeBaseArticle $article, private string $libraryUrl) {}
+    public function __construct(private KnowledgeBaseArticle $article, private ?string $libraryUrl) {}
 
     public static function folderUrl(string $libraryUrl, string $path): string
     {
@@ -28,7 +30,18 @@ final readonly class KnowledgeBaseLinks
         $links = [];
         $sectionId = $this->article->section_id;
         foreach ($event->getDocument()->iterator() as $link) {
-            if (! $link instanceof Link || ! preg_match('~^(?!/|[a-z][a-z0-9+.-]*:)([^?#]+)(.*)$~i', $link->getUrl(), $parts)) {
+            if ($link instanceof Image) {
+                [$url, $width] = KnowledgeBaseImages::source($link);
+                if ($width !== null) {
+                    $link->data->set('attributes/width', (string) $width);
+                }
+                if (preg_match(KnowledgeBaseImages::UPLOAD, $url, $matches)) {
+                    $base ??= $this->libraryUrl ?? route('anslet.sections.show', Section::query()->findOrFail($sectionId));
+                    $url = $base.'/articles/images/'.$matches[1];
+                }
+                $link->setUrl($url);
+            }
+            if ($this->libraryUrl === null || ! $link instanceof Link || ! preg_match('~^(?!/|[a-z][a-z0-9+.-]*:)([^?#]+)(.*)$~i', $link->getUrl(), $parts)) {
                 continue;
             }
 
@@ -45,7 +58,7 @@ final readonly class KnowledgeBaseLinks
             return;
         }
 
-        $targets = KnowledgeBaseArticle::query()->where('section_id', $sectionId)
+        $targets = KnowledgeBaseArticle::published()->where('section_id', $sectionId)
             ->whereKey(array_keys($links))->get(['id', 'path', 'slug']);
         /** @var KnowledgeBaseArticle $target */
         foreach ($targets as $target) {

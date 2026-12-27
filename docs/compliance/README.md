@@ -14,7 +14,7 @@ With [Anslet profiles](../../README.md#support-profiles), users manage their own
 
 ## Support Home and reader access
 
-Every section uses [the same four audiences](../../README.md#give-readers-access). The host can further restrict access to FAQ and Knowledge base sections with `anslet.read-section`. The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
+Every section uses [the same four audiences](../../README.md#give-readers-access). The host can further restrict access to FAQ, Knowledge base and Documentation sections with `anslet.read-section`. The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
 
 ## Forum visibility
 
@@ -48,13 +48,15 @@ Include `anslet_feed_entries`, `anslet_feed_replies` and `anslet_feed_reactions`
 
 Administrators can read drafts and manage all FAQ sections. Answers are stored as Markdown. Render them with `formattedAnswer()` on host pages. The [published view](../../README.md#display-published-faqs) checks access. Hosts using the relationship directly must authorise the reader first. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.
 
-## Knowledge base visibility
+## Knowledge base and documentation visibility
 
-All indexed articles in a section are available to administrators. Keep drafts, credentials and private customer information out of the source folders. The host must check the reader's access to a section on search and direct article requests before using the [host integration](../development/knowledge-base.md#use-a-host-page).
+Each section has its own reader audience and author roles. An author also needs reader access. Authors manage their own drafts and publications. Administrators manage all pages, including articles retained from the previous index. The host must check section access before using [the reader API](../development/knowledge-base.md#use-a-host-page).
 
-Reindex after removing documents. If using an external Scout engine, include that service in data retention and deletion procedures. It holds searchable text, paths, categories, tags and publication details and receives search queries. Keep each environment's index separate and restrict its credentials to the server.
+Database storage keeps articles and search text in the database. Disk storage keeps Markdown and card summaries on the selected private disk. Titles, paths, tags, creator IDs, publication details, existing embedded images and storage references remain in the database. The byline uses the profile fields configured by the host. Choose names and pictures suitable for the section's audience.
 
-The local snapshot includes author references and embedded guide images. The byline reads the current display name and avatar from the configured profile source. Choose fields and pictures suitable for every reader of the section. Scout excludes these references and images.
+[Uploaded images](../development/knowledge-base.md#add-images) follow the article storage driver. The database records the uploader's ID. Only the uploader can preview an unattached file. Pending access expires after 24 hours and later uploads remove expired files in batches. Attached images follow article visibility. Saving without the last reference or deleting the article removes the upload. Check screenshots for private information and remove sensitive metadata before sharing. Small files can retain their original metadata. Linked images send reader requests to the external host.
+
+External Scout engines receive searchable text and metadata for published articles, including restricted sections. Keep credentials server-side and isolate indexes for each environment and tenant. Include search services, disk files, queues and backups in retention procedures. When switching engines, retire old indexes separately.
 
 ## Future customer features
 

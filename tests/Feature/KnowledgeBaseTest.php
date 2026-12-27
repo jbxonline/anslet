@@ -2,546 +2,56 @@
 
 use Anslet\AnsletServiceProvider;
 use Anslet\Enums\SectionType;
+use Anslet\Enums\SectionVisibility;
+use Anslet\Facades\AnsletRoles;
 use Anslet\Models\KnowledgeBaseArticle;
 use Anslet\Models\KnowledgeBaseImage;
 use Anslet\Models\Section;
+use Anslet\Support\KnowledgeBaseStorage;
+use Anslet\Tests\Fixtures\User as SpatieUser;
 use Anslet\Tests\Fixtures\WithCustomPath;
 use Illuminate\Foundation\Auth\User;
-use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\File;
+use Illuminate\Http\Testing\File;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Scout\EngineManager;
-use Laravel\Scout\Engines\CollectionEngine;
 use Laravel\Scout\Engines\DatabaseEngine;
 use Laravel\Scout\Engines\Engine;
 use Laravel\Scout\Jobs\MakeSearchable;
 use Laravel\Scout\Jobs\RemoveFromSearch;
+use Mockery\MockInterface;
+use Spatie\Permission\Models\Role;
 
 pest()->use(WithCustomPath::class);
 
 beforeEach(/** @throws Throwable */ function () {
     $this->section = Section::add('Getting started', SectionType::KnowledgeBase);
     $this->index = '/customer/help/getting-started';
-    $this->base = 'storage/framework/testing/kb-'.Str::random(10);
-    $this->path = $this->base.'/{slug}';
-    $this->root = base_path($this->base);
-    $this->folder = $this->root.'/getting-started';
-    File::ensureDirectoryExists($this->folder);
+    $this->manage = $this->index.'/articles';
+    $this->guide = ['title' => 'Welcome', 'markdown' => 'Start **here** today.', 'published' => 1];
 });
 
-afterEach(function () {
-    File::deleteDirectory($this->root);
-});
-
-it('keeps source folders and indexing instructions out of the reader', function () {
-    expect((new KnowledgeBaseArticle)->searchableUsing())->toBeInstanceOf(DatabaseEngine::class);
-    $this->actingAsAdmin()->get('/ops/support')->assertSee(url($this->index));
-    $this->get($this->index)->assertOk()
-        ->assertSee('No articles yet')
-        ->assertDontSee('/docs/knowledgebase/getting-started/')
-        ->assertDontSee('php artisan anslet:knowledge-base:index');
-    $this->get(route('anslet.sections.edit', $this->section))->assertSee('/docs/knowledgebase/getting-started/');
-});
-
-it('shows a literal author as escaped text without looking up a user', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::put($this->folder.'/index.md', "---\nauthor: 'Taylor & <Friends>'\n---\nAn introduction.");
-    File::put($this->folder.'/note.md', "---\nauthor: Help team\n---\n# Note\n\nThe body.");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->actingAsAdmin()->get($this->index)->assertOk()->assertSee('By Taylor & <Friends>')
-        ->assertDontSee('<Friends>', false)->assertDontSee('author:');
-    $this->get($this->index.'/read/note')->assertOk()->assertSeeInOrder(['Note', 'By Help team', 'The body.']);
-    expect(Blade::render('<x-anslet::author author="Contributor" class="compact" />'))
-        ->toContain('By Contributor', 'compact', 'anslet-author')->not->toContain('<img');
-});
-
-it('resolves bylines using the current user provider without exposing private identifiers', function (bool $byId) {
-    $this->loadLaravelMigrations();
-    config(['anslet.knowledge_base.path' => $this->path, 'auth.providers.users.model' => User::class]);
-    $writer = User::query()->forceCreate(['name' => 'Morgan Jones', 'email' => 'writer@example.test', 'password' => 'unused']);
-    $reference = $byId ? $writer->getKey() : $writer->getAttribute('email');
-    File::makeDirectory($this->folder.'/courses');
-    File::put($this->folder.'/courses/index.md', "---\nauthor: $reference\n---\nAn introduction.");
-    File::put($this->folder.'/courses/note.md', "---\nauthor: $reference\n---\n# Note\n\nThe body.");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-
-    $article = KnowledgeBaseArticle::query()->where('slug', 'note')->sole();
-    expect($article->author)->toBe((string) $reference)
-        ->and($article->toArray())->not->toHaveKey('author')
-        ->and($article->toSearchableArray() + $article->scoutMetadata())->not->toHaveKey('author')
-        ->and($article->body)->toBe('The body.');
-    $this->actingAsAdmin()->get($this->index.'/browse/courses')->assertOk()
-        ->assertSee('By Morgan Jones')->assertDontSee($writer->getAttribute('email'));
-    $writer->forceFill(['name' => 'New name'])->save();
-    $this->get($this->index.'/read/courses/note')->assertOk()->assertSee('By New name')
-        ->assertDontSee($writer->getAttribute('email'))->assertDontSee('<img', false);
-    $writer->delete();
-    $this->get($this->index.'/read/courses/note')->assertOk()->assertDontSee('class="anslet-author"', false)
-        ->assertDontSee($writer->getAttribute('email'))->assertDontSee('New name');
-})->with(['numeric ID' => true, 'email' => false]);
-
-it('indexes references to private images once and skips every img tree', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::ensureDirectoryExists($this->folder.'/img/icons');
-    File::ensureDirectoryExists($this->folder.'/payments/IMG');
-    File::put($this->folder.'/img/index.md', 'Should never appear');
-    File::put($this->folder.'/img/icons/hidden.md', 'Hidden document');
-    File::put($this->folder.'/payments/IMG/note.md', 'Hidden note');
-    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><title>Private drawing</title></svg>';
-    $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
-    File::put($this->folder.'/img/icons/billing.svg', $svg);
-    File::put($this->folder.'/img/example.png', base64_decode($png));
-    File::put($this->folder.'/img/unused.svg', $svg);
-    $reference = '/'.$this->base.'/getting-started/img/icons/billing.svg';
-    File::put($this->folder.'/payments/index.md', "---\ncategory: payments\nfeatured_image: $reference\nicon: cloud-arrow-up\n---\nAccount billing");
-    File::put($this->folder.'/payments/order.md', <<<MD
-    ---
-    title: Check an order
-    icon: receipt
-    featured_image: img/icons/billing.svg
-    ---
-    # Check an order
-
-    Open your receipt.
-
-    ![Statement](../img/example.png)
-    ![Payment]($reference)
-    MD);
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_articles', 2);
-    $this->assertDatabaseCount('anslet_knowledge_base_folders', 2);
-    $this->assertDatabaseCount('anslet_knowledge_base_images', 2);
-    $article = KnowledgeBaseArticle::query()->where('slug', 'order')->sole();
-    expect($article->featuredImage->path)->toBe('img/icons/billing.svg')
-        ->and($article->body)->toBe('Open your receipt.')
-        ->and(json_encode($article->toSearchableArray() + $article->scoutMetadata()))->not->toContain('base64', 'featured_image', 'svg', 'icon', 'receipt.svg');
-    File::deleteDirectory($this->folder.'/img');
-    $uri = 'data:image/svg+xml;base64,'.base64_encode($svg);
-    $this->actingAsAdmin()->get($this->index)->assertOk()->assertSee($uri)
-        ->assertSee('data-icon="cloud-arrow-up"', false)->assertSee('Font Awesome Free')
-        ->assertSeeInOrder(['<span>Section</span>', '<h2>Payments</h2>'], false)
-        ->assertDontSee('Should never appear')->assertDontSee('/browse/img');
-    $this->get($this->index.'/browse/payments')->assertOk()->assertSee($uri)->assertSee('data-icon="receipt"', false);
-    $this->get($this->index.'/read/payments/order')->assertOk()->assertSee($uri)
-        ->assertSee('src="data:image/png;base64,'.$png.'" alt="Statement"', false)
-        ->assertSee('src="'.$uri.'" alt="Payment"', false)
-        ->assertDontSee('img/icons/billing.svg')->assertDontSee('Private drawing')->assertDontSee('featured_image');
-    $this->get($this->index.'?query=order')->assertOk()->assertSee($uri);
-    $this->get($this->index.'/browse/img')->assertNotFound();
-    $this->get($this->index.'/browse/payments/IMG')->assertNotFound();
-    $this->get($this->index.'/img/index.md')->assertNotFound();
-    $this->get($this->index.'?query=hidden')->assertSee('No matching articles');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    expect(KnowledgeBaseImage::query()->count())->toBe(0);
-    $this->get($this->index.'/read/payments/order')->assertOk()->assertDontSee('data:image/')->assertDontSee('img/example.png');
-});
-
-it('never reads symlinks, other sections or disguised files as images or icons', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::makeDirectory($this->folder.'/img');
-    File::makeDirectory($this->root.'/private');
-    $secret = '<svg xmlns="http://www.w3.org/2000/svg"><title>Confidential</title></svg>';
-    File::put($this->root.'/private/key.svg', $secret);
-    File::put($this->folder.'/img/fake.png', 'plain text');
-    symlink($this->root.'/private/key.svg', $this->folder.'/img/link.svg');
-    symlink($this->root.'/private', $this->folder.'/img/alias');
-    File::put($this->folder.'/intro.md', <<<'MD'
-    ---
-    featured_image: img/../../private/key.svg
-    icon: ../../private/key
-    ---
-    ![A](img/link.svg)
-    ![B](img/alias/key.svg)
-    ![C](img/fake.png)
-    ![D](img/%2e%2e/%2e%2e/private/key.svg)
-    ![E](https://example.test/public.png)
-    ![F](/images/public.png)
-    MD);
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_images', 0);
-    $this->actingAsAdmin()->get($this->index.'/read/intro')->assertOk()
-        ->assertSee('data-icon="file-text"', false)->assertSee('https://example.test/public.png')->assertSee('src="/images/public.png"', false)
-        ->assertDontSee('private/key')->assertDontSee('data:image/')->assertDontSee('Confidential');
-});
-
-it('separates searchable metadata and publication details from the article text', function (string $driver) {
-    config(['anslet.knowledge_base.path' => $this->path, 'anslet.knowledge_base.scout.driver' => $driver]);
-    File::put($this->folder.'/order.md', <<<'MD'
-    ---
-    title: "Review an order"
-    category: sales-team
-    tags: [Stripe, payment history, Stripe, "  renewal  "]
-    publish_date: '2022-03-04'
-    published: true
-    featured_image: /docs/knowledge-base/img/billing.svg
-    icon: calendar-check
-    intro: Check your balance.
-    ---
-    # Review an order
-
-    Read the **invoice**.
-    MD);
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $article = KnowledgeBaseArticle::query()->sole();
-    expect($article->toSearchableArray())->toBe([
-        'title' => 'Review an order', 'path' => 'order.md', 'body' => 'Read the invoice.',
-        'category' => 'sales-team', 'tags' => ['Stripe', 'payment history', 'renewal'], 'intro' => 'Check your balance.',
-    ])->and($article->scoutMetadata())->toBe([
-        'section_id' => $this->section->id, 'published' => true, 'publish_date' => '2022-03-04',
-    ])->and($article->markdown)->not->toContain('---', 'featured_image', 'Stripe');
-    $this->actingAsAdmin()->get($this->index.'/read/order')->assertOk()
-        ->assertDontSeeText('Stripe')->assertDontSeeText('publish_date')->assertDontSeeText('2022-03-04')
-        ->assertDontSeeText('calendar-check')->assertDontSeeText('Check your balance.');
-    foreach (['stripe', 'payment+history', 'sales', 'balance'] as $query) {
-        $this->get($this->index.'?query='.$query)->assertSee('Review an order')->assertSee('Sales team');
-    }
-    foreach (['calendar-check', 'featured_image', '2022-03-04', 'published'] as $query) {
-        $this->get($this->index.'?query='.$query)->assertSee('No matching articles');
-    }
-})->with(['database', 'collection']);
-
-it('prunes unpublished articles and sections and releases scheduled content on reindex', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    $this->travelTo(today()->setDate(2026, 12, 27));
-    File::makeDirectory($this->folder.'/internal');
-    File::put($this->folder.'/internal/index.md', '# Internal');
-    File::put($this->folder.'/internal/private.md', '# Private');
-    File::put($this->folder.'/draft.md', '# Draft');
-    File::put($this->folder.'/planned.md', "---\npublish_date: 2026-12-28\n---\n# Scheduled");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_articles', 3);
-    File::put($this->folder.'/internal/index.md', "---\npublished: false\n---\n# Internal");
-    File::put($this->folder.'/draft.md', "---\npublished: 'false'\n---\n# Draft");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_articles', 0);
-    $this->actingAsAdmin()->get($this->index.'/browse/internal')->assertNotFound();
-    $this->get($this->index.'/read/internal/private')->assertNotFound();
-    $this->get($this->index.'/read/draft')->assertNotFound();
-    $this->get($this->index.'?query=private')->assertSee('No matching articles');
-    $this->travel(1)->day();
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->get($this->index.'/read/planned')->assertOk()->assertSee('Scheduled');
-});
-
-it('renders the overview, immediate folders and direct articles in order at every level', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::ensureDirectoryExists($this->folder.'/learning/basics');
-    File::makeDirectory($this->folder.'/team-plans');
-    File::put($this->folder.'/index.md', "# Help centre\n\nWelcome to **Anslet**.\n\n[First course](learning/index.md)");
-    File::put($this->folder.'/learning/index.md', <<<'MD'
-    ---
-    title: Learn the essentials
-    category: Course
-    icon: graduation-cap
-    ---
-    # Old heading
-
-    Start **here** and
-    build your skills.
-
-    [Try a lesson](basics/lesson.md?mode=quick#start) or [go home](../index.md).
-    MD);
-    File::put($this->folder.'/learning/basics/index.markdown', "# First lessons\n\nTake your pick.");
-    File::put($this->folder.'/learning/basics/lesson.md', '# Lesson one');
-    File::put($this->folder.'/learning/checklist.md', "Before you begin.\n\nMore details.");
-    File::put($this->folder.'/welcome.md', <<<'MD'
-    ---
-    title: "Welcome: day one"
-    category: Tutorial
-    icon: bolt
-    intro: Read this first.
-    other: never display this
-    ---
-    # Original title
-
-    Actual article body.
-    MD);
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    File::deleteDirectory($this->folder);
-
-    $this->actingAsAdmin()->get($this->index)->assertOk()
-        ->assertSeeInOrder(['<h1>Help centre', 'Welcome to <strong>Anslet</strong>', 'aria-label="Sections"',
-            'Course', 'Learn the essentials', 'Start here and build your skills.', 'Team Plans', 'aria-label="Articles"',
-            'Tutorial', 'Welcome: day one', 'Read this first.'], false)
-        ->assertSee('data-icon="graduation-cap"', false)->assertSee('data-icon="bolt"', false)
-        ->assertSee('href="'.url($this->index.'/browse/learning').'"', false)
-        ->assertSee('href="'.url($this->index.'/read/welcome').'"', false)
-        ->assertDontSee('Actual article body')->assertDontSee('Old heading')->assertDontSee('First lessons')
-        ->assertDontSee('Lesson one')->assertDontSee('Try a lesson')->assertDontSee('.md')->assertDontSee('never display this');
-
-    $this->get($this->index.'/browse/learning')->assertOk()
-        ->assertSeeInOrder(['<h1>', 'Learn the essentials', '<strong>here</strong>', 'Try a lesson', 'First lessons', 'Take your pick.', 'Checklist', 'Before you begin.'], false)
-        ->assertSee(url($this->index.'/read/learning/basics/lesson?mode=quick#start'))
-        ->assertSee('href="'.url($this->index).'">go home', false)
-        ->assertDontSee('More details.')->assertDontSee('Lesson one')->assertDontSee('Old heading')->assertDontSee('.md');
-    $this->get($this->index.'/learning/index.md')->assertRedirect($this->index.'/browse/learning');
-    $this->get($this->index.'/index.md')->assertRedirect($this->index);
-    $this->get($this->index.'/browse/learning/basics')->assertOk()
-        ->assertSee('Lesson one')->assertDontSee('Checklist')->assertDontSee('No articles yet');
-    $lesson = $this->get($this->index.'/read/learning/basics/lesson')->assertOk()
-        ->assertSeeInOrder(['aria-label="Breadcrumb"', 'Getting started', 'Learn the essentials', 'First lessons', '<h1>Lesson one</h1>'], false)
-        ->assertSee(url($this->index.'/browse/learning/basics'))->assertDontSee('.md');
-    $trail = Str::betweenFirst($lesson->getContent(), 'aria-label="Breadcrumb">', '</nav>');
-    expect(Str::squish(strip_tags($trail)))->toBe('Getting started / Learn the essentials / First lessons');
-    $this->get($this->index.'/read/welcome')->assertOk()->assertSee('Welcome: day one')->assertSee('Actual article body.')
-        ->assertDontSee('Original title')->assertDontSee('Read this first.')->assertDontSee('never display this')->assertDontSee('.md');
-    $this->get($this->index.'?query=essentials')->assertOk()->assertSee('Learn the essentials')
-        ->assertSee(url($this->index.'/browse/learning'))->assertDontSee('.md');
-    $this->get($this->index.'?query=never+display+this')->assertSee('No matching articles');
-});
-
-it('indexes empty and intermediary folders while ignoring hidden and linked directories', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::ensureDirectoryExists($this->folder.'/team-guides/empty');
-    File::makeDirectory($this->folder.'/.hidden');
-    File::put($this->folder.'/.hidden/secret.md', 'Secret');
-    symlink($this->folder.'/team-guides', $this->folder.'/alias');
-    File::put($this->folder.'/index.md', 'This is the only page.');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->actingAsAdmin()->get($this->index)->assertOk()->assertSee('Team Guides')
-        ->assertDontSee('Alias')->assertDontSee('Hidden')->assertDontSee('No articles yet');
-    $this->get($this->index.'/browse/team-guides')->assertOk()->assertSee('Empty')->assertDontSee('No articles yet');
-    $this->get($this->index.'/browse/team-guides/empty')->assertOk()->assertSee('No articles yet');
-    $this->get($this->index.'/browse/alias')->assertNotFound();
-    $this->get($this->index.'/browse/.hidden')->assertNotFound();
-
-    File::deleteDirectory($this->folder.'/team-guides');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->get($this->index.'/browse/team-guides')->assertNotFound();
-    $this->get($this->index)->assertSee('This is the only page.')->assertDontSee('No articles yet')->assertDontSee('Team Guides');
-});
-
-it('escapes front matter and safely renders index content with fallback metadata', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::makeDirectory($this->folder.'/billing-info');
-    File::put($this->folder.'/billing-info/index.md', <<<'MD'
-    ---
-    category: '<b>Billing</b>'
-    icon: '<svg onload="alert(1)">'
-    title: [unexpected]
-    intro: '<img alt="Test" src="https://example.test/test">'
-    ---
-    Pay online.
-
-    <script>alert(1)</script>
-
-    [bad](javascript:alert(1))
-    MD);
-    File::put($this->folder.'/details.md', "\u{FEFF}---\r\ntitle: 'A & B'\r\n---\r\nA **short** note.");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->actingAsAdmin()->get($this->index)->assertOk()->assertSee('Billing Info')->assertSee('A & B')
-        ->assertSee('<b>Billing</b>')->assertSee('<img alt="Test" src="https://example.test/test">')->assertSee('A short note.')
-        ->assertDontSee('<b>Billing</b>', false)->assertDontSee('<img alt="Test" src="https://example.test/test">', false)->assertDontSee('onload=');
-    $overview = $this->get($this->index.'/browse/billing-info')->assertOk()->assertSee('Pay online.')
-        ->assertDontSee('javascript:')->assertDontSee('No articles yet');
-    expect(Str::after($overview->getContent(), '<body>'))->not->toContain('<script');
-});
-
-it('keeps the last snapshot when an overview has invalid YAML or is ambiguous', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::makeDirectory($this->folder.'/team');
-    File::put($this->folder.'/team/index.md', '# Original');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    File::put($this->folder.'/team/index.md', "---\ntitle: [broken\n---\nReplacement");
-    $this->artisan('anslet:knowledge-base:index')->expectsOutputToContain('team/index.md')->assertFailed();
-    File::put($this->folder.'/team/index.md', '# Replacement');
-    File::put($this->folder.'/team/index.markdown', '# Duplicate');
-    $this->artisan('anslet:knowledge-base:index')->assertFailed();
-    $this->actingAsAdmin()->get($this->index.'/browse/team')->assertOk()->assertSee('Original')->assertDontSee('Replacement');
-});
-
-it('disambiguates matching article slugs and keeps special folder names in the right section', /** @throws Throwable */ function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    $staff = Section::add('Staff', SectionType::KnowledgeBase);
-    File::ensureDirectoryExists($this->folder.'/plan {id} #1');
-    File::put($this->folder.'/plan {id} #1/one-two.md', '# First article');
-    File::put($this->folder.'/plan {id} #1/one_two.md', '# Second article');
-    File::makeDirectory($this->root.'/staff');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-
-    $folder = 'plan%20%7Bid%7D%20%231';
-    $this->actingAsAdmin()->get($this->index)->assertSee(url($this->index.'/browse/'.$folder));
-    $this->get($this->index.'/browse/'.$folder)->assertOk()->assertSee(url($this->index.'/read/'.$folder.'/one-two-2'));
-    $this->get($this->index.'/read/'.$folder.'/one-two')->assertOk()->assertSee('First article');
-    $this->get($this->index.'/read/'.$folder.'/one-two-2')->assertOk()->assertSee('Second article');
-    $this->get(route('anslet.sections.show', $staff).'/browse/'.$folder)->assertNotFound();
-    $this->get(route('anslet.sections.show', $staff).'/read/'.$folder.'/one-two')->assertNotFound();
-});
-
-it('keeps article paths, search results and document IDs stable across section prefix changes', function (bool $override) {
+/** @throws Throwable */
+function articleSearchEngine(): Engine&MockInterface
+{
     config([
-        'anslet.knowledge_base.path' => $override ? '/unused' : $this->path,
-        'anslet.knowledge_base.section_paths' => $override ? ['getting-started' => $this->path] : [],
+        'anslet.knowledge-base.storage.driver' => 'disk',
+        'anslet.knowledge-base.storage.disk' => 'manuals',
+        'filesystems.disks.manuals' => ['driver' => 'local'],
+        'anslet.knowledge-base.scout.driver' => 'external',
     ]);
-    File::makeDirectory($this->folder.'/account');
-    File::put($this->folder.'/account/reset.md', '# Password reset');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $article = KnowledgeBaseArticle::query()->sole();
-    expect($article->toSearchableArray()['path'])->toBe('account/reset.md');
+    Storage::fake('manuals');
+    $engine = Mockery::mock(Engine::class);
+    app(EngineManager::class)->extend('external', fn () => $engine);
 
-    config(['anslet.base_url' => '/another/prefix']);
-    $this->actingAsAdmin()->get(route('anslet.sections.edit', $this->section))->assertOk()
-        ->assertSee('/getting-started/')->assertSee('name="type" disabled', false);
-    $url = route('anslet.sections.update', $this->section);
-    $details = ['name' => 'Getting started', 'slug' => 'getting-started'];
-    $this->put($url, $details + ['type' => 'faq'])->assertSessionHasErrors('type');
-    $this->put($url, $details)->assertRedirect('/ops/support');
-    expect($this->section->refresh()->slug)->toBe('getting-started');
-
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $reindexed = KnowledgeBaseArticle::query()->sole();
-    expect($reindexed->id)->toBe($article->id)
-        ->and($reindexed->toSearchableArray())->toBe($article->toSearchableArray());
-    $this->get($this->index.'?query=password')->assertSee(url($this->index.'/read/account/reset'))->assertDontSee('.md');
-    $this->get($this->index.'/account/reset.md')->assertRedirect($this->index.'/read/account/reset');
-    $this->get($this->index.'/read/account/reset')->assertOk()->assertSee('Password reset')
-        ->assertSee('href="'.url($this->index).'"', false);
-    $this->get('/ops/support/sections/'.$this->section->id.'/knowledge-base/account/reset.md')
-        ->assertRedirect($this->index.'/read/account/reset');
-})->with(['default folder' => false, 'section override' => true]);
-
-it('reads a literal path directly without appending the section slug', function () {
-    $path = '/'.$this->base.'/blah';
-    config(['anslet.knowledge_base.path' => $path]);
-    File::makeDirectory($this->root.'/blah');
-    File::put($this->root.'/blah/intro.md', "# Welcome\n\nDirect folder");
-    File::put($this->folder.'/ignored.md', '# Wrong folder');
-
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    expect(KnowledgeBaseArticle::query()->sole()->path)->toBe('intro.md');
-    $this->actingAsAdmin()->get($this->index)->assertOk()
-        ->assertDontSee($path.'/')->assertSee('Welcome');
-    $this->get($this->index.'/read/intro')->assertOk()->assertSee('Direct folder');
-});
-
-it('allows individual sections to override the path independently of the default folder', /** @throws Throwable */ function () {
-    $staff = Section::add('Staff', SectionType::KnowledgeBase);
-    config([
-        'anslet.knowledge_base.path' => $this->path,
-        'anslet.knowledge_base.section_paths' => ['staff' => '/'.$this->base.'/internal/handbook'],
-    ]);
-    File::ensureDirectoryExists($this->root.'/internal/handbook');
-    File::put($this->root.'/internal/handbook/intro.md', '# Staff guide');
-    File::put($this->folder.'/intro.md', '# Welcome');
-
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->actingAsAdmin()->get($this->index)->assertSee('Welcome')->assertDontSee('Staff guide');
-    $this->get(route('anslet.sections.show', $staff))->assertOk()
-        ->assertDontSee('/internal/handbook/')->assertSee('Staff guide')->assertDontSee('Welcome');
-
-    config(['anslet.knowledge_base.section_paths.staff' => '/'.$this->base.'/getting-started']);
-    $this->artisan('anslet:knowledge-base:index')->assertFailed();
-    $this->assertDatabaseHas('anslet_knowledge_base_articles', ['section_id' => $staff->id, 'title' => 'Staff guide']);
-});
-
-it('indexes nested Markdown under section slugs and renders the indexed version safely', /** @throws Throwable */ function () {
-    config(['anslet.knowledge_base.path' => '/'.$this->path.'/']);
-    File::makeDirectory($this->folder.'/account');
-    $path = $this->folder.'/account/first steps.MD';
-    File::put($path, <<<'MD'
-    # Your **first** login & setup
-
-    Choose a **passphrase** and read [the guide](../more-help.markdown).
-
-    <script>alert(1)</script>
-
-    [bad](javascript:alert(2))
-    MD);
-    File::put($this->folder.'/more-help.markdown', "See the help desk.\n");
-    File::put($this->folder.'/.secret.md', 'Hidden');
-    File::put($this->folder.'/notes.txt', 'Wrong extension');
-    File::put($this->root.'/loose.md', 'Outside the section');
-    symlink($this->root.'/loose.md', $this->folder.'/link.md');
-    Section::add('Billing', SectionType::Faq);
-    File::makeDirectory($this->root.'/billing');
-    File::put($this->root.'/billing/faq.md', 'Wrong type');
-
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_articles', 2);
-    $this->assertDatabaseHas('anslet_knowledge_base_articles', [
-        'title' => 'Your first login & setup',
-        'path' => 'account/first steps.MD',
-        'body' => "Choose a passphrase and read the guide.\nbad",
-    ]);
-    File::delete($path);
-    $this->actingAsAdmin()->get($this->index)->assertOk()
-        ->assertSee('More Help')->assertDontSee('Your first login & setup')
-        ->assertSee(url($this->index.'/browse/account'));
-    $this->get($this->index.'/browse/account')->assertOk()->assertSee('Your first login & setup')
-        ->assertSee(url($this->index.'/read/account/first-steps'))->assertDontSee('More Help');
-    $this->get($this->index.'/account/first%20steps.MD')->assertRedirect($this->index.'/read/account/first-steps');
-    $article = $this->get($this->index.'/read/account/first-steps')->assertOk()
-        ->assertSee('<h1>Your first login &amp; setup</h1>', false)
-        ->assertSee('<strong>passphrase</strong>', false)
-        ->assertSee('href="'.url($this->index.'/read/more-help').'"', false)
-        ->assertDontSee('.markdown"')->assertDontSee('first steps.MD')
-        ->assertDontSee('javascript:', false);
-    expect(Str::after($article->getContent(), '<body>'))->not->toContain('<script');
-    $this->get($this->index.'/link.md')->assertNotFound();
-});
-
-it('handles route placeholders and reserved characters in documentation filenames', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::put($this->folder.'/user {id} #1.md', '# Look up a user');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-
-    $url = $this->index.'/read/user-id-1';
-    $this->actingAsAdmin()->get($this->index)->assertOk()->assertSee(url($url));
-    $this->get($this->index.'/user%20%7Bid%7D%20%231.md')->assertRedirect($url);
-    $this->get($url)->assertOk()->assertSee('Look up a user');
-});
-
-it('updates, renames and prunes articles on a repeatable rebuild', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::put($this->folder.'/intro.md', '# Welcome');
-    File::put($this->folder.'/old.md', '# Move me');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $id = KnowledgeBaseArticle::query()->where('title', 'Welcome')->sole()->id;
-
-    File::put($this->folder.'/intro.md', "# Updated\n\nNew content");
-    File::move($this->folder.'/old.md', $this->folder.'/new.md');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_articles', 2);
-    $this->assertDatabaseHas('anslet_knowledge_base_articles', ['id' => $id, 'title' => 'Updated', 'body' => 'New content']);
-    $this->actingAsAdmin()->get($this->index.'/old.md')->assertNotFound();
-    $this->get($this->index.'/read/old')->assertNotFound();
-    $this->get($this->index.'/read/new')->assertOk();
-
-    File::deleteDirectory($this->folder);
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_articles', 0);
-});
-
-it('preserves the previous index on a configuration error', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::put($this->folder.'/intro.md', '# Keep me');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    File::delete($this->folder.'/intro.md');
-
-    config(['anslet.knowledge_base.scout.driver' => 'unknown']);
-    $this->artisan('anslet:knowledge-base:index')->assertFailed();
-    config(['anslet.knowledge_base.scout.driver' => 'database']);
-    foreach (['', '../', $this->path.'/missing'] as $path) {
-        config(['anslet.knowledge_base.path' => $path]);
-        $this->artisan('anslet:knowledge-base:index')->assertFailed();
-    }
-    $this->assertDatabaseHas('anslet_knowledge_base_articles', ['title' => 'Keep me']);
-});
-
-it('can follow the host Scout engine or override it for knowledge base articles only', function () {
-    config(['scout.driver' => 'collection', 'anslet.knowledge_base.scout.driver' => null]);
-    $article = new KnowledgeBaseArticle;
-    expect($article->searchableUsing())->toBeInstanceOf(CollectionEngine::class);
-
-    config(['anslet.knowledge_base.scout.driver' => 'database']);
-    expect($article->searchableUsing())->toBeInstanceOf(DatabaseEngine::class)
-        ->and(app(EngineManager::class)->engine())->toBeInstanceOf(CollectionEngine::class);
-});
+    return $engine;
+}
 
 it('provides the selected article index settings without publishing Scout config', function (string $driver, array $filter) {
-    config(['anslet.knowledge_base.scout.driver' => $driver, 'scout.driver' => 'database']);
+    config(['anslet.knowledge-base.storage.driver' => 'disk', 'anslet.knowledge-base.scout.driver' => $driver, 'scout.driver' => 'database']);
     $this->app->register(AnsletServiceProvider::class, force: true);
 
     expect(config("scout.$driver.index-settings"))->toBe([
@@ -556,8 +66,9 @@ it('respects the host Scout settings and leaves unrelated indexes alone', functi
     $host = ['searchableAttributes' => ['title'], 'ranking' => ['typo', 'words']];
     config([
         'scout.driver' => 'algolia',
+        'anslet.knowledge-base.storage.driver' => 'disk',
         'scout.prefix' => 'host_',
-        'anslet.knowledge_base.scout.driver' => null,
+        'anslet.knowledge-base.scout.driver' => null,
         'scout.algolia.index-settings' => ['other' => ['custom' => true], $key => $host],
     ]);
     $this->app->register(AnsletServiceProvider::class, force: true);
@@ -567,121 +78,6 @@ it('respects the host Scout settings and leaves unrelated indexes alone', functi
         $key => $host + ['attributesForFaceting' => ['filterOnly(section_id)']],
     ])->and(config('scout.meilisearch.index-settings'))->toBe([]);
 })->with([KnowledgeBaseArticle::class, 'anslet_knowledge_base_articles', 'host_anslet_knowledge_base_articles']);
-
-it('limits browsing, search and direct links to the selected section', /** @throws Throwable */ function (string $driver) {
-    config([
-        'anslet.knowledge_base.path' => $this->path,
-        'anslet.knowledge_base.scout.driver' => $driver,
-        'scout.driver' => 'null',
-    ]);
-    Section::add('Staff', SectionType::KnowledgeBase);
-    File::makeDirectory($this->root.'/staff');
-    File::put($this->root.'/staff/intro.md', "# Internal\n\nPassword");
-    File::put($this->root.'/staff/private.md', '# Private');
-    File::put($this->folder.'/intro.md', "# Welcome\n\nReset your **password**.");
-    File::put($this->folder.'/access.md', '# Sign in');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->actingAsAdmin()->get($this->index)->assertOk()
-        ->assertSee('Welcome')->assertSee('Sign in')->assertDontSee('Internal')->assertDontSee('Private');
-    $this->get($this->index.'?query=PaSsWoRd')->assertOk()
-        ->assertSee('Welcome')->assertDontSee('Internal')->assertDontSee('Sign in');
-    $this->get($this->index.'?query=access')->assertSee('Sign in')->assertDontSee('Welcome');
-    $this->get($this->index.'?query=Private')->assertSee('No matching articles');
-    $this->get($this->index.'?query='.$this->section->id)->assertSee('No matching articles');
-    $this->get($this->index.'/read/intro')->assertOk()->assertSee('Welcome')->assertDontSee('Internal');
-    $this->get($this->index.'/read/private')->assertNotFound();
-    $this->get($this->index.'/private.md')->assertNotFound();
-
-    File::delete($this->folder.'/intro.md');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->get($this->index.'?query=Password')->assertSee('No matching articles');
-})->with(['database', 'collection']);
-
-it('populates Scout on a driver switch and removes deleted documents from both indexes', function () {
-    config(['anslet.knowledge_base.path' => $this->path, 'scout.prefix' => 'host_']);
-    File::put($this->folder.'/start.md', "# Welcome\n\n**Hello**");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $id = KnowledgeBaseArticle::query()->sole()->id;
-
-    $engine = $this->mock(Engine::class);
-    app(EngineManager::class)->extend('test', fn () => $engine);
-    config(['anslet.knowledge_base.scout.driver' => 'test']);
-    $engine->shouldReceive('update')->once()->withArgs(function ($articles) {
-        $article = $articles->sole();
-        expect($article)->toBeInstanceOf(KnowledgeBaseArticle::class)
-            ->and($article->searchableAs())->toBe('host_anslet_knowledge_base_articles')
-            ->and($article->toSearchableArray())->toBe([
-                'title' => 'Welcome', 'path' => 'start.md', 'body' => 'Hello',
-                'category' => null, 'tags' => [], 'intro' => 'Hello',
-            ])
-            ->and($article->scoutMetadata())->toBe(['section_id' => $this->section->id, 'published' => true, 'publish_date' => null]);
-
-        return true;
-    });
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-
-    $engine->shouldReceive('delete')->once()->withArgs(fn ($articles) => $articles->sole()->id === $id);
-    File::delete($this->folder.'/start.md');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->assertDatabaseCount('anslet_knowledge_base_articles', 0);
-});
-
-it('honours the host queue for external Scout updates and deletions', function () {
-    Queue::fake();
-    config(['anslet.knowledge_base.path' => $this->path, 'scout.queue' => true]);
-    File::put($this->folder.'/start.md', '# Welcome');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    Queue::assertNothingPushed();
-
-    $engine = $this->mock(Engine::class);
-    app(EngineManager::class)->extend('test', fn () => $engine);
-    config(['anslet.knowledge_base.scout.driver' => 'test']);
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    Queue::assertPushed(MakeSearchable::class, 1);
-
-    File::delete($this->folder.'/start.md');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    Queue::assertPushed(RemoveFromSearch::class, 1);
-});
-
-it('searches titles, paths and body text through the default Scout engine', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::put($this->folder.'/intro.md', "# Account\n\nGet a 30% discount!");
-    File::put($this->folder.'/sales.md', "# Discounts\n\nCheck promotion_code");
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->actingAsAdmin()->get($this->index.'?query=discount')->assertSeeText('Discounts')->assertSeeText('Account');
-    $this->get($this->index.'?query=account')->assertSeeText('Account')->assertDontSeeText('Discounts');
-    $this->get($this->index.'?query=get+a+30')->assertSeeText('Account')->assertDontSeeText('Discounts');
-    $this->get($this->index.'?query=sales')->assertSeeText('Discounts')->assertDontSeeText('Account');
-    $this->getJson($this->index.'?query[]=abc')->assertUnprocessable();
-});
-
-it('keeps the search query across pages and indexes multiple batches', function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    foreach (range(10, 60) as $number) {
-        File::put($this->folder."/guide-$number.md", "# Guide $number");
-    }
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    $this->actingAsAdmin()->get($this->index.'?query=guide')->assertOk()
-        ->assertSee('Page 1 of 4')->assertSee('query=guide&page=2')
-        ->assertViewHas('articles', fn ($articles) => $articles->total() === 51 && $articles->count() === 15);
-    $this->get($this->index.'?query=guide&page=4')->assertOk()->assertSee('Page 4 of 4')
-        ->assertViewHas('articles', fn ($articles) => $articles->count() === 6);
-});
-
-it('rolls back earlier batches if another section points at a symlink', /** @throws Throwable */ function () {
-    config(['anslet.knowledge_base.path' => $this->path]);
-    File::put($this->folder.'/original.md', '# Original');
-    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
-    Section::add('Other', SectionType::KnowledgeBase);
-    symlink($this->folder, $this->root.'/other');
-    foreach (range(1, 50) as $number) {
-        File::put($this->folder."/new-$number.md", '# New');
-    }
-
-    $this->artisan('anslet:knowledge-base:index')->assertFailed();
-    expect(KnowledgeBaseArticle::query()->sole()->title)->toBe('Original');
-});
 
 it('protects search and article requests after access is revoked and rejects other section types', /** @throws Throwable */ function () {
     $other = Section::add('FAQ', SectionType::Faq);
@@ -704,4 +100,478 @@ it('protects search and article requests after access is revoked and rejects oth
     $this->get($this->index.'/intro.md')->assertForbidden();
     $this->get($this->index.'/browse/team')->assertForbidden();
     $this->get($this->index.'/read/intro')->assertForbidden();
+});
+
+it('creates and edits article sections in the dashboard with independent reader and author roles', /** @throws Throwable */ function (SectionType $type) {
+    $writer = AnsletRoles::create(['display_name' => 'Writers']);
+    $reader = AnsletRoles::create(['display_name' => 'Readers']);
+    $details = ['name' => 'Help', 'slug' => 'help', 'type' => $type->value, 'visibility' => 'private', 'roles' => [$reader->key()]];
+    $store = route('anslet.sections.store');
+    $this->actingAsAdmin()->get('/ops/support')->assertOk()->assertSee($type->label().' authors')
+        ->assertSee('name="knowledge_base[author_roles][]"', false)->assertDontSee('storage_disk');
+    foreach ([['author_roles' => ['custom-1000']], ['author_roles' => [$writer->key(), $writer->key()]], ['disk' => 'local']] as $bad) {
+        $this->post($store, $details + ['knowledge_base' => $bad])->assertSessionHasErrors();
+    }
+    $this->assertDatabaseCount('anslet_sections', 1);
+    $this->post($store, $details + ['knowledge_base' => ['author_roles' => [$writer->key()]]])->assertSessionMissing('errors');
+    $section = Section::query()->where('slug', 'help')->sole();
+    $edit = route('anslet.sections.update', $section);
+    expect($section->roles)->toBe([$reader->key()])->and($section->knowledgeBaseSettings->author_roles)->toBe([$writer->key()]);
+    $this->get($edit.'/edit')->assertOk()->assertSee('value="'.$writer->key().'" checked', false)
+        ->assertDontSee('source folder')->assertDontSee('reindex');
+    $this->put($edit, $details)->assertSessionMissing('errors');
+    expect($section->refresh()->knowledgeBaseSettings->author_roles)->toBe([]);
+    $this->put($edit, ['type' => 'faq'] + $details)->assertSessionMissing('errors');
+    $this->assertDatabaseCount('anslet_knowledge_base_settings', 0);
+    $this->post('/customer/help/help/articles', $this->guide)->assertNotFound();
+})->with([SectionType::KnowledgeBase, SectionType::Documentation]);
+
+it('restricts authoring to readers with live author roles and to their own articles', /** @throws Throwable */ function (SectionType $type) {
+    $this->loadLaravelMigrations();
+    config(['auth.providers.users.model' => User::class, 'anslet.admins.emails' => ['admin@example.test']]);
+    foreach (['admin', 'sam', 'jo'] as $name) {
+        $users[$name] = User::query()->forceCreate(['name' => ucfirst($name), 'email' => $name.'@example.test', 'password' => 'unused']);
+    }
+    $writers = AnsletRoles::create(['display_name' => 'Writers']);
+    $this->section->update(['type' => $type, 'visibility' => 'public']);
+    $this->section->knowledgeBaseSettings()->create(['author_roles' => [$writers->key()]]);
+    $this->get($this->index)->assertOk()->assertDontSee('New article');
+    $this->get($this->manage)->assertRedirect('/sign-in');
+    $this->postJson($this->manage, $this->guide)->assertUnauthorized();
+    $this->actingAs($users['sam'])->get($this->manage.'/create')->assertForbidden();
+    $this->post($this->manage, $this->guide)->assertForbidden();
+    AnsletRoles::assign($users['sam'], $writers);
+    AnsletRoles::assign($users['jo'], $writers);
+    $this->get('/ops/support')->assertForbidden();
+    $this->get($this->index)->assertSee('New article');
+    $this->get($this->manage.'/create')->assertOk()->assertSee('Article body')->assertDontSee('name="overview"', false);
+    $this->post($this->manage, ['overview' => 1] + $this->guide)->assertForbidden();
+    $this->post($this->manage, ['published' => 0, 'created_by' => '1', 'author' => 'Forged', 'section_id' => 123] + $this->guide)
+        ->assertRedirect($this->manage);
+    $article = KnowledgeBaseArticle::query()->sole();
+    $url = $this->manage.'/'.$article->id;
+    expect($article->created_by)->toBe((string) $users['sam']->getKey())->and($article->author)->toBe($article->created_by);
+    $this->get($this->manage)->assertSee('My articles')->assertSee('Welcome')->assertSee('Draft');
+    $this->get($url.'/edit')->assertOk()->assertSee('Start **here** today.')->assertDontSee('Delete article')
+        ->assertSee('data-toolbar="fixed" data-preset="article"', false)
+        ->assertSee('<textarea id="markdown" name="markdown" required', false);
+    $this->get($this->index.'/read/welcome')->assertNotFound();
+    $this->actingAs($users['jo'])->get($this->manage)->assertDontSee('Welcome');
+    $this->get($url.'/edit')->assertNotFound();
+    $this->put($url, $this->guide)->assertNotFound();
+    $this->actingAs($users['sam'])->put($url, $this->guide)->assertRedirect($this->index.'/read/welcome');
+    $this->get($this->index.'/read/welcome')->assertOk()->assertSee('By Sam')->assertSee('Edit article');
+    $this->actingAs($users['jo'])->get($this->index.'/read/welcome')->assertOk()->assertDontSee('Edit article')->assertDontSee('sam@example.test');
+    $this->actingAs($users['sam'])->delete($url)->assertForbidden();
+
+    $this->section->update(['visibility' => 'private', 'roles' => []]);
+    $this->put($url, $this->guide)->assertForbidden();
+    $this->section->update(['roles' => [$writers->key()]]);
+    $this->get($url.'/edit')->assertOk();
+    Gate::define('anslet.read-section', fn () => false);
+    $this->post($this->manage, $this->guide)->assertForbidden();
+    Gate::define('anslet.read-section', fn () => true);
+    $this->section->update(['visibility' => 'hidden']);
+    $this->get($url.'/edit')->assertForbidden();
+    $this->section->update(['visibility' => 'public']);
+    AnsletRoles::remove($users['sam'], $writers);
+    $this->put($url, $this->guide)->assertForbidden();
+    $this->actingAs($users['admin'])->get($this->manage)->assertSee('All articles')->assertSee('Welcome');
+    $this->get($url.'/edit')->assertSee('Delete article');
+    $this->put($url, ['title' => 'Revised'] + $this->guide)->assertRedirect($this->index.'/read/welcome');
+    expect($article->refresh()->created_by)->toBe((string) $users['sam']->getKey());
+    $this->delete($url)->assertRedirect($this->manage);
+    $this->get($this->index.'/read/welcome')->assertNotFound();
+})->with([SectionType::KnowledgeBase, SectionType::Documentation]);
+
+it('uses current Spatie membership and driver for author permissions', function () {
+    $this->loadLaravelMigrations();
+    config(['anslet.roles.driver' => 'spatie', 'auth.providers.users.model' => SpatieUser::class]);
+    (require __DIR__.'/../../vendor/spatie/laravel-permission/database/migrations/create_permission_tables.php.stub')->up();
+    $role = Role::create(['name' => 'writers']);
+    $user = SpatieUser::query()->forceCreate(['name' => 'Sam', 'email' => 'sam@example.test', 'password' => 'unused']);
+    $this->section->update(['visibility' => 'registered']);
+    $this->section->knowledgeBaseSettings()->create(['author_roles' => ['spatie-'.$role->id]]);
+    $user->assignRole($role);
+    $this->actingAs($user)->post($this->manage, $this->guide)->assertSessionMissing('errors')->assertRedirect();
+    $user->removeRole($role);
+    $this->get($this->manage)->assertForbidden();
+    $user->assignRole($role);
+    config(['anslet.roles.driver' => 'custom']);
+    $this->get($this->manage)->assertForbidden();
+});
+
+it('uses database storage and database Scout even when the host or package requests another engine', function () {
+    config(['scout.driver' => 'collection', 'anslet.knowledge-base.scout.driver' => 'unavailable']);
+    expect((new KnowledgeBaseArticle)->searchableUsing())->toBeInstanceOf(DatabaseEngine::class)
+        ->and(config('scout.driver'))->toBe('collection');
+    $this->actingAsAdmin()->post($this->manage, $this->guide + [
+        'folder' => 'team/account', 'category' => 'learning', 'icon' => 'book-open', 'tags' => 'billing, pets, pets',
+        'storage_path' => 'private.md', 'storage_disk' => 'unavailable',
+    ])->assertSessionMissing('errors')->assertRedirect($this->index.'/read/team/account/welcome');
+    $article = KnowledgeBaseArticle::query()->sole();
+    expect($article->markdown)->toBe('Start **here** today.')->and($article->body)->toBe('Start here today.')
+        ->and($article->storage_path)->toBeNull()->and($article->tags)->toBe(['billing', 'pets']);
+    $this->get($this->index)->assertSee('/browse/team')->assertDontSeeText('Welcome');
+    $this->get($this->index.'/browse/team')->assertSee('/browse/team/account');
+    $this->get($this->index.'/browse/team/account')->assertSee('Welcome')->assertSee('Learning')->assertSee('data-icon="book-open"', false);
+    foreach (['account', 'pets', 'learning', 'here', 'welcome'] as $query) {
+        $this->get($this->index.'?query='.$query)->assertOk()->assertSeeText('Welcome');
+    }
+    $this->get($this->index.'/team/account/welcome.md')->assertRedirect($this->index.'/read/team/account/welcome');
+    $this->get($this->index.'/read/team/account/welcome')->assertOk()->assertSee('<strong>here</strong>', false);
+    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    expect($article->refresh()->markdown)->toBe($this->guide['markdown']);
+});
+
+it('keeps all article text on the private disk and sends only published content to the external engine', /** @throws Throwable */ function (SectionType $type) {
+    $this->section->update(['type' => $type]);
+    $engine = articleSearchEngine();
+    $files = Storage::disk('manuals');
+    $this->actingAsAdmin()->post($this->manage, ['published' => 0] + $this->guide)->assertSessionMissing('errors');
+    $article = KnowledgeBaseArticle::query()->sole();
+    $path = $article->storage_path;
+    $url = $this->manage.'/'.$article->id;
+    expect($article->storage_disk)->toBe('manuals')->and($path)->toStartWith('anslet/knowledge-base/')->toEndWith('.md')
+        ->and($files->get($path))->toBe($this->guide['markdown'])->and($files->getVisibility($path))->toBe('private')
+        ->and($article->toSearchableArray())->toBe([])->and($article->markdown)->toBe('')->and($article->body)->toBe('')
+        ->and($article->intro)->toBeNull()->and($article->toArray())->not->toHaveKey('storage_path');
+    $this->get($url.'/edit')->assertOk()->assertSee('Start **here** today.');
+    $engine->shouldReceive('update')->once()->withArgs(function ($models) {
+        $entry = $models->sole();
+        expect($entry->toSearchableArray()['body'])->toBe('Start here today.')
+            ->and($entry->toSearchableArray())->not->toHaveKeys(['author', 'storage_path', 'created_by', 'markdown'])
+            ->and($entry->scoutMetadata()['section_id'])->toBe($this->section->id);
+
+        return true;
+    });
+    $this->put($url, $this->guide)->assertRedirect($this->index.'/read/welcome');
+    expect($files->exists($path))->toBeFalse();
+    $this->get($this->index)->assertOk()->assertSeeText('Start here today.');
+    $this->get($this->index.'/read/welcome')->assertOk()->assertSee('<strong>here</strong>', false);
+    $this->section->update(['slug' => 'new-url']);
+    $this->get('/customer/help/new-url/read/welcome')->assertOk()->assertSee('Start');
+    $this->section->update(['slug' => 'getting-started']);
+    $engine->shouldReceive('delete')->once()->withArgs(fn ($models) => $models->sole()->id === $article->id);
+    $this->put($url, ['published' => 0, 'markdown' => 'Private revision'] + $this->guide)->assertRedirect($this->manage);
+    $this->get($this->index.'/read/welcome')->assertNotFound();
+    $this->get($this->index.'/welcome.md')->assertNotFound();
+    $this->get($this->index)->assertDontSeeText('Welcome');
+    expect($files->allFiles())->toBe([$article->refresh()->storage_path])
+        ->and($files->get($article->storage_path))->toBe('Private revision');
+    $row = DB::table('anslet_knowledge_base_articles')->first();
+    expect(json_encode($row))->not->toContain('Private revision', 'Start here');
+})->with([SectionType::KnowledgeBase, SectionType::Documentation]);
+
+it('rejects local Scout engines for disk storage', function (string $driver) {
+    config(['anslet.knowledge-base.storage.driver' => 'disk', 'anslet.knowledge-base.scout.driver' => $driver]);
+    expect(fn () => (new KnowledgeBaseArticle)->searchableUsing())->toThrow(LogicException::class, 'external Scout driver');
+    $this->artisan('anslet:knowledge-base:index')->assertFailed();
+})->with(['database', 'collection', 'null']);
+
+it('rejects unknown storage and missing or public disks instead of falling back', function () {
+    config(['anslet.knowledge-base.storage.driver' => 'other']);
+    expect(fn () => KnowledgeBaseStorage::disk())->toThrow(LogicException::class, 'database or disk');
+    config(['anslet.knowledge-base.storage.driver' => 'disk', 'anslet.knowledge-base.storage.disk' => 'missing']);
+    expect(fn () => KnowledgeBaseStorage::disk())->toThrow(LogicException::class, 'private disk');
+    config(['filesystems.disks.missing' => ['driver' => 'local', 'visibility' => 'public']]);
+    expect(fn () => KnowledgeBaseStorage::disk())->toThrow(LogicException::class, 'private disk');
+});
+
+it('preserves the existing snapshot and IDs when moving storage in either direction', /** @throws Throwable */ function () {
+    $this->actingAsAdmin()->post($this->manage, ['intro' => 'Start in seconds'] + $this->guide)->assertSessionMissing('errors');
+    $article = KnowledgeBaseArticle::query()->sole();
+    $engine = articleSearchEngine();
+    $engine->shouldReceive('update')->twice()->withArgs(fn ($entries) => $entries->sole()->toSearchableArray()['body'] === 'Start here today.');
+    $this->artisan('anslet:knowledge-base:index')->assertFailed();
+    $this->artisan('anslet:knowledge-base:index --move')->assertSuccessful();
+    $this->get($this->index.'/read/welcome')->assertOk()->assertSee('Start');
+    expect($article->refresh()->markdown)->toBe('')->and($article->body)->toBe('')->and($article->intro)->toBeNull()
+        ->and(KnowledgeBaseStorage::intro($article))->toBe('Start in seconds');
+    $path = $article->storage_path;
+    $this->artisan('anslet:knowledge-base:index --move')->assertSuccessful();
+    expect($article->refresh()->storage_path)->toBe($path);
+    config(['anslet.knowledge-base.storage.driver' => 'database']);
+    $this->artisan('anslet:knowledge-base:index --move')->assertSuccessful();
+    expect($article->refresh()->storage_path)->toBeNull()->and($article->markdown)->toBe($this->guide['markdown'])
+        ->and($article->intro)->toBe('Start in seconds')->and($article->body)->toBe('Start here today.')->and(Storage::disk('manuals')->exists($path))->toBeFalse();
+    $this->get($this->index.'?query=today')->assertSeeText('Welcome');
+});
+
+it('rolls back the new private file without losing the old publication', /** @throws Throwable */ function () {
+    $engine = articleSearchEngine();
+    $engine->shouldReceive('update')->once();
+    $this->actingAsAdmin()->post($this->manage, $this->guide)->assertSessionMissing('errors');
+    $article = KnowledgeBaseArticle::query()->sole();
+    $path = $article->storage_path;
+    DB::beginTransaction();
+    try {
+        KnowledgeBaseStorage::write($article, 'Should roll back', 'New summary');
+        $article->saveQuietly();
+    } finally {
+        DB::rollBack();
+    }
+    expect($article->refresh()->storage_path)->toBe($path)
+        ->and(Storage::disk('manuals')->allFiles())->toBe([$path])
+        ->and(KnowledgeBaseStorage::read($article))->toBe($this->guide['markdown']);
+});
+
+it('honours the host queue and removes the disk file on administrator deletion', /** @throws Throwable */ function () {
+    Queue::fake();
+    config(['scout.queue' => true]);
+    articleSearchEngine();
+    $this->actingAsAdmin()->post($this->manage, $this->guide)->assertSessionMissing('errors');
+    Queue::assertPushed(MakeSearchable::class, 1);
+    $this->delete($this->manage.'/'.KnowledgeBaseArticle::query()->sole()->id)->assertRedirect($this->manage);
+    Queue::assertPushed(RemoveFromSearch::class, 1);
+    expect(Storage::disk('manuals')->allFiles())->toBe([]);
+});
+
+it('keeps drafts, future pages and inaccessible sections out of browsing, search, shortcuts and direct links', /** @throws Throwable */ function () {
+    $this->section->update(['visibility' => 'public']);
+    Section::add('Start', SectionType::SupportHome, visibility: SectionVisibility::Public);
+    $other = Section::add('Staff', SectionType::KnowledgeBase, visibility: SectionVisibility::Hidden);
+    $this->actingAsAdmin()->post($this->manage, ['published' => 0, 'folder' => 'secret'] + $this->guide)->assertSessionMissing('errors');
+    $draft = KnowledgeBaseArticle::query()->sole();
+    $this->post($this->manage, ['title' => 'Scheduled'] + $this->guide);
+    KnowledgeBaseArticle::query()->where('slug', 'scheduled')->update(['publish_date' => '2999-01-01']);
+    $this->post($this->manage, ['title' => 'Published'] + $this->guide);
+    $this->post(route('anslet.articles.store', $other), ['title' => 'Staff guide'] + $this->guide);
+    $url = route('anslet.articles.update', [$other, $draft]);
+    $this->get($url.'/edit')->assertNotFound();
+    $this->put($url, $this->guide)->assertNotFound();
+    $this->delete($url)->assertNotFound();
+    $this->actingAsGuest();
+    foreach ([$this->index, $this->index.'?query=here', '/customer/help/start', '/customer/help/start?query=here'] as $path) {
+        $this->get($path)->assertOk()->assertSeeText('Published')->assertDontSeeText('Welcome')
+            ->assertDontSeeText('Scheduled')->assertDontSeeText('Staff guide')->assertDontSee('/browse/secret');
+    }
+    foreach (['browse/secret', 'read/secret/welcome', 'secret/welcome.md', 'read/scheduled'] as $path) {
+        $this->get($this->index.'/'.$path)->assertNotFound();
+    }
+    $engine = articleSearchEngine();
+    $hits = KnowledgeBaseArticle::query()->pluck('id')->all();
+    $engine->shouldReceive('paginate')->once()->withArgs(fn ($builder) => $builder->wheres[0]['value'] === $this->section->id)->andReturn($hits);
+    $engine->shouldReceive('map')->once()->andReturnUsing(fn ($builder, $ids, $model) => $model->getScoutModelsByIds($builder, $ids));
+    $engine->shouldReceive('getTotalCount')->andReturn(count($hits));
+    $engine->shouldReceive('mapIdsFrom')->andReturn(collect($hits));
+    $this->get($this->index.'?query=here')->assertOk()->assertSeeText('Published')->assertDontSeeText('Welcome')
+        ->assertDontSeeText('Scheduled')->assertDontSeeText('Staff guide');
+});
+
+it('renders an overview, nested links and safe Markdown without exposing draft overviews', function () {
+    $this->section->update(['visibility' => 'public']);
+    $this->actingAsAdmin()->post($this->manage, ['folder' => 'team'] + $this->guide);
+    $this->post($this->manage, ['folder' => 'team', 'overview' => 1, 'title' => 'Team basics',
+        'markdown' => '[Start now](welcome.md#start) <script>alert(1)</script> [Bad](javascript:alert(1))',
+    ] + $this->guide)->assertRedirect($this->index.'/browse/team');
+    $overview = KnowledgeBaseArticle::query()->whereNull('slug')->sole();
+    $this->get($this->index)->assertSee('Team basics');
+    $this->get($this->index.'/browse/team')->assertSee('Team basics')->assertSee('/read/team/welcome#start')
+        ->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('javascript:alert(1)', false);
+    $this->put($this->manage.'/'.$overview->id, ['published' => 0, 'title' => 'Confidential'] + $this->guide)->assertRedirect($this->manage);
+    $this->actingAsGuest()->get($this->index)->assertDontSeeText('Confidential');
+    $this->get($this->index.'/browse/team')->assertDontSeeText('Confidential')->assertSeeText('Welcome');
+});
+
+it('rejects bad submissions and prevents duplicate URLs and type changes even for drafts', function () {
+    $this->actingAsAdmin()->post($this->manage, ['folder' => '../secret', 'published' => 'yes', 'icon' => '../file'])
+        ->assertSessionHasErrors(['title', 'markdown', 'folder', 'published', 'icon']);
+    $this->post($this->manage, ['published' => 0] + $this->guide)->assertSessionMissing('errors');
+    $this->post($this->manage, $this->guide)->assertSessionHasErrors('title');
+    $this->assertDatabaseCount('anslet_knowledge_base_articles', 1);
+    $this->put(route('anslet.sections.update', $this->section), ['type' => 'faq', 'name' => 'Guides', 'slug' => 'guides'])
+        ->assertSessionHasErrors('type');
+});
+
+it('paginates matching articles and preserves the search query', function () {
+    $this->actingAsAdmin();
+    foreach (range(1, 16) as $i) {
+        $this->post($this->manage, ['title' => "Account $i"] + $this->guide)->assertSessionMissing('errors');
+    }
+    $this->get($this->index.'?query=account')->assertOk()->assertSee('Page 1 of 2')->assertSee('query=account');
+    $this->get($this->index.'?query=account&page=2')->assertOk()->assertSee('Page 2 of 2');
+    $this->get($this->index.'?query[]=invalid')->assertSessionHasErrors('query');
+});
+
+it('preserves a legacy snapshot on upgrade without trusting its byline for ownership', /** @throws Throwable */ function () {
+    $this->loadLaravelMigrations();
+    config(['auth.providers.users.model' => User::class]);
+    $user = User::query()->forceCreate(['name' => 'Sam', 'email' => 'sam@example.test', 'password' => 'unused']);
+    $writers = AnsletRoles::create(['display_name' => 'Writers']);
+    AnsletRoles::assign($user, $writers);
+    $this->section->update(['visibility' => 'public']);
+    $migration = require __DIR__.'/../../database/migrations/2026_12_27_000014_manage_knowledge_base_content.php';
+    $migration->down();
+    $sectionId = $this->section->id;
+    $folderId = KnowledgeBaseArticle::documentId($sectionId, '');
+    $id = KnowledgeBaseArticle::documentId($sectionId, 'Before.markdown');
+    $image = KnowledgeBaseArticle::documentId($sectionId, 'img/summary.png');
+    DB::table('anslet_knowledge_base_folders')->insert(['id' => $folderId, 'section_id' => $sectionId, 'path' => '']);
+    DB::table('anslet_knowledge_base_images')->insert([
+        'id' => $image, 'section_id' => $sectionId, 'path' => 'img/summary.png', 'data_uri' => 'data:image/png;base64,dGVzdA==',
+    ]);
+    DB::table('anslet_knowledge_base_articles')->insert([
+        'id' => $id, 'section_id' => $sectionId, 'folder_id' => $folderId,
+        'path' => 'Before.markdown', 'slug' => 'before', 'title' => 'Before', 'intro' => 'Custom summary',
+        'author' => (string) $user->getKey(), 'markdown' => '![Summary](img/summary.png) Earlier content', 'body' => 'Earlier content',
+        'inline_images' => json_encode(['img/summary.png' => $image]),
+    ]);
+    $migration->up();
+    $this->section->knowledgeBaseSettings()->create(['author_roles' => [$writers->key()]]);
+    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    $this->get($this->index)->assertOk()->assertSeeText('Custom summary');
+    $this->get($this->index.'/Before.markdown')->assertRedirect($this->index.'/read/before');
+    $this->get($this->index.'/read/before')->assertOk()->assertSeeText('Earlier content')->assertSeeText('By Sam')
+        ->assertSee('data:image/png;base64,dGVzdA==', false);
+    $this->actingAs($user)->get($this->manage.'/'.$id.'/edit')->assertNotFound();
+    $this->put($this->manage.'/'.$id, $this->guide)->assertNotFound();
+    $this->actingAsAdmin()->get($this->manage.'/'.$id.'/edit')->assertOk()->assertSee('Custom summary')->assertSee('Earlier content');
+    $this->put($this->manage.'/'.$id, ['markdown' => '![Summary](img/summary.png#anslet-width=200)'] + $this->guide)
+        ->assertSessionMissing('errors');
+    $this->get($this->index.'/read/before')->assertSee('width="200" src="data:image/png;base64,dGVzdA=="', false);
+});
+
+it('does not import files placed on a disk and fails a move if a managed file is missing', /** @throws Throwable */ function () {
+    $engine = articleSearchEngine();
+    $engine->shouldReceive('update')->once();
+    $files = Storage::disk('manuals');
+    $files->put('anslet/knowledge-base/rogue.md', 'Unmanaged');
+    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    $this->assertDatabaseCount('anslet_knowledge_base_articles', 0);
+    $this->actingAsAdmin()->post($this->manage, $this->guide)->assertSessionMissing('errors');
+    $article = KnowledgeBaseArticle::query()->sole();
+    $path = $article->storage_path;
+    $files->delete($path);
+    config(['anslet.knowledge-base.storage.driver' => 'database']);
+    $this->artisan('anslet:knowledge-base:index --move')->assertFailed();
+    expect($article->refresh()->storage_path)->toBe($path)->and($article->storage_disk)->toBe('manuals');
+});
+
+it('keeps rejected disk drafts on screen without flashing article text to a database-backed session', /** @throws Throwable */ function () {
+    articleSearchEngine();
+    $invalid = ['title' => '', 'intro' => 'Private summary', 'markdown' => 'Private <draft>', 'published' => 0];
+    $this->actingAsAdmin()->post($this->manage, $invalid)->assertUnprocessable()
+        ->assertSee('Private summary')->assertSee('Private <draft>')->assertDontSee('Private <draft>', false)
+        ->assertSeeInOrder(['id="title"', 'aria-invalid="true"', 'aria-describedby="title-error"', 'role="alert"', 'id="title-error"', 'id="folder"'], false)
+        ->assertSessionMissing('_old_input');
+    $this->postJson($this->manage, $invalid)->assertUnprocessable()->assertJsonValidationErrors('title')
+        ->assertSessionMissing('_old_input');
+    $this->assertDatabaseCount('anslet_knowledge_base_articles', 0);
+    expect(Storage::disk('manuals')->allFiles())->toBe([]);
+});
+
+function articleImageFile(): File
+{
+    return UploadedFile::fake()->createWithContent('screenshot.png', base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=='
+    ));
+}
+
+it('serves uploaded images only to eligible readers and persists proportional widths', /** @throws Throwable */ function (SectionType $type) {
+    $this->section->update(['type' => $type, 'visibility' => 'public']);
+    $url = $this->manage.'/images';
+    $this->postJson($url)->assertUnauthorized();
+    $this->actingAsAdmin()->get($this->manage.'/create')->assertSee('data-upload-url=', false)->assertSee('image-file');
+    $src = $this->postJson($url, ['image' => articleImageFile()])->assertCreated()->json('src');
+    $file = KnowledgeBaseImage::query()->sole();
+    expect($src)->toBe('anslet-image:'.$file->id)->and($file->article_id)->toBeNull();
+    $path = $url.'/'.$file->id;
+    $this->get($path)->assertOk()->assertHeader('Content-Type', 'image/png')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')->assertContent(articleImageFile()->get());
+    $this->actingAsGuest()->get($path)->assertNotFound();
+    $body = "![Details]($src#anslet-width=324) and ![Other](https://example.test/p.png#part&anslet-width=120)";
+    $data = ['markdown' => $body] + $this->guide;
+    $this->actingAsAdmin()->post($this->manage, ['published' => 0] + $data)->assertSessionMissing('errors');
+    $article = KnowledgeBaseArticle::query()->sole();
+    expect($article->markdown)->toBe($body)->and($file->refresh()->article_id)->toBe($article->id)
+        ->and($file->expires_at)->toBeNull();
+    $this->actingAsGuest()->get($path)->assertNotFound();
+    $this->actingAsAdmin()->get($path)->assertOk();
+    $this->postJson($this->manage, ['title' => 'Second'] + $data)->assertJsonValidationErrors('markdown');
+    $this->put($this->manage.'/'.$article->id, $data)->assertSessionMissing('errors');
+    $this->actingAsGuest()->get($path)->assertOk();
+    $this->get($this->index.'/read/welcome')->assertOk()
+        ->assertSee('width="324" src="'.url($path).'" alt="Details"', false)
+        ->assertSee('width="120" src="https://example.test/p.png#part"', false)
+        ->assertDontSee('anslet-image:');
+    $article->forceFill(['publish_date' => today()->addDay()])->saveQuietly();
+    $this->get($path)->assertNotFound();
+    $this->actingAsAdmin()->put($this->manage.'/'.$article->id, ['markdown' => "`![sample]($src)`"] + $this->guide)
+        ->assertSessionMissing('errors');
+    $this->get($path)->assertNotFound();
+    expect(KnowledgeBaseImage::query()->count())->toBe(0);
+})->with([SectionType::KnowledgeBase, SectionType::Documentation]);
+
+it('checks image type, size, dimensions and managed references on the server', /** @throws Throwable */ function () {
+    $this->actingAsAdmin();
+    foreach ([
+        UploadedFile::fake()->createWithContent('bad.jpg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+        articleImageFile()->size(1025),
+        UploadedFile::fake()->createWithContent('wide.png', substr_replace(articleImageFile()->get(), pack('N', 2049), 16, 4)),
+    ] as $invalid) {
+        $this->postJson($this->manage.'/images', ['image' => $invalid])->assertUnprocessable()->assertJsonValidationErrors('image');
+    }
+    expect(KnowledgeBaseImage::query()->count())->toBe(0);
+    foreach (['blob:https://example.test/one', 'data:image/png;base64,aA==', 'anslet-image:invalid'] as $src) {
+        $this->postJson($this->manage, ['markdown' => "![]($src)"] + $this->guide)->assertJsonValidationErrors('markdown');
+    }
+});
+
+it('isolates pending files by author and section and expires abandoned uploads', /** @throws Throwable */ function () {
+    $this->loadLaravelMigrations();
+    config(['auth.providers.users.model' => User::class]);
+    $this->section->update(['visibility' => 'public']);
+    $other = Section::add('Other', SectionType::Documentation);
+    $writer = User::query()->forceCreate(['id' => 2, 'name' => 'Jo', 'email' => 'jo@example.test', 'password' => 'unused']);
+    $url = $this->manage.'/images';
+    $this->actingAs($writer)->postJson($url, ['image' => articleImageFile()])->assertForbidden();
+    $role = AnsletRoles::create(['display_name' => 'Writers']);
+    $this->section->knowledgeBaseSettings()->create(['author_roles' => [$role->key()]]);
+    AnsletRoles::assign($writer, $role);
+    $src = $this->postJson($url, ['image' => articleImageFile()])->assertCreated()->json('src');
+    $id = KnowledgeBaseImage::query()->sole()->id;
+    $data = ['markdown' => "![]($src)"] + $this->guide;
+    $this->actingAsAdmin()->get($url.'/'.$id)->assertNotFound();
+    $this->postJson($this->manage, $data)->assertJsonValidationErrors('markdown');
+    $this->get(route('anslet.articles.image', [$other, $id]))->assertNotFound();
+    $this->postJson(route('anslet.articles.store', $other), $data)->assertJsonValidationErrors('markdown');
+    $this->travel(25)->hours();
+    $this->actingAs($writer)->get($url.'/'.$id)->assertNotFound();
+    $this->postJson($this->manage, $data)->assertJsonValidationErrors('markdown');
+    $this->postJson($url, ['image' => articleImageFile()])->assertCreated();
+    expect(KnowledgeBaseImage::query()->find($id))->toBeNull();
+});
+
+it('moves uploaded images with article storage and removes private files on deletion', /** @throws Throwable */ function () {
+    $this->actingAsAdmin();
+    $src = $this->postJson($this->manage.'/images', ['image' => articleImageFile()])->assertCreated()->json('src');
+    $this->post($this->manage, ['published' => 0, 'markdown' => "![]($src)"] + $this->guide)->assertSessionMissing('errors');
+    $file = KnowledgeBaseImage::query()->sole();
+    $engine = articleSearchEngine();
+    $engine->shouldReceive('delete')->once();
+    $this->artisan('anslet:knowledge-base:index --move')->assertSuccessful();
+    expect($file->refresh()->data_uri)->toBe('')->and(Storage::disk('manuals')->get($file->path))->toBe(articleImageFile()->get());
+    $this->get($this->manage.'/images/'.$file->id)->assertContent(articleImageFile()->get());
+    $this->delete($this->manage.'/'.$file->article_id)->assertRedirect();
+    Storage::disk('manuals')->assertMissing($file->path);
+    expect(KnowledgeBaseImage::query()->count())->toBe(0);
+});
+
+it('keeps pending uploads on the private disk and preserves them when moving back to the database', /** @throws Throwable */ function () {
+    articleSearchEngine();
+    $this->actingAsAdmin();
+    $url = $this->manage.'/images';
+    $src = $this->postJson($url, ['image' => articleImageFile()])->assertCreated()->json('src');
+    $file = KnowledgeBaseImage::query()->sole();
+    $path = $file->path;
+    expect($file->data_uri)->toBe('')->and(Storage::disk('manuals')->getVisibility($path))->toBe('private');
+    config(['anslet.knowledge-base.storage.driver' => 'database']);
+    $this->artisan('anslet:knowledge-base:index')->assertFailed();
+    $this->artisan('anslet:knowledge-base:index --move')->assertSuccessful();
+    Storage::disk('manuals')->assertMissing($path);
+    $this->post($this->manage, ['markdown' => "![]($src)"] + $this->guide)->assertSessionMissing('errors');
+    $this->get($url.'/'.$file->id)->assertContent(articleImageFile()->get());
+    $this->section->update(['visibility' => 'hidden']);
+    $this->actingAsGuest()->getJson($url.'/'.$file->id)->assertUnauthorized();
 });

@@ -17,6 +17,9 @@
             @case(SectionType::KnowledgeBase)
                 <path d="M12 6C9 4.1 5.4 4 2.5 5v14c3-1 6.5-.9 9.5 1 3-1.9 6.5-2 9.5-1V5C18.5 4 15 4.1 12 6v14"/>
                 @break
+            @case(SectionType::Documentation)
+                <path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM14 3v5h5M9 12h6M9 16h5"/>
+                @break
             @case(SectionType::Forum)
                 <circle cx="9" cy="8" r="3.5"/>
                 <path d="M2 20a7 6 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 6.5M17.5 14.3A6 6 0 0 1 22 20"/>

@@ -21,8 +21,6 @@
 <p class="hint" id="slug-hint">
     @if (! $section)
         Leave blank to generate the slug from the section name.
-    @elseif ($directory)
-        The current source folder is <code>{{ $directory }}/</code>. Check the folder and reindex if you change the slug.
     @else
         If you change the slug, update any references to it in your application.
     @endif

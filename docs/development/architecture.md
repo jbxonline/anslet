@@ -9,7 +9,7 @@ Target Laravel 13 and PHP 8.3 or newer for the first package. See the [installat
 | Sign-in, session and authenticated user | Checks on every dashboard read and write |
 | Dashboard path, access settings and optional gate overrides | Default configuration and named routes |
 | Database connection | Package migrations, sections, FAQ entries and indexed articles |
-| Markdown files and optional search service | Section-specific indexing, Scout search and article views |
+| Storage and search infrastructure | Section author roles, Markdown editing, publication, Scout search and article views |
 | Navigation to the dashboard | Standalone Blade views with no frontend build |
 
 Use a discoverable service provider to register configuration, routes, migrations and views. Keep host-specific role names, plan codes and model classes in the host. Applications sharing a database server need separate databases or table namespaces.
@@ -44,11 +44,17 @@ Use `toolbar="fixed"` for articles and FAQs. The default floating toolbar appear
 
 Only pages with an editor request the local CSS and JavaScript from the authenticated asset route under `base_url`. To change the editor, run `npm ci` and `npm run build` in the package directory. Include the updated files in `resources/dist` with the source and lockfile. The build includes the licences for the bundled packages. Repeat the [editor checks](../agents/README.md#review-cases).
 
-## Knowledge base
+## Knowledge base and documentation
 
-The [indexing command](knowledge-base.md) and dashboard resolve the same repository path for each knowledge base, including hidden ones. A section-specific path overrides the default, and `{slug}` is optional. The database key combines the section ID and relative path in a fixed-length hash. Rebuilding replaces the local snapshot in a transaction. Web requests only read indexed rows.
+The host configures [storage and search](knowledge-base.md) once. Each section keeps its author role keys in `anslet_knowledge_base_settings`. The editor checks section access, current membership and article ownership on the server. Administrators can manage every article, including older pages without a known creator.
 
-`Anslet\KnowledgeBase` scopes browsing, queries and article lookups to the given section. `KnowledgeBaseArticle` uses Laravel Scout for all searches. Search applies the section filter in Scout and rechecks it when loading database rows. The host chooses the engine and supplies credentials. Anslet provides article index settings for the selected engine, preserving the host's overrides and other models.
+The section ID and logical path identify each article. Physical file names use random UUIDs independent of slugs. With disk storage, the database holds metadata and private file locations. Anslet reads Markdown from the selected Laravel disk for display and sends searchable text to the configured external Scout engine after publication. With database storage, Scout searches the database directly.
+
+The [image plugin](../../resources/js/article-images.js) tracks the insertion point during an upload. Saving scans CommonMark image nodes and attaches pending uploads in the article transaction. [KnowledgeBaseImages](../../src/Support/KnowledgeBaseImages.php) checks ownership and retires unused files. The reader maps each identifier to a section route that checks publication and access on every request. Database storage uses the image table's existing data URI field. Disk storage keeps image bytes on the private disk.
+
+`Anslet\KnowledgeBase` scopes browsing, search and article lookups to published pages in the given section. Support Home and section searches apply the section filter in Scout and recheck publication and section membership when loading database rows.
+
+The [Documentation reader](knowledge-base.md#read-documentation) builds its directory from published article paths and titles in one query. Only the selected page needs its Markdown loaded. A folder disappears from the tree when its last visible article is unpublished or deleted.
 
 ## Forums
 

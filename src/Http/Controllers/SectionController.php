@@ -10,7 +10,6 @@ use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\FeedSettings;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
-use Anslet\Support\KnowledgeBasePath;
 use Anslet\Support\SupportHome;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
@@ -88,7 +87,7 @@ class SectionController
     {
         return match ($section->type) {
             SectionType::SupportHome => $this->supportHome($request, $section),
-            SectionType::KnowledgeBase => app(KnowledgeBaseController::class)->index($request, $section),
+            SectionType::KnowledgeBase, SectionType::Documentation => app(KnowledgeBaseController::class)->index($request, $section),
             SectionType::Faq => EnsureAdmin::allowed($request->user())
                 ? app(FaqController::class)->index($section)
                 : app(FaqController::class)->read($section),
@@ -123,7 +122,6 @@ class SectionController
             'minPosition' => ! $isHome && Section::hasHome() ? 1 : 0,
             'hasContent' => $hasContent,
             'audienceRoles' => AnsletRoles::all(countUsers: false),
-            'directory' => $section->type === SectionType::KnowledgeBase ? (new KnowledgeBasePath($section))->path : null,
         ]);
     }
 
@@ -157,6 +155,7 @@ class SectionController
     {
         if ($previous !== $section->type) {
             match ($previous) {
+                SectionType::KnowledgeBase, SectionType::Documentation => $section->knowledgeBaseSettings()->delete(),
                 SectionType::Forum => $section->forumSettings()->delete(),
                 SectionType::SystemFeed => $section->feedSettings()->delete(),
                 default => null,
@@ -165,7 +164,9 @@ class SectionController
             return;
         }
 
-        if ($section->type === SectionType::Forum) {
+        if ($section->type->usesArticles()) {
+            $section->knowledgeBaseSettings()->updateOrCreate([], ['author_roles' => $settings['author_roles'] ?? []]);
+        } elseif ($section->type === SectionType::Forum) {
             $section->forumSettings()->updateOrCreate([], ['allow_user_topics' => $settings['allow_user_topics'] ?? false]);
         } elseif ($section->type === SectionType::SystemFeed) {
             $section->feedSettings()->updateOrCreate([], ($settings ?? []) + [
@@ -226,7 +227,12 @@ class SectionController
         }
 
         $type = $request->input('type', $section?->type->value);
-        if ($type === SectionType::Forum->value) {
+        $usesArticles = is_string($type) && SectionType::tryFrom($type)?->usesArticles();
+        if ($usesArticles) {
+            $rules['knowledge_base'] = [Rule::array(['author_roles'])];
+            $rules['knowledge_base.author_roles'] = ['array', 'list'];
+            $rules['knowledge_base.author_roles.*'] = ['string', 'distinct'];
+        } elseif ($type === SectionType::Forum->value) {
             $rules['forum'] = [Rule::array(['allow_user_topics'])];
             $rules['forum.allow_user_topics'] = ['boolean'];
         } elseif ($type === SectionType::SystemFeed->value && $request->has('feed')) {
@@ -259,15 +265,23 @@ class SectionController
             unset($input['roles']);
         } elseif ($input['visibility'] === SectionVisibility::Private->value) {
             $input['roles'] ??= [];
-            if (array_diff($input['roles'], AnsletRoles::all(countUsers: false)->map->key()->all())) {
-                throw ValidationException::withMessages(['roles' => 'Choose roles available to this application.']);
-            }
         } else {
             $input['roles'] = [];
         }
 
-        $settings = $input['forum'] ?? $input['feed'] ?? null;
-        unset($input['forum'], $input['feed']);
+        $authors = $input['knowledge_base']['author_roles'] ?? [];
+        if (! empty($input['roles']) || $authors) {
+            $available = AnsletRoles::all(countUsers: false)->map->key()->all();
+            foreach (['roles' => $input['roles'] ?? [], 'knowledge_base.author_roles' => $authors] as $field => $keys) {
+                if (array_diff($keys, $available)) {
+                    throw ValidationException::withMessages([$field => 'Choose roles available to this application.']);
+                }
+            }
+        }
+
+        $settings = $usesArticles
+            ? ['author_roles' => $authors] : ($input['forum'] ?? $input['feed'] ?? null);
+        unset($input['knowledge_base'], $input['forum'], $input['feed']);
 
         return [$input, $settings];
     }

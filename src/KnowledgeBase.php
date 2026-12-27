@@ -2,7 +2,6 @@
 
 namespace Anslet;
 
-use Anslet\Enums\SectionType;
 use Anslet\Models\KnowledgeBaseArticle;
 use Anslet\Models\KnowledgeBaseFolder;
 use Anslet\Models\Section;
@@ -24,13 +23,13 @@ class KnowledgeBase
 
         $folders = KnowledgeBaseFolder::query()
             ->where('section_id', $section->id)->where('parent_id', $id)
-            ->with(['overview:id,folder_id,title,icon,category,intro,featured_image_id', 'overview.featuredImage'])->get()
+            ->with(['overview:id,folder_id,title,icon,category,intro,storage_disk,intro_path,featured_image_id', 'overview.featuredImage'])->get()
             ->sortBy(fn (KnowledgeBaseFolder $folder) => $folder->title(), SORT_NATURAL | SORT_FLAG_CASE);
 
-        $articles = KnowledgeBaseArticle::query()
+        $articles = KnowledgeBaseArticle::published()
             ->where('section_id', $section->id)->where('folder_id', $id)
             ->whereNotNull('slug')->orderBy('title')->orderBy('path')
-            ->with('featuredImage')->get(['path', 'slug', 'title', 'category', 'icon', 'intro', 'featured_image_id']);
+            ->with('featuredImage')->get(['id', 'path', 'slug', 'title', 'body', 'storage_disk', 'storage_path', 'intro_path', 'category', 'icon', 'intro', 'featured_image_id']);
 
         return ['overview' => $folder?->overview, 'folders' => $folders, 'articles' => $articles];
     }
@@ -62,15 +61,15 @@ class KnowledgeBase
         if ($query !== '') {
             return KnowledgeBaseArticle::search($query)
                 ->where('section_id', $section->id)
-                ->query(fn ($articles) => $articles->where('section_id', $section->id)->with('featuredImage'))
+                ->query(fn ($articles) => KnowledgeBaseArticle::published($articles)->where('section_id', $section->id)->with('featuredImage'))
                 ->paginate(15);
         }
 
-        return KnowledgeBaseArticle::query()
+        return KnowledgeBaseArticle::published()
             ->where('section_id', $section->id)
             ->orderBy('title')->orderBy('path')
             ->with('featuredImage')
-            ->paginate(15, ['path', 'slug', 'title', 'body', 'category', 'icon', 'intro', 'featured_image_id']);
+            ->paginate(15, ['id', 'path', 'slug', 'title', 'body', 'storage_disk', 'storage_path', 'intro_path', 'category', 'icon', 'intro', 'featured_image_id']);
     }
 
     public function read(Section $section, string $path): KnowledgeBaseArticle
@@ -78,7 +77,7 @@ class KnowledgeBase
         $this->ensureAvailable($section);
         $folder = KnowledgeBaseFolder::parentPath($path);
 
-        return KnowledgeBaseArticle::query()
+        return KnowledgeBaseArticle::published()
             ->where('section_id', $section->id)
             ->where('folder_id', KnowledgeBaseArticle::documentId($section->id, $folder))
             ->where('slug', Str::afterLast($path, '/'))->with('featuredImage')->firstOrFail();
@@ -88,13 +87,13 @@ class KnowledgeBase
     {
         $this->ensureAvailable($section);
 
-        return KnowledgeBaseArticle::query()
+        return KnowledgeBaseArticle::published()
             ->where('section_id', $section->id)
             ->findOrFail(KnowledgeBaseArticle::documentId($section->id, $path));
     }
 
     private function ensureAvailable(Section $section): void
     {
-        abort_unless($section->type === SectionType::KnowledgeBase, 404);
+        abort_unless($section->type->usesArticles(), 404);
     }
 }

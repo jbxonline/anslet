@@ -88,7 +88,7 @@ class EnsureCanViewSection
     private static function granted(Section $section, ?Authenticatable $user, ?array $roles = null): bool
     {
         $gate = match ($section->type) {
-            SectionType::KnowledgeBase, SectionType::Faq => 'anslet.read-section',
+            SectionType::KnowledgeBase, SectionType::Documentation, SectionType::Faq => 'anslet.read-section',
             SectionType::SupportHome => null,
             default => 'anslet.view-section',
         };

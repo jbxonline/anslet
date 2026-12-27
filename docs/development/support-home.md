@@ -8,7 +8,7 @@ The page starts with **How can we help?** and skips blocks without content.
 
 | Block | Behaviour |
 | --- | --- |
-| Search | Search readable knowledge bases and published FAQ questions together. Results appear in two groups of up to ten items per page. Each result names its source section. |
+| Search | Search readable knowledge bases, documentation and published FAQ questions together. Results appear in two groups of up to ten items per page. Each result names its source section. |
 | Start here | Up to three shortcuts to a section, article or published FAQ. A question opens with the answer expanded. |
 | Browse support | Each accessible section appears once, in menu order. Forum and Chat still check the profile when the reader opens the section. |
 | Latest articles | Up to five guides ordered by `publish_date`, newest first. Folder overviews and featured articles are excluded. When all remaining guides are undated, **Explore guides** lists them alphabetically. Reindexing does not reset their dates. |
@@ -34,7 +34,7 @@ Choose a [section audience](../../README.md#give-readers-access) for Home indepe
 
 [Section access](../../src/Http/Middleware/EnsureCanViewSection.php) resolves visible sections once per request. The menu, base redirect, Home, [reader routes](../../routes/web.php) and legacy article redirects use that audience. A shortcut grants no access. Even administrators see only published answers on Home. Their FAQ section pages still include draft and editing tools.
 
-Home restricts Scout searches to readable knowledge base IDs and rechecks the database rows before rendering. FAQ searches match question text locally. Host pages that call Anslet's PHP APIs directly must enforce their own access rules.
+Home restricts Scout searches to readable Knowledge base and Documentation sections and rechecks the database rows before rendering. FAQ searches match question text locally. Host pages that call Anslet's PHP APIs directly must enforce their own access rules.
 
 ## Future community activity
 

@@ -22,6 +22,7 @@ use Throwable;
  * @property ?SectionVisibility $visibility
  * @property list<string>|null $roles
  * @property ?ForumSettings $forumSettings
+ * @property ?KnowledgeBaseSettings $knowledgeBaseSettings
  * @property ?FeedSettings $feedSettings
  */
 class Section extends Model
@@ -57,6 +58,12 @@ class Section extends Model
         return $this->faqs()
             ->where('is_published', true)
             ->whereHas('section', fn ($query) => $query->where('type', SectionType::Faq));
+    }
+
+    /** @return HasOne<KnowledgeBaseSettings, $this> */
+    public function knowledgeBaseSettings(): HasOne
+    {
+        return $this->hasOne(KnowledgeBaseSettings::class);
     }
 
     /** @return HasOne<ForumSettings, $this> */
@@ -96,7 +103,7 @@ class Section extends Model
             SectionType::Forum => $this->topics()->exists(),
             SectionType::Chat => $this->chatMessages()->exists(),
             SectionType::SystemFeed => $this->feedEntries()->exists(),
-            SectionType::KnowledgeBase => KnowledgeBaseArticle::query()->where('section_id', $this->id)->exists(),
+            SectionType::KnowledgeBase, SectionType::Documentation => KnowledgeBaseArticle::query()->where('section_id', $this->id)->exists(),
             default => false,
         };
     }
