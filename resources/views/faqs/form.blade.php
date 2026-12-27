@@ -10,9 +10,7 @@
     @endphp
     <div class="faq-editor">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            <a href="{{ route('anslet.dashboard') }}">Dashboard</a>
-            <span aria-hidden="true">/</span>
-            <a href="{{ route('anslet.faqs.index', $section) }}">{{ $section->name }}</a>
+            <a href="{{ route('anslet.sections.show', $section) }}">{{ $section->name }}</a>
         </nav>
         <div class="title faq-title">
             <h1>@yield('title')</h1>
@@ -56,7 +54,7 @@
             @enderror
             <p class="hint">{{ $faq->is_published ? 'Saving updates the published answer immediately.' : 'This FAQ stays private until you publish it from the list.' }}</p>
             <div class="form-actions">
-                <a href="{{ route('anslet.faqs.index', $section) }}">Cancel</a>
+                <a href="{{ route('anslet.sections.show', $section) }}">Cancel</a>
                 <button type="submit">{{ $faq->exists ? 'Save changes' : 'Save draft' }}</button>
             </div>
         </form>

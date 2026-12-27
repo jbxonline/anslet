@@ -3,12 +3,15 @@
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\FaqEditorController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
+use Anslet\Http\Controllers\ProfileController;
 use Anslet\Http\Controllers\RoleController;
 use Anslet\Http\Controllers\RoleUserController;
 use Anslet\Http\Controllers\SectionController;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanManageRoles;
+use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Http\Middleware\EnsureFaqSection;
+use Anslet\Models\Section;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth', EnsureAdmin::class])
@@ -22,17 +25,40 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
             Route::get('roles/{role}/users', [RoleUserController::class, 'index'])->name('roles.users');
             Route::post('roles/{role}/users', [RoleUserController::class, 'update'])->name('roles.users.update');
         });
-        Route::post('sections', [SectionController::class, 'store'])->name('sections.store');
+        Route::put('sections/order', [SectionController::class, 'reorder'])->name('sections.reorder');
+        Route::resource('sections', SectionController::class)->only('store', 'edit', 'update');
         Route::get('assets/faq-editor', FaqEditorController::class)->name('faqs.editor');
 
-        Route::prefix('sections/{section}/knowledge-base')->name('knowledge-base.')->group(function () {
-            Route::get('/', [KnowledgeBaseController::class, 'index'])->name('index');
-            Route::get('{path}', [KnowledgeBaseController::class, 'show'])->where('path', '.+')->name('show');
-        });
+        Route::get('sections/{section}/knowledge-base/{path?}', [KnowledgeBaseController::class, 'redirect'])
+            ->where('path', '.+')->name('knowledge-base.index');
 
         Route::prefix('sections/{section}')->scopeBindings()->middleware(EnsureFaqSection::class)->group(function () {
             Route::resource('faqs', FaqController::class)->except('show');
             Route::patch('faqs/{faq}/publication', [FaqController::class, 'publication'])->name('faqs.publication');
             Route::get('faqs/{faq}/delete', [FaqController::class, 'confirmDeletion'])->name('faqs.delete');
+        });
+    });
+
+Route::middleware(['web', 'auth'])
+    ->prefix(Section::urlPrefix())
+    ->name('anslet.')
+    ->group(function () {
+        // Preserve the dashboard if a host already serves it at the section prefix.
+        if (trim(config('anslet.dashboard.path'), '/') !== trim(Section::urlPrefix(), '/')) {
+            Route::get('/', [SectionController::class, 'home'])->name('home');
+        }
+
+        Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('account/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::get('account/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
+
+        Route::middleware(EnsureCanViewSection::class)->group(function () {
+            Route::get('{section:slug}', [SectionController::class, 'show'])->name('sections.show');
+            Route::get('{section:slug}/{path}', [KnowledgeBaseController::class, 'redirect'])
+                ->where('path', '.+\.(?i:md|markdown)')->name('knowledge-base.show');
+            Route::get('{section:slug}/browse/{path}', [KnowledgeBaseController::class, 'index'])
+                ->where('path', '.+')->name('knowledge-base.browse');
+            Route::get('{section:slug}/read/{path}', [KnowledgeBaseController::class, 'show'])
+                ->where('path', '.+')->name('knowledge-base.read');
         });
     });

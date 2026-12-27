@@ -4,7 +4,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
 [![Total Downloads](https://img.shields.io/packagist/dt/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 
-Anslet adds a support dashboard to your Laravel application. Write and publish FAQs from the dashboard, or keep guides in your Git repository and make them searchable with one Artisan command.
+Anslet adds a support dashboard to your Laravel application. Publish FAQs and make guides in your Git repository searchable with one Artisan command.
 
 Your application handles sign-in and decides who can read each section. Anslet includes Blade views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
@@ -29,28 +29,122 @@ Laravel discovers the service provider automatically. Anslet loads its migration
 
 ## Configuration
 
-By default, nobody can access the dashboard. Add an administrator's email address to the `admins` array in [`config/anslet.php`](config/anslet.php).
+By default, nobody can access the dashboard or manage roles. Configure both permissions in [`config/anslet.php`](config/anslet.php). In this example, two people can administer Anslet and only the owner can [manage roles](#manage-roles).
 
 ```php
 'admins' => [
-    'emails' => ['admin@example.com'],
+    'emails' => ['admin@example.com', 'owner@example.com'],
     'role' => null,
+    'role_id' => null,
+],
+'role_managers' => [
+    'emails' => ['owner@example.com'],
+    'role' => null,
+    'role_id' => null,
 ],
 ```
 
-If your user model uses the `HasRoles` trait from [Spatie Laravel Permission](https://spatie.be/docs/laravel-permission), you can set `role` to a role such as `support-admin` on the current guard. A matching email **or** role grants access. For role-only access, leave `emails` empty.
+Each rule accepts a matching email **or** Spatie role. Email addresses must match exactly. If your user model implements Laravel's `MustVerifyEmail` contract, the address must also be verified for email access.
 
-Email addresses must match exactly. If your user model implements Laravel's `MustVerifyEmail` contract, the address must also be verified for email access.
+If your user model uses the `HasRoles` trait from [Spatie Laravel Permission](https://spatie.be/docs/laravel-permission), set `role` to a role name on the current guard. Set `role_id` instead to keep access across renames. In both rules, `role_id` takes precedence over `role` and works independently of the role driver.
+
+For application-specific rules, optionally [define Laravel gates](docs/development/roles.md#optional-gate-overrides). `anslet.admin` replaces the `admins` check and `anslet.manage-roles` replaces the `role_managers` check. A denial overrides a matching configuration entry.
+
+### Account menu
+
+By default, **Profile** opens your application's `/profile` page. The back link uses your app's name from `config('app.name')` and defaults to `/`. Set a path or full URL under `header` in `config/anslet.php` to change either host link.
+
+```php
+'header' => [
+    'profile_url' => '/account/profile',
+    'back_url' => '/dashboard',
+],
+```
+
+Only administrators see **Anslet Dashboard** in the menu. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+
+### Support profiles
+
+If your app has no profile editor or you want a separate support identity, run `php artisan migrate` and add these settings to `config/anslet.php`.
+
+```php
+'profile' => [
+    'driver' => 'anslet',
+    'required' => true,
+    'avatar_disk' => 'local',
+],
+```
+
+**Anslet** gives every signed-in user a **Profile** page at `/anslet/account/profile` under your configured `base_url`. It stores the display name and unique handle in `anslet_profiles` and uploads avatars to `anslet/avatars` on a private Laravel disk. Handles accept up to 30 ASCII letters, digits or underscores. Anslet stores `@Sam_42` as `sam_42`. Users can replace or remove their avatar. The menu and [article bylines](docs/development/knowledge-base.md#configure-authors) use the separate identity. Editing it leaves the host account unchanged.
+
+**Host** is the default. Your app handles editing and handle uniqueness at `header.profile_url`. Anslet reads `name` and `handle` from the signed-in user and detects the avatar URL. Map other attributes, accessors or relationships under `profile.host` as needed.
+
+```php
+'profile' => [
+    'driver' => 'host',
+    'host' => [
+        'display_name' => 'profile.nickname',
+        'handle' => 'username',
+        'avatar' => 'profile.photo_url',
+    ],
+],
+```
+
+In both modes, visiting **Forum** or **Chat** with a missing display name or handle opens a prompt. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
+
+To further restrict forums, chat channels and system feeds, define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums, chats and feeds stay admin-only.
+
+```php
+use Anslet\Models\Section;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('anslet.view-section', fn (User $user, Section $section) =>
+    $section->slug === 'beta-forum' && $user->is_beta_tester
+);
+```
 
 ## Usage
 
-Sign in as an administrator and visit `/anslet/dashboard`. Give your section a name, choose a type and click **Add section**. You can create multiple sections of the same type.
+Sign in as an administrator and visit `/anslet/dashboard`. Give your section a name, optionally enter a slug, choose a type and click **Add section**. You can create multiple sections of each type except **Support Home**.
+
+Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
+
+The fixed menu lists the active sections each signed-in user can open. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section in the menu. If the menu is empty, administrators go to the dashboard and other users receive a 403 response.
+
+Change `base_url` in `config/anslet.php` to move the entry point and all section pages together. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` for a specific section. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
+
+Drag the handle beside a section to change the menu order, or focus the handle and press **↑** or **↓**. Anslet saves the order automatically. **Support Home** stays first, even when inactive.
+
+Use the cog at the end of a row to edit the section's name, slug, display position and active status. Lower positions appear first, with ties in creation order. You can change the type of an empty section, except to or from Support Home. Renaming a section keeps its slug unless you edit it too.
 
 To change the dashboard URL, edit `dashboard.path` in `config/anslet.php`. Use the named route in your navigation so the link follows that setting.
 
 ```blade
 <a href="{{ route('anslet.dashboard') }}">Support dashboard</a>
 ```
+
+### Support Home
+
+Run `php artisan migrate` after upgrading, then choose **Support Home** on the dashboard. Adding it reserves position 0 and increases every other position by one. Deactivating it keeps that slot and sends readers to their first available section. To turn it back on, open **Support Home settings**.
+
+[Support Home](docs/development/support-home.md) automatically shows search, section links, latest guides and published FAQs. Use its settings to change the welcome heading or feature up to three shortcuts. Readers only see items they can open. Anyone with access to an active section can visit the active Home.
+
+### Give readers access
+
+By default only administrators can open the built-in knowledge base and FAQ pages. Define `anslet.read-section` in your application's `AppServiceProvider::boot` to grant read access by section. This example lets signed-in users with a verified email read two sections. Adapt the condition to your application's audience.
+
+```php
+use Anslet\Models\Section;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('anslet.read-section', fn (User $user, Section $section) =>
+    $user->email_verified_at !== null && in_array($section->slug, ['getting-started', 'billing'], true)
+);
+```
+
+The grant covers the menu, Support Home, searches and direct links. Readers see published FAQ answers and indexed guides. Dashboard tools and drafts stay restricted to administrators. Forum, Chat and System feed have separate access rules.
 
 ### Manage roles
 
@@ -84,17 +178,26 @@ The view excludes drafts and inactive sections. For a custom layout, loop over `
 
 ### Index a knowledge base
 
-Create a **Knowledge base** section named **Getting started**. Open it to see the source folder, then add a file such as `docs/knowledgebase/getting-started/welcome.md`.
+Create a **Knowledge base** section named **Getting started**. The settings cog shows its source folder. Add a file such as `docs/knowledgebase/getting-started/welcome.md`.
 
 ```markdown
+---
+category: Course
+icon: graduation-cap
+---
 # Welcome
 
 Learn how to set up your account and invite your team.
 ```
 
-Run the indexing command whenever you add, edit, move or delete a guide.
+Add an optional `index.md` to introduce each folder. Below the introduction, readers see a grid of subfolders followed by full-width article links. Use [YAML front matter](docs/development/knowledge-base.md#customise-cards) for titles, categories, tags, Font Awesome icons, introductions, featured images and publication dates. Store private images in the section's `img/` directory.
+
+Set `author` to a name, user ID or email to show a byline on the open page. Configure the [user, display name and avatar fields](docs/development/knowledge-base.md#configure-authors) under `authors` in `config/anslet.php`. The same byline is available as `<x-anslet::author :author="$article->author" />`.
+
+Run migrations and rebuild the index when upgrading. Repeat the indexing command whenever you add, edit, move or delete a guide or folder.
 
 ```bash
+php artisan migrate
 php artisan anslet:knowledge-base:index
 ```
 

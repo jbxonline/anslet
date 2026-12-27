@@ -3,9 +3,14 @@
 namespace Anslet\Models;
 
 use Anslet\Enums\SectionType;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * @property int $id
@@ -14,12 +19,15 @@ use Illuminate\Support\Str;
  * @property SectionType $type
  * @property int $position
  * @property bool $is_active
+ * @property ?ChatSettings $chatSettings
+ * @property ?ForumSettings $forumSettings
+ * @property ?FeedSettings $feedSettings
  */
 class Section extends Model
 {
     protected $table = 'anslet_sections';
 
-    protected $fillable = ['name', 'type', 'slug'];
+    protected $fillable = ['name', 'type', 'slug', 'position', 'is_active'];
 
     protected function casts(): array
     {
@@ -27,6 +35,12 @@ class Section extends Model
             'type' => SectionType::class,
             'is_active' => 'boolean',
         ];
+    }
+
+    /** @return Collection<int, self> */
+    public static function inDisplayOrder(): Collection
+    {
+        return static::query()->orderBy('position')->orderBy('id')->get();
     }
 
     /** @return HasMany<Faq, $this> */
@@ -43,16 +57,149 @@ class Section extends Model
             ->whereHas('section', fn ($query) => $query->where('type', SectionType::Faq)->where('is_active', true));
     }
 
-    public static function add(string $name, SectionType $type): self
+    /** @return HasOne<ForumSettings, $this> */
+    public function forumSettings(): HasOne
     {
-        $slug = Str::substr(Str::slug($name), 0, 200) ?: 'section';
-        $attributes = ['name' => $name, 'type' => $type];
+        return $this->hasOne(ForumSettings::class);
+    }
+
+    /** @return HasMany<ForumTopic, $this> */
+    public function topics(): HasMany
+    {
+        return $this->hasMany(ForumTopic::class);
+    }
+
+    /** @return HasOne<ChatSettings, $this> */
+    public function chatSettings(): HasOne
+    {
+        return $this->hasOne(ChatSettings::class);
+    }
+
+    /** @return HasMany<ChatMessage, $this> */
+    public function chatMessages(): HasMany
+    {
+        return $this->hasMany(ChatMessage::class);
+    }
+
+    /** @return HasOne<FeedSettings, $this> */
+    public function feedSettings(): HasOne
+    {
+        return $this->hasOne(FeedSettings::class);
+    }
+
+    /** @return HasMany<FeedEntry, $this> */
+    public function feedEntries(): HasMany
+    {
+        return $this->hasMany(FeedEntry::class);
+    }
+
+    public function hasContent(): bool
+    {
+        return match ($this->type) {
+            SectionType::Faq => $this->faqs()->exists(),
+            SectionType::Forum => $this->topics()->exists(),
+            SectionType::Chat => $this->chatMessages()->exists(),
+            SectionType::SystemFeed => $this->feedEntries()->exists(),
+            SectionType::KnowledgeBase => KnowledgeBaseArticle::query()->where('section_id', $this->id)->exists(),
+            default => false,
+        };
+    }
+
+    public static function urlPrefix(): string
+    {
+        return Str::finish('/'.trim(config('anslet.base_url'), '/'), '/');
+    }
+
+    public static function dashboardSlug(): ?string
+    {
+        $prefix = static::urlPrefix();
+        $dashboard = '/'.trim(config('anslet.dashboard.path'), '/');
+
+        return str_starts_with($dashboard, $prefix) ? Str::before(Str::after($dashboard, $prefix), '/') : null;
+    }
+
+    public static function defaultSlug(string $name): string
+    {
+        $slug = Str::slug($name);
+        if ($slug === static::dashboardSlug()) {
+            $slug .= '-section';
+        }
+
+        return $slug === '' ? 'section' : Str::substr($slug, 0, 255);
+    }
+
+    /** @throws Throwable */
+    public static function add(string $name, SectionType $type, ?string $slug = null): self
+    {
+        return DB::transaction(function () use ($name, $type, $slug) {
+            SupportHomeSettings::lockForSectionChange();
+            $hasHome = static::hasHome();
+            $position = 0;
+
+            if ($type === SectionType::SupportHome) {
+                if ($hasHome) {
+                    throw ValidationException::withMessages(['type' => 'Support Home already exists.']);
+                }
+
+                static::query()->increment('position');
+            } elseif ($hasHome) {
+                $position = static::query()->max('position') + 1;
+            }
+
+            return static::createWithSlug(compact('name', 'type', 'position'), $slug);
+        }, 5);
+    }
+
+    /**
+     * @param  list<int>  $order  All section IDs in display order, including inactive sections.
+     *
+     * @throws ValidationException If the list has changed or Support Home would move.
+     * @throws Throwable
+     */
+    public static function reorder(array $order): void
+    {
+        DB::transaction(function () use ($order) {
+            SupportHomeSettings::lockForSectionChange();
+            $sections = static::query()->get()->keyBy('id');
+
+            if (count($order) !== $sections->count() || array_diff($sections->modelKeys(), $order)) {
+                throw ValidationException::withMessages(['order' => 'The section list has changed. Refresh the dashboard and try again.']);
+            }
+
+            $home = $sections->firstWhere('type', SectionType::SupportHome);
+            if ($home && $order[0] !== $home->getKey()) {
+                throw ValidationException::withMessages(['order' => 'Support Home must stay first.']);
+            }
+
+            foreach ($order as $position => $id) {
+                $sections[$id]->update(['position' => $position]);
+            }
+        }, 5);
+    }
+
+    public static function hasHome(): bool
+    {
+        return static::query()->where('type', SectionType::SupportHome)->exists();
+    }
+
+    private static function createWithSlug(array $attributes, ?string $slug): self
+    {
+        $generated = blank($slug);
+        $slug = $generated ? static::defaultSlug($attributes['name']) : $slug;
 
         // Let the unique index arbitrate concurrent submissions for the same slug.
         $section = static::createOrFirst(['slug' => $slug], $attributes);
 
-        return $section->wasRecentlyCreated
-            ? $section
-            : static::create($attributes + ['slug' => $slug.'-'.Str::lower(Str::random(8))]);
+        if ($section->wasRecentlyCreated) {
+            return $section;
+        }
+
+        if (! $generated) {
+            throw ValidationException::withMessages(['slug' => 'This slug is already in use.']);
+        }
+
+        $suffix = '-'.Str::lower(Str::random(8));
+
+        return static::create($attributes + ['slug' => Str::substr($slug, 0, 255 - strlen($suffix)).$suffix]);
     }
 }

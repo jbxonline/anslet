@@ -2,9 +2,19 @@
 
 ## Administration
 
-Use the host's sign-in for every dashboard request. The host must control who can claim a configured email address or role. Anslet respects Laravel's `MustVerifyEmail` contract for email access. Other hosts must verify address ownership themselves. Empty admin settings grant no access. Check section creation even if the user opened the form before their access was revoked.
+Use the host's sign-in for every dashboard request. The host must control who can claim a configured email address or role. Anslet respects Laravel's `MustVerifyEmail` contract for email access. Other hosts must verify address ownership themselves. Each [access rule](../development/roles.md#optional-gate-overrides) defaults to denying access. A host-defined gate replaces its corresponding rule and must enforce the host's verification requirements. Check section creation even if the user opened the form before their access was revoked.
 
-Creating a section gives it a name and type. It grants no customer access. Decide who can read, publish and moderate content separately for each type.
+Review who can read, publish and moderate content when creating a section. Public forums admit signed-in customers immediately unless the host further restricts access.
+
+Only grant [role management](../development/roles.md) to administrators who may see the host's user directory and change memberships. In Spatie mode this can change access throughout the host application. Anslet protects the role configured in `role_managers`. Reserve other sensitive roles, including those used by custom gates, in `roles.protected_spatie_roles`. Check direct requests after revocation, including requests to add or remove several users.
+
+## Support profiles
+
+With [Anslet profiles](../../README.md#support-profiles), users manage their own support identity. Membership and administrator access still depend on the host account. Keep the avatar disk private. Include `anslet_profiles` and its avatar files in account export and deletion procedures. The package links profiles by authentication identifier, so remove a deleted user's profile and avatar before reusing that identifier.
+
+## Support Home and reader access
+
+The host grants read access to active FAQ and Knowledge base sections with [`anslet.read-section`](../../README.md#give-readers-access). The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
 
 ## FAQ visibility
 
@@ -14,7 +24,9 @@ Administrators can read drafts and manage all FAQ sections. The host controls ac
 
 All indexed articles in an active section are available to administrators. Keep drafts, credentials and private customer information out of the source folders. The host must check the reader's access to a section on search and direct article requests before using the [host integration](../development/knowledge-base.md#use-a-host-page).
 
-Reindex after removing documents. If using an external Scout engine, include that service in data retention and deletion procedures. It holds searchable text and receives search queries. Keep each environment's index separate and restrict its credentials to the server.
+Reindex after removing documents. If using an external Scout engine, include that service in data retention and deletion procedures. It holds searchable text, paths, categories, tags and publication details and receives search queries. Keep each environment's index separate and restrict its credentials to the server.
+
+The local snapshot includes author references and embedded guide images. The byline reads the current display name and avatar from the configured profile source. Choose fields and pictures suitable for every reader of the section. Scout excludes these references and images.
 
 ## Future customer features
 

@@ -1,0 +1,65 @@
+@use('Anslet\Http\Middleware\EnsureAdmin')
+@use('Anslet\Support\Profile')
+@php
+    $profile ??= Profile::forUser($user);
+    $email = Profile::usesAnslet() ? null : ($user->email ?? null);
+    $name = filled($profile->displayName) ? $profile->displayName : ($email ?? 'User');
+    $avatar = $profile->avatar;
+@endphp
+<button type="button" class="account-trigger" popovertarget="account-menu" aria-label="Open account menu">
+    @include('anslet::avatar')
+</button>
+<nav id="account-menu" popover aria-label="Account">
+    <div class="account-details">
+        @include('anslet::avatar')
+        <div>
+            <p>{{ $name }}</p>
+            @if (filled($profile->handle))
+                <p>{{ '@'.$profile->handle }}</p>
+            @elseif (filled($email) && $email !== $name)
+                <p>{{ $email }}</p>
+            @endif
+        </div>
+    </div>
+    <a href="{{ Profile::editUrl() }}" @if (request()->routeIs('anslet.profile.edit')) aria-current="page" @endif>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1Z"/>
+        </svg>
+        Profile
+    </a>
+    <fieldset class="theme">
+        <legend>Theme</legend>
+        <div>
+            @foreach (['light', 'dark', 'system'] as $theme)
+                <label>
+                    <input type="radio" name="theme" value="{{ $theme }}" @checked($theme === 'system')>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        @if ($theme === 'light')
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+                        @elseif ($theme === 'dark')
+                            <path d="M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10Z"/>
+                        @else
+                            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>
+                        @endif
+                    </svg>
+                    {{ ucfirst($theme) }}
+                </label>
+            @endforeach
+        </div>
+    </fieldset>
+    @if (EnsureAdmin::allowed($user))
+        <a href="{{ route('anslet.dashboard') }}" @if (request()->routeIs('anslet.dashboard')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+            </svg>
+            Anslet Dashboard
+        </a>
+    @endif
+    <a href="{{ url(config('anslet.header.back_url')) }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H4m7-7-7 7 7 7"/>
+        </svg>
+        Back to {{ config('app.name') }}
+    </a>
+</nav>

@@ -1,16 +1,17 @@
+@use('Anslet\Support\KnowledgeBaseIcon')
 @extends('anslet::layout')
 
 @section('title', $article->title)
 
 @section('content')
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('anslet.dashboard') }}">Dashboard</a>
-        <span aria-hidden="true">/</span>
-        <a href="{{ route('anslet.knowledge-base.index', $section) }}">{{ $section->name }}</a>
-    </nav>
+    @php($libraryUrl = route('anslet.sections.show', $section))
+    @include('anslet::knowledge-base.breadcrumbs')
     <article class="panel library-article">
-        <p class="article-path">{{ $article->path }}</p>
-        <h1>{{ $article->title }}</h1>
-        <div class="markdown">{{ $article->formattedContent() }}</div>
+        <h1>{{ $article->icon ? KnowledgeBaseIcon::svg($article->icon, false) : '' }}{{ $article->title }}</h1>
+        <x-anslet::author :author="$article->author" />
+        @if ($article->featuredImage)
+            <img class="article-image" src="{{ $article->featuredImage->data_uri }}" alt="">
+        @endif
+        <div class="markdown">{{ $article->formattedContent($libraryUrl) }}</div>
     </article>
 @endsection

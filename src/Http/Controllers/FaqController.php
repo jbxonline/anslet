@@ -12,6 +12,14 @@ use Illuminate\View\View;
 
 class FaqController
 {
+    public function read(Section $section): View
+    {
+        return view('anslet::faqs.reader', [
+            'section' => $section,
+            'faqs' => $section->publishedFaqs()->orderBy('id')->get(),
+        ]);
+    }
+
     public function index(Section $section): View
     {
         return view('anslet::faqs.index', [
@@ -29,7 +37,7 @@ class FaqController
     {
         $section->faqs()->create($this->content($request));
 
-        return to_route('anslet.faqs.index', $section)->with('anslet.faq', 'Draft saved.');
+        return to_route('anslet.sections.show', $section)->with('anslet.faq', 'Draft saved.');
     }
 
     public function edit(Section $section, Faq $faq): View
@@ -41,7 +49,7 @@ class FaqController
     {
         $faq->update($this->content($request));
 
-        return to_route('anslet.faqs.index', $section)->with('anslet.faq', 'FAQ updated.');
+        return to_route('anslet.sections.show', $section)->with('anslet.faq', 'FAQ updated.');
     }
 
     public function publication(Request $request, Section $section, Faq $faq): RedirectResponse
@@ -50,7 +58,7 @@ class FaqController
         $faq->is_published = $request->boolean('published');
         $faq->save();
 
-        return to_route('anslet.faqs.index', $section)
+        return to_route('anslet.sections.show', $section)
             ->with('anslet.faq', $faq->is_published ? 'FAQ published.' : 'FAQ unpublished.');
     }
 
@@ -63,7 +71,7 @@ class FaqController
     {
         $faq->delete();
 
-        return to_route('anslet.faqs.index', $section)->with('anslet.faq', 'FAQ deleted.');
+        return to_route('anslet.sections.show', $section)->with('anslet.faq', 'FAQ deleted.');
     }
 
     private function content(Request $request): array

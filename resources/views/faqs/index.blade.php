@@ -4,9 +4,7 @@
 
 @section('content')
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ route('anslet.dashboard') }}">Dashboard</a>
-        <span aria-hidden="true">/</span>
-        <span>{{ $section->name }}</span>
+        <span aria-current="page">{{ $section->name }}</span>
     </nav>
     <div class="title section-title">
         <h1>FAQs <span class="count">{{ $faqs->count() }}</span></h1>
@@ -21,7 +19,7 @@
         @endif
         @forelse ($faqs as $faq)
             <article class="faq-row" aria-label="{{ $faq->question }}">
-                <details>
+                <details id="faq-{{ $faq->id }}" @if ($faq->is_published && request()->query('faq') === (string) $faq->id) open @endif>
                     <summary>{{ $faq->question }}</summary>
                     <div class="answer">{{ $faq->formattedAnswer() }}</div>
                 </details>
