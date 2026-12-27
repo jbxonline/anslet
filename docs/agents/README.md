@@ -1,6 +1,6 @@
 # Working on Anslet
 
-Start with the [product decisions](../README.md), [MVP plan](../development/README.md) and [package setup](../../README.md#develop-the-package). Use `docker compose run --rm -T php composer test` for Pest with Orchestra Testbench and `docker compose run --rm -T php composer lint` for Pint.
+Start with the [product decisions](../README.md), [MVP plan](../development/README.md) and [package setup](../../README.md#installation). Use `docker compose run --rm -T php composer test` for Pest with Orchestra Testbench and `docker compose run --rm -T php composer lint` for Pint.
 
 Keep the package usable in a plain Laravel application. Check the [host boundary](../development/architecture.md) and [audience rules](../compliance/README.md) before changing access. Keep each host's integration work in its own repository.
 

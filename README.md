@@ -1,84 +1,133 @@
-# Anslet
+# Publish FAQs and search Markdown guides in Laravel
 
-A support dashboard for Laravel 13 applications running PHP 8.3 or newer. Administrators can create FAQ, Knowledge base, Forum, Chat and System feed sections. FAQ sections support editing and publishing. The [MVP plan](docs/development/README.md) covers the remaining types.
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
+[![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
+[![Total Downloads](https://img.shields.io/packagist/dt/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 
-## Install from a local checkout
+Anslet adds a support dashboard to your Laravel application. Write and publish FAQs from the dashboard, or keep guides in your Git repository and make them searchable with one Artisan command.
 
-Start in an application with Laravel's web session and sign-in configured. Adjust the path to the Anslet checkout as needed.
+Your application handles sign-in and decides who can read each section. Anslet includes Blade views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
-```sh
-composer config repositories.anslet path ../anslet
-composer require "jbxonline/anslet:@dev"
-php artisan vendor:publish --tag=anslet-config
+## Installation
+
+Anslet requires PHP 8.3 or later and Laravel 13.
+
+Install the package via Composer.
+
+```bash
+composer require jbxonline/anslet
+```
+
+Publish the configuration and run the migrations.
+
+```bash
+php artisan vendor:publish --tag="anslet-config"
 php artisan migrate
 ```
 
-Composer discovers the service provider. The package loads its own routes, migrations and Blade views. No frontend build is required.
+Laravel discovers the service provider automatically. Anslet loads its migrations directly from the package.
 
-If upgrading from the initial dashboard, update the package with Composer and run `php artisan migrate` to add the FAQ table.
+## Configuration
 
-## Configure administrators
-
-Edit the host's `config/anslet.php`. Both access options are empty by default, so the dashboard starts closed.
+By default, nobody can access the dashboard. Add an administrator's email address to the `admins` array in [`config/anslet.php`](config/anslet.php).
 
 ```php
-return [
-    'dashboard' => [
-        'path' => '/anslet/dashboard',
-    ],
-
-    'admins' => [
-        'emails' => ['admin@example.com'],
-        'role' => null,
-    ],
-];
+'admins' => [
+    'emails' => ['admin@example.com'],
+    'role' => null,
+],
 ```
 
-- **Email access** uses an exact match against the signed-in user's email. If the user implements Laravel's `MustVerifyEmail` contract, the address must be verified. Otherwise the host must establish ownership of the address.
-- **Role access** uses a single role name such as `'support-admin'`. This option needs Spatie Laravel Permission configured on the host user via `HasRoles`. The role must belong to the current authentication guard.
-- **Either match grants access.** Set `emails` to `[]` for role-only access, or leave `role` as `null` for email-only access. The host handles guest sign-in through its normal `auth` middleware. Signed-in users without access receive HTTP 403.
+If your user model uses the `HasRoles` trait from [Spatie Laravel Permission](https://spatie.be/docs/laravel-permission), you can set `role` to a role such as `support-admin` on the current guard. A matching email **or** role grants access. For role-only access, leave `emails` empty.
 
-If the host caches configuration or routes, rebuild those caches after changing the settings. All admin routes use the configured dashboard path. Link to the dashboard with `route('anslet.dashboard')`.
+Email addresses must match exactly. If your user model implements Laravel's `MustVerifyEmail` contract, the address must also be verified for email access.
 
-## Use the dashboard
+## Usage
 
-Sign in as an administrator and visit `/anslet/dashboard` or the configured path. Enter a name of up to 100 characters, choose a type and select **Add section**. The list shows the saved name and type. You can have multiple sections of each type.
+Sign in as an administrator and visit `/anslet/dashboard`. Give your section a name, choose a type and click **Add section**. You can create multiple sections of the same type.
 
-## Manage FAQs
+To change the dashboard URL, edit `dashboard.path` in `config/anslet.php`. Use the named route in your navigation so the link follows that setting.
 
-Open an FAQ section by name and select **Add FAQ**. Enter a single-line question of up to 255 characters and an answer of up to 50,000 characters including markup. Use the toolbar for bold, italics, bulleted lists, numbered lists and links. Select text and press **Ctrl+K** or **Cmd+K** to add or edit a link.
+```blade
+<a href="{{ route('anslet.dashboard') }}">Support dashboard</a>
+```
 
-**Save draft** keeps the FAQ private. Expand a question to preview its answer. **Publish** makes it available to the host. Edits to a published FAQ go live as soon as you save. **Unpublish** returns it to draft. **Delete** asks for confirmation and removes the FAQ permanently.
+### Display published FAQs
 
-## Display published FAQs
+Create an **FAQ** section named **Billing**. Open it and click **Add FAQ**. Enter a question and answer, then click **Save draft**. Back in the FAQ list, expand the question to preview the answer and click **Publish** when it's ready.
 
-The host chooses where to display FAQs and who can see them. Anslet adds no public route. Pass an FAQ `Anslet\Models\Section` as `$section` to a host page and include the Blade view there.
+Retrieve the section in your controller and pass it to your view as `$section`.
+
+```php
+use Anslet\Models\Section;
+
+return view('billing', [
+    'section' => Section::where('slug', 'billing')->firstOrFail(),
+]);
+```
+
+Include the published FAQs in `resources/views/billing.blade.php`.
 
 ```blade
 @include('anslet::faqs.published', ['section' => $section])
 ```
 
-For a custom layout, read `$section->publishedFaqs` and render `{{ $faq->question }}` and `{{ $faq->formattedAnswer() }}`. The relationship excludes drafts and inactive sections. The editor is local to the admin form. Published answers need no JavaScript.
+The view excludes drafts and inactive sections. For a custom layout, loop over `$section->publishedFaqs` and render `{{ $faq->question }}` and `{{ $faq->formattedAnswer() }}`.
 
-## Develop the package
+### Index a knowledge base
 
-Run these commands from the Anslet checkout with Docker Compose. The `php` service runs one command at a time in the Composer image. It mounts the checkout at `/app`, so dependencies and formatting changes persist after the container exits.
+Create a **Knowledge base** section named **Getting started**. Open it to see the source folder, then add a file such as `docs/knowledgebase/getting-started/welcome.md`.
 
-```sh
-docker compose run --rm -T php composer install --no-interaction
-docker compose run --rm -T php composer lint
-docker compose run --rm -T php composer test
+```markdown
+# Welcome
+
+Learn how to set up your account and invite your team.
 ```
 
-Pest runs the feature tests with Orchestra Testbench and an in-memory SQLite database. Spatie is installed as a development dependency to exercise real roles. No running web server or database service is required.
+Run the indexing command whenever you add, edit, move or delete a guide.
 
-To run one Pest file or apply Pint fixes to a specific file, pass its path after `--`.
-
-```sh
-docker compose run --rm -T php composer test -- tests/Feature/DashboardTest.php
-docker compose run --rm -T php composer format -- src/Models/Section.php
+```bash
+php artisan anslet:knowledge-base:index
 ```
 
-With local PHP, Composer and the SQLite extension, omit `docker compose run --rm -T php`. The `composer lint` command checks style without writing files.
+You can now browse and search the guides in the dashboard. To search from your own application, check the reader's access to the section before calling `search`.
 
-See the [documentation index](docs/README.md) for the MVP, integration decisions and review cases.
+```php
+use Anslet\KnowledgeBase;
+use Anslet\Models\Section;
+
+$section = Section::where('slug', 'getting-started')->firstOrFail();
+
+$articles = app(KnowledgeBase::class)->search($section, 'invite');
+```
+
+The default path is `/docs/knowledgebase/{slug}`. For a single section, set `knowledge_base.path` to a folder such as `/guides` to read Markdown files directly from that folder in your repository.
+
+Scout uses the database by default. Set `ANSLET_SCOUT_DRIVER` to override your application's `SCOUT_DRIVER` for articles.
+
+## Documentation
+
+See the [knowledge base guide](docs/development/knowledge-base.md) for per-section paths, Algolia and Meilisearch examples, and rendering articles in your application. The [configuration file](config/anslet.php) lists all available settings.
+
+<a name="develop-the-package"></a>
+
+## Testing
+
+```bash
+composer test
+```
+
+## Contributing
+
+Found a bug? [Open an issue](https://github.com/jbxonline/anslet/issues) with your PHP and Laravel versions and the steps to reproduce it.
+
+## Credits
+
+- [jbxonline](https://github.com/jbxonline)
+- [All contributors](https://github.com/jbxonline/anslet/graphs/contributors)
+
+## License
+
+Anslet is available under the [MIT license](LICENSE.md).
+
+The bundled copies of [Squire](resources/js/vendor/squire.LICENSE) and [DOMPurify](resources/js/vendor/purify.LICENSE) retain their own licenses.
