@@ -32,6 +32,12 @@ Every member of a [Chat channel](../../README.md#chat-channels) can read its ful
 
 Include `anslet_chat_messages` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store plain text and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
 
+## System feed visibility
+
+Choose the destination of each [alert](../../README.md#system-feeds) in trusted application code. Anyone admitted to the feed can read prior alerts and replies, including after a change from Private to Public. Keep credentials, logs and personal details out of shared updates.
+
+Include `anslet_feed_entries`, `anslet_feed_replies` and `anslet_feed_reactions` in retention and deletion procedures. Entries can include a host event ID. Replies and reactions store the authenticated user's identifier. Turning off interactions preserves the records.
+
 ## FAQ visibility
 
 Administrators can read drafts and manage all FAQ sections. The host controls access to pages that include published FAQs. Use the [published view or relationship](../../README.md#display-published-faqs) there. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.

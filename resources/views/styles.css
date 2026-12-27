@@ -758,3 +758,47 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
     .membership-actions .button { padding-inline: 9px }
     .member-row { gap: 9px }
 }
+
+.feed { max-width: 900px; margin: 0 auto 48px; overflow-wrap: anywhere }
+.feed:has(.feed-thread) { max-width: none }
+.feed .title { flex-wrap: wrap }
+.feed #new-updates { position: sticky; top: calc(var(--bar-height) + 70px); display: block; width: fit-content; margin: 0 auto 14px; padding: 7px 16px; border-radius: 22px; background: var(--tint); font-weight: 600; text-decoration: none }
+.channel-name { font-weight: 600; color: var(--muted); font-size: 14px }
+.feed-layout { display: grid; align-items: start; gap: 20px }
+.feed-layout:has(.feed-thread) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+.feed-entry { padding: 22px var(--pad) }
+.feed-entry + .feed-entry { border-top: 1px solid var(--line) }
+.feed-entry[aria-current] { background: var(--hover); box-shadow: inset 3px 0 var(--accent) }
+.feed-entry time { font-size: 13px; color: var(--muted) }
+.feed .markdown { margin-top: 6px; line-height: 1.6 }
+.forum-message .markdown { font-size: inherit }
+.forum-message .markdown p { white-space: normal; line-height: inherit }
+:is(.feed, .channel) .markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 1.1em; line-height: 1.35; letter-spacing: -.02em }
+:is(.feed, .channel) .markdown h1 { font-size: 1.35em }
+:is(.feed, .channel) .markdown h2 { font-size: 1.2em }
+:is(.feed, .channel) .markdown :is(ul, ol) { padding-inline-start: 1.4em }
+:is(.feed, .channel) .markdown > * { margin-block: .6em 0 }
+:is(.feed, .channel) .markdown > :first-child { margin-top: 0 }
+.timeline .empty code { display: inline-block; margin-top: 12px; background: var(--subtle); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px }
+.feed-actions, .reactions, .feed-actions a, .reactions > span { display: flex; align-items: center; gap: 6px }
+.feed-actions, .reactions { flex-wrap: wrap }
+.feed-actions { margin-top: 15px; gap: 12px 22px }
+.reactions button, .reactions > span { width: auto; border-radius: 20px; padding: 5px 10px; font-size: 13px; font-weight: 600; background: var(--subtle); color: var(--ink); box-shadow: none; border: 1px solid var(--line) }
+.reactions [role=img] { font-size: 15px; line-height: 20px }
+.reactions button span:empty { display: none }
+.reactions button:hover, .reactions [aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--accent) }
+.feed-actions a { font-size: 14px; font-weight: 600; text-decoration: none; padding-block: 5px }
+.feed-actions a:hover { text-decoration: underline }
+.feed-thread .panel-head { justify-content: space-between; padding-block: 15px }
+.feed-thread .panel-head a { display: flex; padding: 5px; color: var(--muted) }
+.feed-thread .feed-entry { background: var(--subtle) }
+.feed-thread #messages { max-height: max(200px, 40dvh) }
+.feed-thread #reply { grid-template-columns: minmax(0, 1fr); row-gap: 8px }
+.feed-thread #reply textarea { margin: 0 }
+.feed-thread #reply label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px }
+.feed-thread #reply label .hint { margin: 0; font-size: 13px; font-weight: 400 }
+.feed-thread #reply button { justify-self: end }
+@container content (max-width: 840px) {
+    .feed-layout:has(.feed-thread) { grid-template-columns: minmax(0, 1fr) }
+    .feed-layout:has(.feed-thread) .timeline { display: none }
+}

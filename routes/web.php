@@ -3,6 +3,7 @@
 use Anslet\Http\Controllers\ChatController;
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\FaqEditorController;
+use Anslet\Http\Controllers\FeedController;
 use Anslet\Http\Controllers\ForumController;
 use Anslet\Http\Controllers\ForumMessageController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
@@ -60,6 +61,14 @@ Route::middleware(['web', 'auth'])
             Route::get('{section:slug}', [SectionController::class, 'show'])->name('sections.show');
             Route::get('{section:slug}/messages', [ChatController::class, 'messages'])->name('chat.messages');
             Route::post('{section:slug}/messages', [ChatController::class, 'store'])->name('chat.store');
+            Route::prefix('{section:slug}/updates')->controller(FeedController::class)
+                ->where(['entry' => '[0-9]+'])->name('feed.')->group(function () {
+                    Route::get('/', 'updates')->name('updates');
+                    Route::get('{entry}', 'index')->name('thread');
+                    Route::get('{entry}/replies', 'replies')->name('replies');
+                    Route::post('{entry}/replies', 'reply')->name('reply');
+                    Route::post('{entry}/reactions', 'react')->name('react');
+                });
             Route::prefix('{section:slug}/topics')->middleware(EnsureForum::class)
                 ->where(['topic' => '[0-9]+', 'message' => '[0-9]+'])->name('topics.')->group(function () {
                     Route::get('create', [ForumController::class, 'create'])->name('create');

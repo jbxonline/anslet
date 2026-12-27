@@ -5,12 +5,12 @@ The first user is a SaaS administrator setting up support. They install Anslet, 
 ## First milestone
 
 1. **Install the package.** Use Composer discovery in a plain Laravel 13 app. Publish the configuration and run the migrations. Repeat setup without duplicating data.
-2. **Set administrator access.** Use the host's login. Accept a matching email or the configured Spatie role. With neither configured, nobody has access. Apply the same checks to the page and to direct submissions.
+2. **Set administrator access.** Use the host's login. Configure `admins` and, for [role management](roles.md), `role_managers`. Each check defaults to denying access and accepts an email or Spatie role unless the host overrides it with a gate. Apply the same checks to the page and to direct submissions.
 3. **Open the dashboard.** Show the empty state on a fresh install, then list saved sections by name and type. Honour a custom path for the dashboard and its actions. The default is `/anslet/dashboard`.
-4. **Add a section.** Choose one of the five types and give it a name. Validate both fields, persist the section and show it in the list after a reload. Two FAQs such as “Billing” and “Onboarding” can coexist.
+4. **Manage sections.** Choose a type and give it a name. Accept a custom slug or generate one under `base_url`. Use the settings cog to edit a saved section. Two FAQs such as “Billing” and “Onboarding” can coexist. An optional [Support Home](support-home.md) appears first and brings together each reader's sections.
 5. **Verify the integration.** Use Pest with Orchestra Testbench for package tests and Laravel Pint for linting. Exercise installation in a separate Laravel app without Spatie as well.
 
-Section renaming, deletion and reordering remain outside this milestone.
+Section deletion remains outside this milestone.
 
 ## FAQ management
 
@@ -24,15 +24,23 @@ Section renaming, deletion and reordering remain outside this milestone.
 2. Run the indexing command, then browse, search and read guides in the dashboard.
 3. Let the host choose the audience for its own article pages and the Scout engine for search. The default engine is `database`.
 
-## Proposed build order after knowledge bases
+## Forums
 
-Define the audience, permissions and acceptance cases for each type before building its customer experience.
+1. Add a [forum](../../README.md#forums), choose the audience and decide who can create topics.
+2. Start a topic with a title and opening message. Exchange replies and revisit older messages.
+3. Close replies, archive a topic or restore it. Revoke a member's access and verify that reads, polling and posts stop.
 
-| Section type | First useful journey |
-| --- | --- |
-| System feed | The host posts an event to a selected audience. A retry produces one entry. |
-| Forum | Invited testers start titled topics, reply and find answers later. |
-| Chat | Members of a channel exchange messages in time order. Start with refresh or polling. |
+## System feeds
+
+1. Create a [system feed](../../README.md#system-feeds), give it a unique channel name and choose a public or role-based audience.
+2. Publish from the host with `Anslet::alert()`. Retry an event with the same optional event ID and confirm a single entry.
+3. Enable reactions and threaded replies independently. Check access after changing roles and settings.
+
+## Chat
+
+1. Add a [Chat section](../../README.md#chat-channels) for each channel. Choose Public for signed-in users or Private for administrators and selected roles.
+2. Exchange messages between two accounts. Check unread counts, live delivery and older messages.
+3. Remove a role or change the audience with a draft open. Verify the next poll and submission respect the change.
 
 ## Private support proposal
 

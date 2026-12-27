@@ -92,7 +92,7 @@ If your app has no profile editor or you want a separate support identity, run `
 
 In both modes, visiting **Forum** or **Chat** with a missing display name or handle opens a prompt. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
 
-To further restrict [forums](#forums), [chat channels](#chat-channels) and system feeds, define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums, chats and feeds stay admin-only.
+To further restrict [forums](#forums), [chat channels](#chat-channels) and [system feeds](#system-feeds), define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums, chats and feeds stay admin-only.
 
 ```php
 use Anslet\Models\Section;
@@ -111,6 +111,8 @@ Sign in as an administrator and visit `/anslet/dashboard`. Give your section a n
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
 
 The fixed menu lists the active sections each signed-in user can open. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section in the menu. If the menu is empty, administrators go to the dashboard and other users receive a 403 response.
+
+Use a [System feed](#system-feeds) to publish updates from your application.
 
 Change `base_url` in `config/anslet.php` to move the entry point and all section pages together. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` for a specific section. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
 
@@ -188,6 +190,31 @@ Chat supports Markdown in new messages and existing history. Try `**bold**`, `_i
 Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The channel opens at the latest 50 messages. Select **Older messages** for earlier history or **Latest** to return to the conversation.
 
 The visible channel checks for new messages every five seconds. Scroll up to keep your place and choose **New messages** to catch up. The sections menu counts other people's messages since the last message loaded in each channel. Without JavaScript, use **Send** and refresh to see replies.
+
+### System feeds
+
+Run `php artisan migrate` after upgrading. Add a **System feed** on the dashboard or open the settings for an existing feed. Choose a unique **Channel name** such as `product-updates`. Use lowercase letters a–z with single hyphens between words. You can change the section name and URL slug without changing the channel.
+
+**Private** is the default. Administrators and anyone with at least one selected [role](#manage-roles) can read the entire feed. Leave the roles empty for administrators only. **Public** admits all signed-in users. As with forums, a host-defined `anslet.view-section` gate can further restrict access for non-admins. Older feeds stay admin-only until configured.
+
+Publish from application code, including jobs or event listeners.
+
+```php
+use Anslet\Facades\Anslet;
+
+Anslet::alert('product-updates', "## New export tools\n\nYou can now export **monthly reports**.");
+```
+
+Alerts and threaded replies support Markdown up to 5,000 characters. Use headings, emphasis, lists, links and code blocks. Anslet displays raw HTML as text and shows image descriptions without loading remote images. Existing messages render as Markdown on the next page load.
+
+The method saves and returns a feed entry. Each call creates a new update. For retries, pass a stable third argument such as `eventId: 'release-42'`. Reusing that ID in the same feed returns the original entry. An unknown or inactive channel raises `ModelNotFoundException`. Invalid input raises `ValidationException`.
+
+Only application code can publish top-level updates. Both reader interactions are off by default.
+
+- **Allow reactions** lets readers toggle emoji reactions. Each reader counts once per emoji on an update.
+- **Allow replies** opens one thread per update. Readers can follow the conversation without mixing replies into the main feed. The [profile requirement](#support-profiles) applies when posting a reply.
+
+Turning either setting off keeps existing activity visible and prevents new changes. With JavaScript enabled, the newest page checks for alerts every ten seconds and open reply forms check for replies every five seconds. Without it, refresh to see new activity.
 
 ### Manage roles
 

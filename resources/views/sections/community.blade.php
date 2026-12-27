@@ -10,7 +10,5 @@
         </h1>
     </div>
 
-    @isset($profile)
-        @include('anslet::sections.profile-prompt')
-    @endisset
+    @include('anslet::sections.profile-prompt')
 @endsection

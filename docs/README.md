@@ -2,12 +2,12 @@
 
 Anslet is a business support platform for SaaS teams, distributed as a Laravel package. Each host can choose which support sections it needs and use its existing sign-in.
 
-**Available now** · Administrators can create named sections, manage FAQs and search [Markdown knowledge bases](development/knowledge-base.md). Hosts can [display published FAQs](../README.md#display-published-faqs) on their own pages. See the [installation guide](../README.md) and [MVP plan](development/README.md).
+**Available now** · Administrators can create named sections, run [forums](../README.md#forums) and [chat channels](../README.md#chat-channels), manage FAQs and search [Markdown knowledge bases](development/knowledge-base.md). Hosts can [display published FAQs](../README.md#display-published-faqs) on their own pages. See the [installation guide](../README.md) and [MVP plan](development/README.md).
 
 ## Decisions so far
 
 - The host configures the dashboard path and administrator access. The default path is `/anslet/dashboard`.
-- Administrators can add FAQ, Knowledge base, Forum, Chat and System feed sections. Each installation can have several sections of each type.
+- Administrators can add one [Support Home](development/support-home.md) and multiple FAQ, Knowledge base, Forum, Chat and System feed sections.
 - Each host owns its data, staff rules and infrastructure. Anslet requires no separate service. Extra traffic, storage and email can still cost money.
 - Customers should never need another account to get help.
 
@@ -18,6 +18,8 @@ Anslet is a business support platform for SaaS teams, distributed as a Laravel p
 | Understand who Anslet serves and why they'd choose it | [Product brief](business/README.md) |
 | See what ships first and what comes later | [MVP plan](development/README.md) |
 | Decide what belongs in the package | [Laravel integration](development/architecture.md) |
+| Enable role management and assign users | [Roles](development/roles.md) |
+| Send application alerts to a channel | [System feeds](../README.md#system-feeds) |
 | Index documentation and choose a search engine | [Knowledge bases](development/knowledge-base.md) |
 | Decide who can see support data | [Access and privacy](compliance/README.md) |
 | Pick up the work or review a change | [Agent guide and review cases](agents/README.md) |
