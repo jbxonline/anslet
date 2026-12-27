@@ -177,7 +177,7 @@ it('provides the selected article index settings without publishing Scout config
     $this->app->register(AnsletServiceProvider::class, force: true);
 
     expect(config("scout.$driver.index-settings"))->toBe([
-        KnowledgeBaseArticle::class => ['searchableAttributes' => ['title', 'path', 'body']] + $filter,
+        KnowledgeBaseArticle::class => ['searchableAttributes' => ['title', 'path', 'body', 'category', 'tags', 'intro']] + $filter,
     ])->and(config('scout.driver'))->toBe('database');
 })->with([
     ['algolia', ['attributesForFaceting' => ['filterOnly(section_id)']]],
@@ -241,8 +241,11 @@ it('populates Scout on a driver switch and removes inactive sections from both i
         $article = $articles->sole();
         expect($article)->toBeInstanceOf(KnowledgeBaseArticle::class)
             ->and($article->searchableAs())->toBe('host_anslet_knowledge_base_articles')
-            ->and($article->toSearchableArray())->toBe(['title' => 'Welcome', 'path' => 'start.md', 'body' => 'Hello'])
-            ->and($article->scoutMetadata())->toBe(['section_id' => $this->section->id]);
+            ->and($article->toSearchableArray())->toBe([
+                'title' => 'Welcome', 'path' => 'start.md', 'body' => 'Hello',
+                'category' => null, 'tags' => [], 'intro' => 'Hello',
+            ])
+            ->and($article->scoutMetadata())->toBe(['section_id' => $this->section->id, 'published' => true, 'publish_date' => null]);
 
         return true;
     });

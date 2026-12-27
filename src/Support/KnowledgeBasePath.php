@@ -3,6 +3,7 @@
 namespace Anslet\Support;
 
 use Anslet\Models\Section;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 final readonly class KnowledgeBasePath
@@ -13,11 +14,12 @@ final readonly class KnowledgeBasePath
 
     public function __construct(Section $section)
     {
-        $configured = config('anslet.knowledge_base.section_paths')[$section->slug]
+        $slug = Str::afterLast($section->slug, '/');
+        $configured = config('anslet.knowledge_base.section_paths')[$slug]
             ?? config('anslet.knowledge_base.path');
 
         $this->template = '/'.trim(str_replace('\\', '/', $configured), '/');
-        $this->path = str_replace('{slug}', $section->slug, $this->template);
+        $this->path = str_replace('{slug}', $slug, $this->template);
     }
 
     public function directory(): ?string

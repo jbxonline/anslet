@@ -1,8 +1,35 @@
 <?php
 
 return [
+    // URL prefix for section pages and their articles.
+    'base_url' => '/anslet',
+
     'dashboard' => [
         'path' => '/anslet/dashboard',
+    ],
+
+    // Host application paths or absolute URLs for the account menu.
+    'header' => [
+        'profile_url' => '/profile',
+        'back_url' => '/',
+    ],
+
+    'profile' => [
+        // 'host' uses header.profile_url. 'anslet' keeps a separate support profile.
+        'driver' => 'host',
+
+        // When false, users can dismiss the Forum and Chat setup prompt.
+        'required' => true,
+
+        // Fields on the authenticated user. Dot notation can follow a relationship.
+        'host' => [
+            'display_name' => 'name',
+            'handle' => 'handle',
+            'avatar' => null, // Auto-detect the user's avatar URL.
+        ],
+
+        // Private Laravel disk for avatars uploaded through the Anslet editor.
+        'avatar_disk' => 'local',
     ],
 
     'roles' => [
@@ -10,6 +37,26 @@ return [
 
         // Reserve additional Spatie role names against changes and assignments.
         'protected_spatie_roles' => [],
+    ],
+
+    'authors' => [
+        // Null follows the active guard's user table and primary key.
+        'users_table' => null,
+        'id_column' => null,
+        'email_column' => 'email',
+
+        // Use a column on the users table or a related field such as profiles.display_name.
+        'name_column' => 'name',
+        'name_user_column' => 'user_id',
+
+        // Null uses the user model's avatar URL. A separate table joins by avatar_user_column.
+        'avatar_table' => null,
+        'avatar_column' => null,
+        'avatar_user_column' => 'user_id',
+
+        // Set a disk for private image paths instead of URLs.
+        'avatar_disk' => null,
+        'avatar_directory' => 'avatars',
     ],
 
     'knowledge_base' => [
@@ -27,11 +74,11 @@ return [
             // override these in config/scout.php. Scout reads its own credentials.
             'index_settings' => [
                 'algolia' => [
-                    'searchableAttributes' => ['title', 'path', 'body'],
+                    'searchableAttributes' => ['title', 'path', 'body', 'category', 'tags', 'intro'],
                     'attributesForFaceting' => ['filterOnly(section_id)'],
                 ],
                 'meilisearch' => [
-                    'searchableAttributes' => ['title', 'path', 'body'],
+                    'searchableAttributes' => ['title', 'path', 'body', 'category', 'tags', 'intro'],
                     'filterableAttributes' => ['section_id'],
                 ],
             ],

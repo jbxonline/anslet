@@ -7,6 +7,7 @@ use Anslet\Models\KnowledgeBaseArticle;
 use Anslet\Roles\CustomRoleDriver;
 use Anslet\Roles\RoleDriver;
 use Anslet\Roles\SpatieRoleDriver;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
 
@@ -28,6 +29,7 @@ class AnsletServiceProvider extends ServiceProvider
         $this->configureArticleIndex();
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'anslet');
+        Blade::componentNamespace('Anslet\\View\\Components', 'anslet');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         if ($this->app->runningInConsole()) {
