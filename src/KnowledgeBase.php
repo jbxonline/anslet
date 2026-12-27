@@ -23,13 +23,13 @@ class KnowledgeBase
 
         $folders = KnowledgeBaseFolder::query()
             ->where('section_id', $section->id)->where('parent_id', $id)
-            ->with(['overview:id,folder_id,title,icon,category,intro,storage_disk,intro_path,featured_image_id', 'overview.featuredImage'])->get()
+            ->with(['overview:id,folder_id,title,icon,icon_color,category,intro,storage_disk,intro_path,featured_image_id', 'overview.featuredImage'])->get()
             ->sortBy(fn (KnowledgeBaseFolder $folder) => $folder->title(), SORT_NATURAL | SORT_FLAG_CASE);
 
         $articles = KnowledgeBaseArticle::published()
             ->where('section_id', $section->id)->where('folder_id', $id)
             ->whereNotNull('slug')->orderBy('title')->orderBy('path')
-            ->with('featuredImage')->get(['id', 'path', 'slug', 'title', 'body', 'storage_disk', 'storage_path', 'intro_path', 'category', 'icon', 'intro', 'featured_image_id']);
+            ->with('featuredImage')->get(['id', 'path', 'slug', 'title', 'body', 'storage_disk', 'storage_path', 'intro_path', 'category', 'icon', 'icon_color', 'intro', 'featured_image_id']);
 
         return ['overview' => $folder?->overview, 'folders' => $folders, 'articles' => $articles];
     }
@@ -69,7 +69,7 @@ class KnowledgeBase
             ->where('section_id', $section->id)
             ->orderBy('title')->orderBy('path')
             ->with('featuredImage')
-            ->paginate(15, ['id', 'path', 'slug', 'title', 'body', 'storage_disk', 'storage_path', 'intro_path', 'category', 'icon', 'intro', 'featured_image_id']);
+            ->paginate(15, ['id', 'path', 'slug', 'title', 'body', 'storage_disk', 'storage_path', 'intro_path', 'category', 'icon', 'icon_color', 'intro', 'featured_image_id']);
     }
 
     public function read(Section $section, string $path): KnowledgeBaseArticle

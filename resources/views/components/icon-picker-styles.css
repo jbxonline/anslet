@@ -1,0 +1,72 @@
+.section-appearance { margin-top: 20px }
+.icon-picker .icon-trigger {
+    margin-top: 7px; padding: 6px 12px 6px 7px; text-align: left; gap: 10px;
+    background: var(--surface); border-color: var(--field-line); box-shadow: none;
+    color: inherit; min-height: 45px; font-weight: 450;
+}
+.icon-trigger .icon { width: 30px; height: 30px }
+.icon-trigger [data-icon-label] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.icon-trigger > span:last-child { margin-left: auto; font-size: 14px; color: var(--accent); font-weight: 600 }
+.icon-picker .icon-trigger:hover { background: var(--hover); border-color: var(--field-focus) }
+.icon-picker dialog {
+    width: min(550px, 95vw); padding: var(--pad); color: var(--ink); border: none;
+    background: var(--surface); border-radius: 16px; box-shadow: 0 12px 60px #10121c33;
+    max-height: 94dvh; overscroll-behavior: contain;
+}
+.icon-picker dialog::backdrop { background: #1c203464 }
+.icon-toolbar, .icon-colors, .icon-actions, .icon-pages, .icon-search { display: flex; align-items: center; gap: 10px }
+.icon-toolbar { flex-wrap: wrap; margin-bottom: 16px }
+.icon-toolbar h2 { font-size: 16px; margin: 0 }
+.icon-toolbar .icon { width: 46px; height: 46px; border-radius: 12px; font-size: 22px }
+.icon-toolbar > div:first-of-type { flex: 1; min-width: 140px; overflow-wrap: anywhere }
+.icon-solid, .icon-brand { font-family: AnsletSolid, sans-serif; font-weight: normal; line-height: 1; font-synthesis: none }
+.icon-brand { font-family: AnsletBrands, sans-serif }
+.icon-colors { gap: 0; margin-left: auto }
+.icon-colors button, .icon-colors label {
+    display: grid; place-items: center; width: 34px; height: 40px; padding: 0; position: relative;
+    background: none; border: none; box-shadow: none;
+}
+.icon-colors button:hover { background: var(--subtle) }
+.icon-colors button::before, .icon-colors label::before {
+    content: ""; width: 23px; height: 23px; background: var(--swatch); border-radius: 50%;
+}
+.icon-colors [aria-pressed=true]::before, .icon-colors .chosen::before { outline: 2px solid var(--ink); outline-offset: 2px }
+.icon-colors label { --custom: var(--surface); --swatch: conic-gradient(#ee5277,#f6c64e,#4bbc7d,#3182e7,#9851da,#ee5277) }
+.icon-colors label::after { content: ""; position: absolute; width: 13px; height: 13px; border-radius: 50%; background: var(--custom); pointer-events: none }
+.icon-colors label:focus-within { outline: 1px solid var(--field-focus) }
+.icon-colors input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer }
+.icon-search { position: relative }
+.icon-search svg { position: absolute; left: 13px; width: 16px; height: 16px; color: var(--muted); pointer-events: none }
+.icon-search input { padding: 10px 9px 10px 38px; border: 1px solid var(--field-line); border-radius: 9px; color: inherit; width: 100%; min-width: 0 }
+.icon-results {
+    display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px;
+    margin: 14px 0; min-height: 162px; align-content: start;
+}
+.icon-results button, .icon-pages button {
+    height: 50px; padding: 0; font-size: 20px; background: var(--subtle); color: var(--ink); box-shadow: none;
+}
+.icon-results button:hover, .icon-pages button:enabled:hover { background: var(--hover); color: var(--accent) }
+.icon-results [aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: currentColor; box-shadow: inset 0 0 0 1px }
+.icon-pages button { width: 38px; height: 36px; border-color: var(--line); flex: none }
+.icon-pages svg { width: 13px; height: 13px }
+.icon-pages button:disabled { opacity: .4; cursor: default }
+.icon-pages .hint { margin: 0 auto 0 0; font-variant-numeric: tabular-nums }
+.icon-actions { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; flex-wrap: wrap }
+.icon-actions button { width: auto; padding: 9px 15px; font-size: 14px }
+.icon-actions [data-reset] { margin-right: auto; color: var(--accent); background: none; box-shadow: none; padding-inline: 0 }
+.icon-actions [data-reset]:hover { text-decoration: underline }
+@media (max-width: 540px) {
+    .icon-picker dialog { padding: 16px; max-width: 96vw }
+    .icon-colors { width: 100%; justify-content: space-between }
+    .icon-colors button, .icon-colors label { width: 44px; height: 44px; min-width: 0 }
+    .icon-results { grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: 194px }
+    .icon-results button, .icon-pages button { height: 44px }
+    .icon-actions { gap: 7px }
+    .icon-actions button:not([data-reset]) { padding-inline: 10px }
+    .icon-search input { font-size: 16px }
+}
+@media (max-width: 345px) {
+    .icon-results { gap: 4px; min-height: 188px }
+    .icon-picker dialog { padding: 12px }
+    .icon-toolbar { margin-bottom: 10px }
+}

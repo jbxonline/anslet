@@ -68,10 +68,10 @@
                     <x-anslet::form-error name="category" :message="$errors->first('category')" />
                 </div>
                 <div>
-                    <label for="icon">Font Awesome icon (optional)</label>
-                    <input type="text" id="icon" name="icon" maxlength="100" placeholder="book-open" value="{{ $field('icon', $article?->icon) }}"
-                           @error('icon') aria-invalid="true" aria-describedby="icon-error" @enderror>
-                    <x-anslet::form-error name="icon" :message="$errors->first('icon')" />
+                    <x-anslet::icon-picker label="Icon and colour (optional)" depends-on="overview"
+                                           :defaults="['' => ['icon' => $article && $article->slug === null ? 'folder' : 'file-lines'], 1 => ['icon' => 'folder']]"
+                                           :value="$field('icon', $article?->icon)" :color="$field('icon_color', $article?->icon_color)"
+                                           :error="$errors->first('icon') ?: $errors->first('icon_color')" />
                 </div>
             </div>
             <label for="tags">Tags (comma-separated)</label>

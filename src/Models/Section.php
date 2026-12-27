@@ -17,6 +17,8 @@ use Throwable;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property string|null $icon
+ * @property string|null $icon_color
  * @property SectionType $type
  * @property int $position
  * @property ?SectionVisibility $visibility
@@ -29,7 +31,7 @@ class Section extends Model
 {
     protected $table = 'anslet_sections';
 
-    protected $fillable = ['name', 'type', 'slug', 'position', 'visibility', 'roles'];
+    protected $fillable = ['name', 'type', 'slug', 'position', 'visibility', 'roles', 'icon', 'icon_color'];
 
     protected function casts(): array
     {
@@ -146,8 +148,10 @@ class Section extends Model
         ?string $slug = null,
         ?SectionVisibility $visibility = null,
         array $roles = [],
+        ?string $icon = null,
+        ?string $iconColor = null,
     ): self {
-        return DB::transaction(function () use ($name, $type, $slug, $visibility, $roles) {
+        return DB::transaction(function () use ($name, $type, $slug, $visibility, $roles, $icon, $iconColor) {
             SupportHomeSettings::lockForSectionChange();
             $hasHome = static::hasHome();
             $position = 0;
@@ -162,7 +166,8 @@ class Section extends Model
                 $position = static::query()->max('position') + 1;
             }
 
-            $section = static::createWithSlug(compact('name', 'type', 'position', 'visibility', 'roles'), $slug);
+            $attributes = compact('name', 'type', 'position', 'visibility', 'roles', 'icon');
+            $section = static::createWithSlug($attributes + ['icon_color' => $iconColor], $slug);
             if ($type === SectionType::Channel) {
                 $section->channelSettings()->create();
             }

@@ -10,6 +10,7 @@ use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\ChannelSettings;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
+use Anslet\Support\FontAwesome;
 use Anslet\Support\SupportHome;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,7 @@ class SectionController
             $section = Section::add(
                 $validated['name'], SectionType::from($validated['type']), $validated['slug'] ?? null,
                 SectionVisibility::from($validated['visibility']), $validated['roles'],
+                $validated['icon'] ?? null, $validated['icon_color'] ?? null,
             );
             $this->saveTypeSettings($settings, $section);
 
@@ -202,6 +204,7 @@ class SectionController
     private function details(Request $request, ?Section $section = null): array
     {
         $rules = [
+            ...FontAwesome::rules(),
             'name' => ['required', 'string', 'max:100'],
             'visibility' => ['sometimes', 'required', Rule::enum(SectionVisibility::class)],
             'roles' => ['array', 'list'],

@@ -114,6 +114,8 @@ Gate::define('anslet.view-section', fn (User $user, Section $section) =>
 
 Sign in as an administrator and visit `/anslet/dashboard`. Choose a type under **Add section**. The section list changes to a form where you can enter a name, optionally set a slug and choose an [audience](#give-readers-access). Click **Save** to create the section or **Cancel** to return to the list. You can create multiple sections of each type except **Support Home**.
 
+Run `php artisan migrate` after upgrading to enable custom icons. Under **Icon and colour**, click **Change** when adding or editing a section. Search Font Awesome Free by name or keyword, choose an icon and pick a preset or custom colour. Click **Apply**, then save the form. **Use defaults** restores the section type’s icon and colour. Each section keeps its own choices.
+
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
 
 The fixed menu lists the sections each visitor can open, excluding Hidden sections. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section the visitor can access in dashboard order. If the menu is empty, guests go to sign-in, administrators go to the dashboard and other users receive a 403 response.

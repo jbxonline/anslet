@@ -6,6 +6,7 @@ use Anslet\Http\Controllers\EditorAssetController;
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\ForumController;
 use Anslet\Http\Controllers\ForumMessageController;
+use Anslet\Http\Controllers\IconAssetController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
 use Anslet\Http\Controllers\KnowledgeBaseEditorController;
 use Anslet\Http\Controllers\MentionController;
@@ -61,6 +62,8 @@ Route::middleware('web')
             ->whereUuid('logo')->name('branding.logo');
 
         Route::middleware('auth')->group(function () {
+            Route::get('account/assets/icons/{asset}', IconAssetController::class)
+                ->where('asset', 'catalog\.json|(?:solid|brands)\.woff2')->name('icons');
             Route::get('account/assets/editor.{extension}', EditorAssetController::class)
                 ->whereIn('extension', ['js', 'css'])->name('editor');
             Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');

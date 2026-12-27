@@ -26,3 +26,6 @@
         If you change the slug, update any references to it in your application.
     @endif
 </p>
+<x-anslet::icon-picker class="section-appearance" depends-on="type"
+                       :defaults="collect($types)->mapWithKeys(fn ($type) => [$type->value => $type->appearance()])->all()"
+                       :value="old('icon', $section?->icon)" :color="old('icon_color', $section?->icon_color)" />

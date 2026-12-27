@@ -4,7 +4,7 @@
         <img class="card-image" src="{{ $item->featuredImage->data_uri }}" loading="lazy" alt="">
     @endif
     <div class="library-category">
-        {{ KnowledgeBaseIcon::svg($item?->icon, $isFolder) }}
+        {{ KnowledgeBaseIcon::svg($item?->icon, $isFolder, $item?->icon_color) }}
         <span>{{ $item?->categoryLabel() ?? ($isFolder ? 'Section' : 'Article') }}</span>
         <svg class="card-arrow" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

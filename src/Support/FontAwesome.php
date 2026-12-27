@@ -2,6 +2,7 @@
 
 namespace Anslet\Support;
 
+use Closure;
 use Composer\InstalledVersions;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -20,9 +21,26 @@ final class FontAwesome
         return InstalledVersions::getInstallPath('fortawesome/font-awesome');
     }
 
+    public static function rules(string $name = 'icon', string $colorName = 'icon_color'): array
+    {
+        return [
+            $name => ['bail', 'nullable', 'string', 'max:100', static function (string $attribute, string $value, Closure $fail) {
+                if (! self::exists($value)) {
+                    $fail('Choose an available icon.');
+                }
+            }],
+            $colorName => ['nullable', 'string', 'regex:'.self::COLOR],
+        ];
+    }
+
     public static function color(mixed $value): ?string
     {
         return is_string($value) && preg_match(self::COLOR, $value) ? $value : null;
+    }
+
+    public static function exists(string $name): bool
+    {
+        return self::file($name) !== null;
     }
 
     private static function file(string $name): ?string

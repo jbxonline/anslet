@@ -18,7 +18,7 @@ Use a discoverable service provider to register configuration, routes, migration
 
 Group the dashboard and its form submission under the configured path. Use Laravel's web session, CSRF protection and the host's authentication. Check `admins` on each request unless the host defines `anslet.admin`, which replaces that check across Anslet. Never trust an administrator flag sent by a client.
 
-Store each named section in `anslet_sections` with an ID, name, slug, type, position, visibility, allowed roles and timestamps. A PHP enum defines the accepted types and labels. List sections by position and then ID. Keep content and workflows specific to each type out of the shared table.
+Store each named section in `anslet_sections` with an ID, name, slug, type, position, visibility, allowed roles, optional icon and colour, and timestamps. `SectionType` defines the labels and default icons and colours. List sections by position and then ID. Keep content and workflows specific to each type out of the shared table.
 
 All section types share [four audiences](../../README.md#give-readers-access). The dashboard defaults to Hidden. A null visibility preserves the original host gate or inherited Home access for upgraded installations and legacy calls to `Section::add`. Set `visibility` explicitly when creating sections in application code. The package uses `EnsureCanViewSection` for reader pages and polls. Account routes, the mention directory and writes also require authentication.
 
@@ -35,6 +35,16 @@ Pest feature tests boot Laravel through Orchestra Testbench. Exercise the option
 Each row in `anslet_faqs` belongs to a section. Scoped route bindings enforce ownership and middleware checks the section type. Only the publication action can change `is_published`. The [published view](../../README.md#display-published-faqs) uses the filtered relationship and renders escaped questions and sanitised answers.
 
 The `answer` column stores Markdown. [FaqAnswer](../../src/Support/FaqAnswer.php) renders it with raw HTML stripped and unsafe links disabled. Symfony HTML Sanitizer restricts the output to formatting tags and HTTP, HTTPS and mailto links. Draft validation checks the rendered text and rejects empty answers. Hosts should call `formattedAnswer()` when displaying an answer.
+
+## Icon picker
+
+Use the [icon picker](../../resources/views/components/icon-picker.blade.php) inside a form in the Anslet layout. It submits `icon` and `icon_color`. Both are nullable so the default icon and colour can change independently. Give each picker distinct `name` and `color-name` attributes if a form needs more than one.
+
+```blade
+<x-anslet::icon-picker :value="old('icon', $item?->icon)" :color="old('icon_color', $item?->icon_color)" />
+```
+
+Pass `depends-on` with the name of a radio group, select or checkbox and `:defaults` with a map of values to icon and colour pairs to change the preview with the form. See [section fields](../../resources/views/sections/fields.blade.php). The picker loads the local Font Awesome catalogue and fonts on demand. [FontAwesome](../../src/Support/FontAwesome.php) validates submissions and renders the installed SVGs on reader pages.
 
 ## Shared editor
 

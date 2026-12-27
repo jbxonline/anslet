@@ -20,7 +20,7 @@
             @if ($query !== '')
                 <h1>{{ $title }} <span class="count">{{ $articles->total() }}</span></h1>
             @else
-                <h1>{{ $overview?->icon ? KnowledgeBaseIcon::svg($overview->icon, true) : '' }}{{ $title }}</h1>
+                <h1>{{ $overview?->icon !== null || $overview?->icon_color ? KnowledgeBaseIcon::svg($overview->icon, true, $overview->icon_color) : '' }}{{ $title }}</h1>
             @endif
             <form role="search" action="{{ $libraryUrl }}">
                 <div class="search-field">

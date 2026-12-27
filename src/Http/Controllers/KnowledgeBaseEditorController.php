@@ -9,6 +9,7 @@ use Anslet\Models\KnowledgeBaseFolder;
 use Anslet\Models\KnowledgeBaseImage;
 use Anslet\Models\KnowledgeBaseSettings;
 use Anslet\Models\Section;
+use Anslet\Support\FontAwesome;
 use Anslet\Support\KnowledgeBaseImages;
 use Anslet\Support\KnowledgeBaseStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -119,14 +120,13 @@ class KnowledgeBaseEditorController
                 'published' => ['required', 'boolean'],
                 'intro' => ['nullable', 'string', 'max:500'],
                 'category' => ['nullable', 'string', 'max:100'],
-                'icon' => ['nullable', 'string', 'regex:/^[a-z0-9-]{1,100}$/D'],
+                ...FontAwesome::rules(),
                 'tags' => ['nullable', 'string', 'max:500'],
                 'folder' => ['nullable', 'string', 'max:200', 'regex:~^[a-z0-9]+(?:[-/][a-z0-9]+)*$~D'],
                 'overview' => ['sometimes', 'boolean'],
             ], [
                 'title.required' => 'Enter an article title.',
                 'markdown.required' => 'Write the article body before saving.',
-                'icon.regex' => 'Use lowercase letters, numbers and hyphens for the icon name.',
                 'folder.regex' => 'Use lowercase words separated by hyphens or forward slashes for the folder.',
             ]);
 
@@ -135,6 +135,7 @@ class KnowledgeBaseEditorController
             $page->title = $data['title'];
             $page->category = $data['category'] ?? null;
             $page->icon = $data['icon'] ?? null;
+            $page->icon_color = $data['icon_color'] ?? null;
             $page->tags = collect(explode(',', $data['tags'] ?? ''))->map(fn ($tag) => Str::squish($tag))
                 ->filter(fn ($tag) => $tag !== '')->unique()->values()->all();
             $page->published = (bool) $data['published'];

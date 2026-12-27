@@ -22,7 +22,9 @@ Role keys use the configured [role driver](roles.md). Changing a role's name kee
 
 Choose **New article** and enter the title. Use the fixed toolbar in **Visual**, type `/` on an empty line to choose a block, or switch to **Markdown** to edit the source.
 
-Add a category, a Font Awesome Free icon such as `book-open`, a short card summary or comma-separated tags. Use **Save draft** to keep working or **Publish article** to make the page available to readers. **Manage articles** lists the pages you can edit. Moving a published page to draft removes it from reader pages, shortcuts and search.
+Add a category, a short card summary or comma-separated tags. Under **Icon and colour**, choose **Change** to search Font Awesome Free by name or keyword. Choose a colour and click **Apply**. A folder introduction sets the icon for the folder card. **Use defaults** restores the standard file or folder icon on cards and removes the custom icon from the heading.
+
+Use **Save draft** to keep working or **Publish article** to make the page available to readers. **Manage articles** lists the pages you can edit. Moving a published page to draft removes it from reader pages, shortcuts and search.
 
 To group articles, enter a folder such as `account/billing`. Use lowercase words separated by hyphens and forward slashes. Publishing creates any missing folders. Admins can choose **Use this page as the folder introduction** for one page per folder. Leave the folder blank to introduce the knowledge base itself.
 

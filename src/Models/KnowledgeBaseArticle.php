@@ -31,6 +31,7 @@ use League\CommonMark\GithubFlavoredMarkdownConverter;
  * @property string|null $author
  * @property string|null $category
  * @property string|null $icon
+ * @property string|null $icon_color
  * @property string|null $intro
  * @property list<string> $tags
  * @property bool $published
