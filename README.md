@@ -52,6 +52,14 @@ To change the dashboard URL, edit `dashboard.path` in `config/anslet.php`. Use t
 <a href="{{ route('anslet.dashboard') }}">Support dashboard</a>
 ```
 
+### Manage roles
+
+Run `php artisan migrate` after upgrading. To see **Roles**, a user must pass **both** the [administrator and role manager checks](#configuration). If you already define `anslet.manage-roles`, it continues to decide which administrators can manage roles. Remove that definition to use `role_managers` instead.
+
+Under `roles` in `config/anslet.php`, set `driver` to `custom` (the default) for Anslet-only roles or `spatie` to manage the application's existing roles. **Spatie role changes can grant or revoke access across your application.** Anslet automatically protects the Spatie role configured under `role_managers`. Add other sensitive role names, including any used by your own gates, to `roles.protected_spatie_roles`.
+
+Open **Dashboard → Roles** to create a role, choose a display name, color and icon, or manage users. See the [role guide](docs/development/roles.md) for host requirements, membership filters and the `AnsletRoles` facade.
+
 ### Display published FAQs
 
 Create an **FAQ** section named **Billing**. Open it and click **Add FAQ**. Enter a question and answer, then click **Save draft**. Back in the FAQ list, expand the question to preview the answer and click **Publish** when it's ready.

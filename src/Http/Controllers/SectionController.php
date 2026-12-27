@@ -3,6 +3,7 @@
 namespace Anslet\Http\Controllers;
 
 use Anslet\Enums\SectionType;
+use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Models\Section;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class SectionController
     {
         return view('anslet::dashboard', [
             'sections' => Section::query()->orderBy('position')->orderBy('id')->get(),
+            'canManageRoles' => EnsureCanManageRoles::allowed(),
             'types' => SectionType::cases(),
         ]);
     }

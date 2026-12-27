@@ -201,3 +201,34 @@ button.danger:hover { background: #931934 }
     .faq-actions button { padding: 6px 9px; min-width: auto }
     .faq-actions a { padding-block: 8px }
 }
+
+.dashboard-actions, .member-row { display: flex; align-items: center; gap: 14px }
+.role-row, .role-row .faq-actions { align-items: center; align-self: auto }
+.role-row .faq-actions { flex: none }
+.role-icon { color: light-dark(var(--role-color), color-mix(in srgb, var(--role-color) 55%, white)); background: color-mix(in srgb, var(--role-color) 12%, var(--surface)); border: 1px solid var(--line) }
+.role-editor > label { display: block }
+.role-editor > label:not(:first-of-type) { margin-top: 20px }
+.role-editor input[type=color] { width: 94px; height: 42px; margin-top: 7px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; cursor: pointer }
+.role-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); column-gap: 10px }
+.role-icons .choice { gap: 7px }
+.role-icons svg { color: var(--accent) }
+.role-search select { width: auto; margin: 0 }
+.membership-actions { flex-wrap: wrap; background: var(--subtle); font-size: 14px }
+.membership-actions strong { margin-right: auto }
+.button.secondary { background: var(--surface); color: var(--accent); box-shadow: none; border-color: var(--line) }
+.button.secondary:hover, .member-row:hover, .member-row:has(:checked) { background: var(--hover) }
+.member-row { padding: 13px var(--pad); cursor: pointer }
+.member-row + .member-row { border-top: 1px solid var(--line) }
+.member-row input { margin: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent) }
+.member-row small { display: block; color: var(--muted); font-size: 13px; font-weight: 400 }
+.member-row .status { flex: none; margin-left: auto }
+@container content (max-width: 760px) {
+    .role-row { align-items: stretch }
+    .dashboard-actions { gap: 10px; flex-wrap: wrap; justify-content: flex-end }
+    .dashboard-actions .button { padding: 6px 10px; font-size: 14px }
+    .library .role-search input { flex-basis: 100% }
+    .membership-actions { gap: 8px }
+    .membership-actions strong { width: 100% }
+    .membership-actions .button { padding-inline: 9px }
+    .member-row { gap: 9px }
+}

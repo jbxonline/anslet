@@ -3,8 +3,11 @@
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\FaqEditorController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
+use Anslet\Http\Controllers\RoleController;
+use Anslet\Http\Controllers\RoleUserController;
 use Anslet\Http\Controllers\SectionController;
 use Anslet\Http\Middleware\EnsureAdmin;
+use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Http\Middleware\EnsureFaqSection;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +16,12 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
     ->name('anslet.')
     ->group(function () {
         Route::get('/', [SectionController::class, 'index'])->name('dashboard');
+        Route::middleware(EnsureCanManageRoles::class)->group(function () {
+            Route::resource('roles', RoleController::class)->except('show');
+            Route::get('roles/{role}/delete', [RoleController::class, 'confirmDeletion'])->name('roles.delete');
+            Route::get('roles/{role}/users', [RoleUserController::class, 'index'])->name('roles.users');
+            Route::post('roles/{role}/users', [RoleUserController::class, 'update'])->name('roles.users.update');
+        });
         Route::post('sections', [SectionController::class, 'store'])->name('sections.store');
         Route::get('assets/faq-editor', FaqEditorController::class)->name('faqs.editor');
 

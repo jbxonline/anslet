@@ -4,13 +4,23 @@ namespace Anslet;
 
 use Anslet\Console\IndexKnowledgeBase;
 use Anslet\Models\KnowledgeBaseArticle;
+use Anslet\Roles\CustomRoleDriver;
+use Anslet\Roles\RoleDriver;
+use Anslet\Roles\SpatieRoleDriver;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 
 class AnsletServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/anslet.php', 'anslet');
+
+        $this->app->bind(RoleDriver::class, fn () => match (config('anslet.roles.driver')) {
+            'custom' => new CustomRoleDriver,
+            'spatie' => new SpatieRoleDriver,
+            default => throw new LogicException('Set anslet.roles.driver to custom or spatie.'),
+        });
     }
 
     public function boot(): void
