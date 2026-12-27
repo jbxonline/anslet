@@ -77,6 +77,7 @@
                 @php($body = old('message'))
                 <form id="reply" method="post" action="{{ route('anslet.topics.reply', [$section, $topic]) }}">
                     @csrf
+                    <input type="hidden" name="context" value="{{ $context }}">
                     <label for="message">Reply</label>
                     <textarea name="message" id="message" rows="2" maxlength="{{ ForumMessage::MAX_LENGTH }}" required
                               aria-describedby="send-status" placeholder="Write a message… Type @ to mention someone">{{ is_string($body) ? $body : '' }}</textarea>

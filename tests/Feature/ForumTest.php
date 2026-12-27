@@ -519,3 +519,16 @@ it('keeps the search phrase and list when paging and excludes a hidden opening m
         ->assertSeeText('Opening message hidden')->assertSeeText('0 replies')->assertDontSeeText('Product #21')
         ->assertDontSeeText('Alex Admin')->assertDontSeeText('1 unread');
 });
+
+it('stops old topic and reply drafts when a registered forum becomes public', function () {
+    $section = addForum(['visibility' => 'registered', 'forum' => ['allow_user_topics' => 1]]);
+    $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $url = $this->topics.'/'.ForumTopic::query()->sole()->id;
+    $new = $this->actingAs($this->member)->get($this->topics.'/create')->assertOk()->viewData('context');
+    $reply = $this->get($url)->assertOk()->viewData('context');
+    $section->update(['visibility' => 'public']);
+    $this->postJson($this->topics, $this->opening + ['context' => $new])->assertConflict();
+    $this->getJson($url.'/messages?after=0&context='.$reply)->assertConflict();
+    $this->postJson($url.'/messages', ['message' => 'Old draft', 'context' => $reply])->assertConflict();
+    $this->assertDatabaseCount('anslet_forum_messages', 1);
+});

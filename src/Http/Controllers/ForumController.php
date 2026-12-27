@@ -10,6 +10,7 @@ use Anslet\Models\ForumReader;
 use Anslet\Models\ForumTopic;
 use Anslet\Models\Mention;
 use Anslet\Models\Section;
+use Anslet\Support\ConversationContext;
 use Anslet\Support\ForumTopics;
 use Anslet\Support\MessageHistory;
 use Anslet\Support\Profile;
@@ -63,6 +64,7 @@ class ForumController
 
         return view('anslet::forum.create', [
             'section' => $section,
+            'context' => ConversationContext::fingerprint($request, $section),
             'admin' => EnsureAdmin::allowed($request->user()),
         ]);
     }
@@ -73,6 +75,7 @@ class ForumController
         $topic = DB::transaction(function () use ($request, $section) {
             $section = $this->lockForum($section);
             abort_unless($this->canStart($request, $section), 403);
+            ConversationContext::check($request, $section);
             abort_if($request->hasAny(['is_read_only', 'is_archived', 'is_pinned']) && ! EnsureAdmin::allowed($request->user()), 403);
 
             $input = $request->validate([
@@ -111,6 +114,7 @@ class ForumController
 
         return view('anslet::forum.show', [
             'page' => $page,
+            'context' => ConversationContext::fingerprint($request, $section, $topic->id),
             'answer' => $answer,
             'subscribed' => $userId !== null && $topic->readers()->where('user_id', $userId)->where('is_subscribed', true)->exists(),
         ] + $this->conversation($request, $topic, $messages, $answer));
@@ -147,6 +151,7 @@ class ForumController
     {
         /** @var ForumTopic $topic */
         $topic = $section->topics()->findOrFail($topic);
+        ConversationContext::check($request, $section, $topic->id);
         $input = $request->validate(['after' => ['required', 'integer', 'min:0']]);
         $messages = $topic->messages()->where('id', '>', $input['after'])->orderBy('id')->limit(MessageHistory::PAGE_SIZE)->get();
 
@@ -164,6 +169,7 @@ class ForumController
             $section = $this->lockForum($section);
             /** @var ForumTopic $topic */
             $topic = $section->topics()->lockForUpdate()->findOrFail($topic);
+            ConversationContext::check($request, $section, $topic->id);
             abort_unless($topic->acceptsReplies(), 403);
             $input = $request->validate(['message' => self::MESSAGE_RULES]);
             $this->postMessage($request, $section, $topic, $input['message']);

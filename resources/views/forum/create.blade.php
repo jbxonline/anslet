@@ -13,6 +13,7 @@
         <div class="title"><h1>New topic</h1></div>
         <form class="panel topic-editor" method="post" action="{{ route('anslet.topics.store', $section) }}">
             @csrf
+            <input type="hidden" name="context" value="{{ $context }}">
             <label for="title">Topic title</label>
             <input type="text" id="title" name="title" required maxlength="160" value="{{ is_string($title) ? $title : '' }}"
                    @error('title') aria-invalid="true" aria-describedby="title-error" @enderror>

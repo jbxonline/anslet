@@ -58,7 +58,7 @@
         function unavailable(code) {
             conversation.replaceChildren();
             stop(code === 409
-                ? 'The channel or its audience changed. Reload before sending.'
+                ? 'The conversation or its audience changed. Reload before sending.'
                 : 'This conversation is no longer available. Reload to check your access.');
         }
 
