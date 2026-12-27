@@ -47,27 +47,10 @@
                 </div>
             </div>
 
-            @if ($settings)
-                @include('anslet::sections.home-settings')
-            @elseif ($audienceRoles !== null)
-                @if (! $hasContent || $section->type === SectionType::Forum)
-                    @include('anslet::sections.forum-settings')
-                @endif
-                @if (! $hasContent || $section->type === SectionType::Chat)
-                    @include('anslet::sections.chat-settings')
-                @endif
-                @if (! $hasContent || $section->type === SectionType::SystemFeed)
-                    @include('anslet::sections.feed-settings')
-                @endif
-            @endif
-            <input type="hidden" name="is_active" value="0">
-            <label class="section-active">
-                <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $section->is_active))>
-                Active
-            </label>
-            @error('is_active')
-                <p class="error">{{ $message }}</p>
-            @enderror
+            @include('anslet::sections.audience')
+            @includeWhen($settings, 'anslet::sections.home-settings')
+            @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Forum), 'anslet::sections.forum-settings')
+            @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::SystemFeed), 'anslet::sections.feed-settings')
             <div class="form-actions">
                 <a href="{{ route('anslet.dashboard') }}">Cancel</a>
                 <button type="submit">Save changes</button>

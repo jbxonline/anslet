@@ -10,13 +10,7 @@
                     @include('anslet::icon', ['type' => $section->type])
                     {{ $section->name }}
                 </h1>
-                <p class="forum-audience">
-                    @if ($feed?->visibility === 'public')
-                        Public feed · Visible to signed-in users
-                    @else
-                        Private feed · {{ $feed?->roles ? 'Visible to admins and selected roles' : 'Admins only' }}
-                    @endif
-                </p>
+                <p class="forum-audience">@include('anslet::sections.audience-label', ['kind' => 'feed'])</p>
             </div>
             @if ($feed)
                 <span class="channel-name">#{{ $feed->channel }}</span>

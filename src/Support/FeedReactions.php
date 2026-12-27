@@ -10,7 +10,7 @@ final class FeedReactions
 {
     public const array OPTIONS = ['Like' => '👍', 'Love' => '❤️', 'Celebrate' => '🎉', 'Watching' => '👀'];
 
-    public static function summary(array $entryIds, string $userId): Collection
+    public static function summary(array $entryIds, ?string $userId): Collection
     {
         return DB::table('anslet_feed_reactions')->whereIn('entry_id', $entryIds)
             ->select('entry_id', 'reaction')->groupBy('entry_id', 'reaction')

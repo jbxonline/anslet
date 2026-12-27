@@ -95,6 +95,6 @@ class KnowledgeBase
 
     private function ensureAvailable(Section $section): void
     {
-        abort_unless($section->type === SectionType::KnowledgeBase && $section->is_active, 404);
+        abort_unless($section->type === SectionType::KnowledgeBase, 404);
     }
 }

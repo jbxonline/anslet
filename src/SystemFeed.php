@@ -23,7 +23,7 @@ class SystemFeed
 
         return DB::transaction(function () use ($channel, $message, $eventId) {
             // Lock in the same order as section edits, then verify the channel still belongs here.
-            $section = Section::query()->where('type', SectionType::SystemFeed)->where('is_active', true)
+            $section = Section::query()->where('type', SectionType::SystemFeed)
                 ->whereHas('feedSettings', fn ($settings) => $settings->where('channel', $channel))
                 ->lockForUpdate()->firstOrFail();
             $section->feedSettings()->where('channel', $channel)->lockForUpdate()->firstOrFail();

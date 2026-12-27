@@ -35,18 +35,18 @@ beforeEach(function () {
     $this->opening = ['title' => 'How do you use tags?', 'message' => 'Looking for ideas.'];
 });
 
-function addForum(array $settings = ['visibility' => 'public', 'allow_user_topics' => 1]): Section
+function addForum(array $settings = ['visibility' => 'public', 'forum' => ['allow_user_topics' => 1]]): Section
 {
-    test()->post(route('anslet.sections.store'), TEST_FORUM_DETAILS + ['forum' => $settings])
+    test()->post(route('anslet.sections.store'), TEST_FORUM_DETAILS + $settings)
         ->assertSessionMissing('errors')->assertRedirect(route('anslet.dashboard'));
 
     return Section::query()->where('slug', 'feedback')->sole();
 }
 
-it('opens public forums to signed-in users, honours a host veto and keeps other sections private', /** @throws Throwable */ function () {
+it('opens public forums to guests and signed-in users, honours a host veto and keeps other sections private', /** @throws Throwable */ function () {
     $section = addForum();
     Section::add('Staff only', SectionType::Chat);
-    $this->actingAsGuest()->get($this->forum)->assertRedirect('/sign-in');
+    $this->actingAsGuest()->get($this->forum)->assertOk()->assertDontSeeText('New topic');
     $this->postJson($this->topics, $this->opening)->assertUnauthorized();
     $this->actingAs($this->member)->get('/customer/help')->assertRedirect($this->forum);
     $this->get($this->forum)->assertOk()->assertSeeText('Public forum')->assertSeeText('New topic')
@@ -65,7 +65,7 @@ it('restricts private forums, navigation, shortcuts, history and polling to curr
     $other = AnsletRoles::create(['display_name' => 'Sales']);
     $this->get(route('anslet.dashboard'))->assertOk()->assertSeeText('Forum settings')
         ->assertSee('Beta <Testers>')->assertDontSee('Beta <Testers>', false)->assertDontSee('/ops/support/roles');
-    $section = addForum(['visibility' => 'private', 'roles' => [$first->key(), $second->key()], 'allow_user_topics' => 1]);
+    $section = addForum(['visibility' => 'private', 'roles' => [$first->key(), $second->key()], 'forum' => ['allow_user_topics' => 1]]);
     $this->get(route('anslet.sections.edit', $section))->assertOk()
         ->assertSee('value="'.$second->key().'" checked', false)->assertDontSee('value="'.$other->key().'" checked', false);
     $home = Section::add('Start', SectionType::SupportHome);
@@ -121,8 +121,8 @@ it('uses live Spatie role IDs and never matches the same ID under a different dr
     $other = Role::create(['name' => 'api-only', 'guard_name' => 'api']);
     $this->get(route('anslet.dashboard'))->assertSeeText('testers')->assertDontSeeText('api-only');
     $this->post(route('anslet.sections.store'), TEST_FORUM_DETAILS + [
-        'forum' => ['visibility' => 'private', 'roles' => ['spatie-'.$other->id]],
-    ])->assertSessionHasErrors('forum.roles');
+        'visibility' => 'private', 'roles' => ['spatie-'.$other->id],
+    ])->assertSessionHasErrors('roles');
     addForum(['visibility' => 'private', 'roles' => ['spatie-'.$role->id]]);
     $user = SpatieUser::query()->findOrFail($this->member->getKey());
     $this->actingAs($user)->get($this->forum)->assertForbidden();
@@ -136,23 +136,23 @@ it('uses live Spatie role IDs and never matches the same ID under a different dr
 });
 
 it('saves audience changes atomically, limits empty private forums to admins and drops settings on conversion', function () {
-    $this->post(route('anslet.sections.store'), TEST_FORUM_DETAILS + ['forum' => [
-        'visibility' => 'invalid', 'allow_user_topics' => 'yes', 'roles' => 'wrong',
-    ]])->assertSessionHasErrors(['forum.visibility', 'forum.roles', 'forum.allow_user_topics']);
+    $this->post(route('anslet.sections.store'), TEST_FORUM_DETAILS + [
+        'visibility' => 'invalid', 'forum' => ['allow_user_topics' => 'yes'], 'roles' => 'wrong',
+    ])->assertSessionHasErrors(['visibility', 'roles', 'forum.allow_user_topics']);
     $this->assertDatabaseCount('anslet_sections', 0);
     $section = addForum();
     $url = route('anslet.sections.update', $section);
-    $this->put($url, ['name' => 'Renamed', 'forum' => ['visibility' => 'private', 'roles' => ['custom-12']]] + TEST_FORUM_DETAILS)
-        ->assertSessionHasErrors('forum.roles');
-    expect($section->refresh()->name)->toBe('Feedback')->and($section->forumSettings->visibility)->toBe('public');
-    $this->put($url, TEST_FORUM_DETAILS + ['forum' => ['visibility' => 'private']])->assertSessionMissing('errors');
+    $this->put($url, ['name' => 'Renamed', 'visibility' => 'private', 'roles' => ['custom-12']] + TEST_FORUM_DETAILS)
+        ->assertSessionHasErrors('roles');
+    expect($section->refresh()->name)->toBe('Feedback')->and($section->visibility->value)->toBe('public');
+    $this->put($url, TEST_FORUM_DETAILS + ['visibility' => 'private'])->assertSessionMissing('errors');
     $this->get($this->forum)->assertOk()->assertSeeText('Admins only');
     Gate::define('anslet.view-section', fn () => true);
     $this->actingAs($this->member)->get($this->forum)->assertForbidden();
     $this->actingAs($this->admin)->put($url, ['type' => 'faq'] + TEST_FORUM_DETAILS)->assertSessionMissing('errors');
     $this->assertDatabaseCount('anslet_forum_settings', 0);
     $this->post($this->topics, $this->opening)->assertNotFound();
-    $this->put($url, TEST_FORUM_DETAILS + ['forum' => ['visibility' => 'public']])->assertSessionMissing('errors');
+    $this->put($url, TEST_FORUM_DETAILS + ['visibility' => 'public'])->assertSessionMissing('errors');
     $this->actingAs($this->member)->get($this->forum)->assertOk();
 });
 
@@ -191,7 +191,7 @@ it('keeps creation and moderation permissions separate from replying', function 
         $this->post($this->topics, $this->opening + [$flag => 1])->assertForbidden();
     }
     $this->actingAs($this->admin)->put(route('anslet.sections.update', $section), TEST_FORUM_DETAILS + [
-        'forum' => ['visibility' => 'public', 'allow_user_topics' => '0'],
+        'visibility' => 'public', 'forum' => ['allow_user_topics' => '0'],
     ])->assertSessionMissing('errors');
     $this->get($this->topics.'/create')->assertOk()->assertSeeText('Read-only')->assertSeeText('Archive topic');
     $this->post($this->topics, $this->opening)->assertRedirect($this->topics.'/1');
@@ -263,12 +263,12 @@ it('scopes every topic action to an active forum and prevents bypassing profile 
     $this->put(route('anslet.profile.update'), ['display_name' => 'Support', 'handle' => 'help'])->assertSessionMissing('errors');
     config(['anslet.profile.required' => false]);
     $this->actingAs($this->member)->get($url)->assertOk()->assertSeeText('@help')->assertDontSeeText('Alex Admin');
-    $section->update(['is_active' => false]);
+    $section->update(['visibility' => 'hidden']);
     $this->get($url)->assertForbidden();
-    $this->actingAs($this->admin)->get($url)->assertNotFound();
-    $this->post($url.'/messages', ['message' => 'Inactive'])->assertNotFound();
-    $this->patch($url, ['is_archived' => 1])->assertNotFound();
-    $this->post($this->topics, $this->opening)->assertNotFound();
+    $this->post($url.'/messages', ['message' => 'Hidden'])->assertForbidden();
+    $this->patch($url, ['is_archived' => 1])->assertForbidden();
+    $this->post($this->topics, $this->opening)->assertForbidden();
+    $this->actingAs($this->admin)->get($url)->assertOk();
     $this->assertDatabaseCount('anslet_forum_messages', 1);
 });
 
@@ -463,7 +463,7 @@ it('scopes subscriptions, search, reports and all message actions after a role i
     $topic = $section->topics()->sole();
     $url = $this->topics.'/'.$topic->id;
     $this->post(route('anslet.sections.store'), [
-        'name' => 'Community', 'type' => 'forum', 'forum' => ['visibility' => 'public'],
+        'name' => 'Community', 'type' => 'forum', 'visibility' => 'public',
     ])->assertSessionMissing('errors');
     $public = '/customer/help/community';
     $this->post($public.'/topics', ['title' => 'Public discussion', 'message' => 'Public message']);

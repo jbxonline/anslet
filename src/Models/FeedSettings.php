@@ -6,9 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property int $section_id
- * @property string $visibility
  * @property string $channel
- * @property list<string> $roles
  * @property bool $allow_reactions
  * @property bool $allow_replies
  */
@@ -24,10 +22,10 @@ class FeedSettings extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['channel', 'visibility', 'roles', 'allow_reactions', 'allow_replies'];
+    protected $fillable = ['channel', 'allow_reactions', 'allow_replies'];
 
     protected function casts(): array
     {
-        return ['roles' => 'array', 'allow_reactions' => 'boolean', 'allow_replies' => 'boolean'];
+        return ['allow_reactions' => 'boolean', 'allow_replies' => 'boolean'];
     }
 }

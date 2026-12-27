@@ -5,27 +5,16 @@
 @section('title', $section->name)
 
 @section('content')
-    @unless ($profile->isComplete())
-        @include('anslet::sections.profile-prompt')
-    @endunless
+    @includeWhen($profile && ! $profile->isComplete(), 'anslet::sections.profile-prompt')
     @php
-        $settings = $section->chatSettings;
         $channelUrl = route('anslet.sections.show', $section);
     @endphp
     <section class="panel channel" aria-labelledby="channel-name">
         <header class="panel-head">
-            @include('anslet::icon', ['type' => $section->type, 'chatVisibility' => $settings?->visibility])
+            @include('anslet::icon', ['type' => $section->type, 'chatVisibility' => $section->visibility?->value])
             <div>
                 <h1 id="channel-name">{{ $section->name }}</h1>
-                <p class="hint">
-                    @if ($settings?->visibility === 'public')
-                        Public channel · Visible to signed-in users
-                    @elseif ($settings?->visibility === 'private')
-                        Private channel · {{ $settings->roles ? 'Visible to admins and selected roles' : 'Admins only' }}
-                    @else
-                        Visible to everyone with access to this channel
-                    @endif
-                </p>
+                <p class="hint">@include('anslet::sections.audience-label', ['kind' => 'channel'])</p>
             </div>
             @if (EnsureAdmin::allowed(auth()->user()))
                 <a class="section-settings" href="{{ route('anslet.sections.edit', $section) }}" aria-label="Channel settings" title="Channel settings">
@@ -35,22 +24,10 @@
                 </a>
             @endif
         </header>
-        <div id="conversation">
-            @include('anslet::sections.message-history', ['latestUrl' => $channelUrl])
-            <div id="messages" role="log" tabindex="0" aria-label="Messages">
-                @if ($messages->isEmpty())
-                    <div class="empty">
-                        @include('anslet::icon', ['type' => $section->type])
-                        <h2>No messages yet</h2>
-                        <p>Send the first message in {{ $section->name }}.</p>
-                    </div>
-                @else
-                    @include('anslet::chat.messages')
-                @endif
-            </div>
-            <button type="button" id="new-messages" hidden>New messages ↓</button>
-        </div>
-        @if ($page->onFirstPage())
+        @include('anslet::chat.conversation')
+        @if (! $profile)
+            <p class="topic-closed">Sign in to send messages.</p>
+        @elseif ($page->onFirstPage())
             @php($body = old('message'))
             <form id="reply" method="post" action="{{ route('anslet.chat.store', $section) }}">
                 @csrf

@@ -4,7 +4,7 @@
 
 Use the host's sign-in for every dashboard request. The host must control who can claim a configured email address or role. Anslet respects Laravel's `MustVerifyEmail` contract for email access. Other hosts must verify address ownership themselves. Each [access rule](../development/roles.md#optional-gate-overrides) defaults to denying access. A host-defined gate replaces its corresponding rule and must enforce the host's verification requirements. Check section creation even if the user opened the form before their access was revoked.
 
-Review who can read, publish and moderate content when creating a section. Public forums admit signed-in customers immediately unless the host further restricts access.
+Review who can read, publish and moderate content when creating a section. Selecting Public makes the entire readable history available to guests, subject to host gates. Review names, handles, bylines and past messages before changing the audience.
 
 Only grant [role management](../development/roles.md) to administrators who may see the host's user directory and change memberships. In Spatie mode this can change access throughout the host application. Anslet protects the role configured in `role_managers`. Reserve other sensitive roles, including those used by custom gates, in `roles.protected_spatie_roles`. Check direct requests after revocation, including requests to add or remove several users.
 
@@ -14,11 +14,11 @@ With [Anslet profiles](../../README.md#support-profiles), users manage their own
 
 ## Support Home and reader access
 
-The host grants read access to active FAQ and Knowledge base sections with [`anslet.read-section`](../../README.md#give-readers-access). The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
+Every section uses [the same four audiences](../../README.md#give-readers-access). The host can further restrict access to FAQ and Knowledge base sections with `anslet.read-section`. The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
 
 ## Forum visibility
 
-A [private forum](../../README.md#forums) shares every topic with administrators and everyone who holds at least one selected role. Public forums admit signed-in users. The host can further limit either audience with `anslet.view-section`. Check the audience before posting or changing permissions. Adding a role or making a forum public exposes previous messages to the new audience. Archiving closes replies and retains the full history.
+A [private forum](../../README.md#forums) shares every topic with administrators and everyone who holds at least one selected role. Public forums admit guests for reading and searching. The host can further limit access with `anslet.view-section`. Check the audience before posting or changing permissions. Adding a role or making a forum public exposes previous messages to the new audience. Archiving closes replies and retains the full history.
 
 Include `anslet_forum_topics`, `anslet_forum_messages`, `anslet_forum_readers` and `anslet_forum_reports` in retention, export and deletion procedures. Messages store plain text and a host authentication identifier. The displayed identity follows the current profile source. Avoid reusing identifiers. Keep personal support requests and credentials out of group discussions.
 
@@ -28,7 +28,7 @@ Each pending report includes the reporter’s authentication identifier and an o
 
 ## Chat visibility
 
-Every member of a [Chat channel](../../README.md#chat-channels) can read its full history. Making a channel public or adding another role opens earlier messages to the new audience. Keep individual support requests and credentials out of shared channels. Removing access blocks further reads and posts. It cannot recall messages already delivered.
+Every reader of a [Chat channel](../../README.md#chat-channels) can read its full history. Making a channel public or adding another role opens earlier messages to the new audience. Keep individual support requests and credentials out of shared channels. Removing access blocks further reads and posts. It cannot recall messages already delivered.
 
 Include `anslet_chat_messages` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store plain text and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
 
@@ -46,11 +46,11 @@ Include `anslet_feed_entries`, `anslet_feed_replies` and `anslet_feed_reactions`
 
 ## FAQ visibility
 
-Administrators can read drafts and manage all FAQ sections. The host controls access to pages that include published FAQs. Use the [published view or relationship](../../README.md#display-published-faqs) there. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.
+Administrators can read drafts and manage all FAQ sections. The [published view](../../README.md#display-published-faqs) checks access. Hosts using the relationship directly must authorise the reader first. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.
 
 ## Knowledge base visibility
 
-All indexed articles in an active section are available to administrators. Keep drafts, credentials and private customer information out of the source folders. The host must check the reader's access to a section on search and direct article requests before using the [host integration](../development/knowledge-base.md#use-a-host-page).
+All indexed articles in a section are available to administrators. Keep drafts, credentials and private customer information out of the source folders. The host must check the reader's access to a section on search and direct article requests before using the [host integration](../development/knowledge-base.md#use-a-host-page).
 
 Reindex after removing documents. If using an external Scout engine, include that service in data retention and deletion procedures. It holds searchable text, paths, categories, tags and publication details and receives search queries. Keep each environment's index separate and restrict its credentials to the server.
 

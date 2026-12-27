@@ -90,7 +90,7 @@ If your app has no profile editor or you want a separate support identity, run `
 ],
 ```
 
-In both modes, visiting **Forum** or **Chat** with a missing display name or handle opens a prompt. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
+In both modes, signed-in users visiting **Forum** or **Chat** with a missing display name or handle see a prompt. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
 
 To further restrict [forums](#forums), [chat channels](#chat-channels) and [system feeds](#system-feeds), define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums, chats and feeds stay admin-only.
 
@@ -106,19 +106,19 @@ Gate::define('anslet.view-section', fn (User $user, Section $section) =>
 
 ## Usage
 
-Sign in as an administrator and visit `/anslet/dashboard`. Give your section a name, optionally enter a slug, choose a type and click **Add section**. You can create multiple sections of each type except **Support Home**.
+Sign in as an administrator and visit `/anslet/dashboard`. Give your section a name, optionally enter a slug, choose a type and [audience](#give-readers-access), then click **Add section**. You can create multiple sections of each type except **Support Home**.
 
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
 
-The fixed menu lists the active sections each signed-in user can open. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section in the menu. If the menu is empty, administrators go to the dashboard and other users receive a 403 response.
+The fixed menu lists the sections each visitor can open, excluding Hidden sections. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section in the menu. If the menu is empty, guests go to sign-in, administrators go to the dashboard and other users receive a 403 response.
 
 Use a [System feed](#system-feeds) to publish updates from your application.
 
 Change `base_url` in `config/anslet.php` to move the entry point and all section pages together. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` for a specific section. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
 
-Drag the handle beside a section to change the menu order, or focus the handle and press **↑** or **↓**. Anslet saves the order automatically. **Support Home** stays first, even when inactive.
+Drag the handle beside a section to change the menu order, or focus the handle and press **↑** or **↓**. Anslet saves the order automatically. **Support Home** stays first, even when hidden.
 
-Use the cog at the end of a row to edit the section's name, slug, display position and active status. Lower positions appear first, with ties in creation order. You can change the type of an empty section, except to or from Support Home. Renaming a section keeps its slug unless you edit it too.
+Use the cog at the end of a row to edit the section's name, slug, display position and access. Lower positions appear first, with ties in creation order. You can change the type of an empty section, except to or from Support Home. Renaming a section keeps its slug unless you edit it too.
 
 To change the dashboard URL, edit `dashboard.path` in `config/anslet.php`. Use the named route in your navigation so the link follows that setting.
 
@@ -128,39 +128,42 @@ To change the dashboard URL, edit `dashboard.path` in `config/anslet.php`. Use t
 
 ### Support Home
 
-Run `php artisan migrate` after upgrading, then choose **Support Home** on the dashboard. Adding it reserves position 0 and increases every other position by one. Deactivating it keeps that slot and sends readers to their first available section. To turn it back on, open **Support Home settings**.
+Run `php artisan migrate` after upgrading, then choose **Support Home** on the dashboard. Adding it reserves position 0 and increases every other position by one. Setting it to **Hidden** reserves that slot and sends readers to their first available section.
 
-[Support Home](docs/development/support-home.md) automatically shows search, section links, latest guides and published FAQs. Use its settings to change the welcome heading or feature up to three shortcuts. Readers only see items they can open. Anyone with access to an active section can visit the active Home.
+[Support Home](docs/development/support-home.md) automatically shows search, section links, latest guides and published FAQs. Use its settings to change the welcome heading or feature up to three shortcuts. Readers only see items they can open. Home has its own audience. Making it public leaves the other sections’ permissions unchanged.
 
 ### Give readers access
 
-By default only administrators can open the built-in knowledge base and FAQ pages. Define `anslet.read-section` in your application's `AppServiceProvider::boot` to grant read access by section. This example lets signed-in users with a verified email read two sections. Adapt the condition to your application's audience.
+Choose **Access** when adding a section or open its settings cog to change the audience. The same options apply to Support Home, FAQs, knowledge bases, forums, chat channels and system feeds.
+
+| Access | Who can read and search |
+| --- | --- |
+| Public | Anyone, including guests |
+| Registered users | Anyone signed in to the host application |
+| Private | Administrators and users with at least one selected [role](#manage-roles). With no roles selected, only administrators can enter. |
+| Hidden (default) | Administrators via the dashboard or direct link. The section stays out of the menu, Support Home and its search results. |
+
+Changing access affects **the entire history**, including older messages, archived topics and replies. Guests can read public content, including participant names and handles. Posting, reacting, following, reporting, mentioning people and viewing notifications require sign-in. Only administrators see drafts or editing tools.
+
+**Upgrading an existing installation.** Run `php artisan migrate`. The migration replaces Active with the section audience. Inactive sections and previously admin-only feeds, forums and channels become Hidden. Old Public settings become Registered users so existing conversations remain behind sign-in. Private role selections are retained. Existing host-controlled sections and inherited Home access keep their previous rules until you choose an audience.
+
+**Optional host restrictions.** The `anslet.read-section` gate can further restrict FAQ and knowledge base readers. The `anslet.view-section` gate does the same for forums, chat and feeds. Neither gate grants additional access to a configured section. A gate requiring a signed-in user will also block guests on Public sections. Accept a nullable user if your rule allows guests, as in this example from the host's `AppServiceProvider::boot`.
 
 ```php
 use Anslet\Models\Section;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-Gate::define('anslet.read-section', fn (User $user, Section $section) =>
-    $user->email_verified_at !== null && in_array($section->slug, ['getting-started', 'billing'], true)
+Gate::define('anslet.read-section', fn (?User $user, Section $section) =>
+    $section->slug !== 'billing' || $user?->email_verified_at !== null
 );
 ```
-
-The grant covers the menu, Support Home, searches and direct links. Readers see published FAQ answers and indexed guides. Dashboard tools and drafts stay restricted to administrators. Forum, Chat and System feed have separate access rules.
 
 ### Forums
 
 Run `php artisan migrate` after upgrading. Choose **Forum** when adding a section, or open its settings cog. Each forum has its own audience and topic creation rule.
 
-| Setting | Who can enter |
-| --- | --- |
-| Private (default) | Administrators and users with any selected [role](#manage-roles). Leave all roles unchecked for administrators only. |
-| Public | All signed-in users. Guests must sign in. |
-| Host application | Available on existing forums until you choose Public or Private. Administrators and users granted access by `anslet.view-section` can enter. |
-
-If defined, the host's `anslet.view-section` gate must also allow non-admins into public and private forums. Changing the audience affects the entire conversation history, including archived topics.
-
-Turn on **Allow users to create topics** to let members start discussions. With it off, only admins can start topics. Anyone who can enter and meets the [profile requirements](#support-profiles) can reply to open topics.
+Turn on **Allow users to create topics** to let members start discussions. With it off, only admins can start topics. Any signed-in reader who meets the [profile requirements](#support-profiles) can reply to open topics.
 
 Select **New topic** and enter a title and opening message. Admins can pin a topic, make it **Read-only** or archive it at creation or later under **Manage topic**. Pinned topics appear first, then other topics in order of latest activity. Read-only topics stay in the active list. Archived topics move to **Archived**. Both remain readable with replies closed for everyone. **Restore topic** preserves pin and read-only settings.
 
@@ -180,10 +183,7 @@ Admins can also hide or restore a message directly in a topic. Members see a pla
 
 Run `php artisan migrate` after upgrading. Add a **Chat** section on the dashboard for each channel, such as General or Design. Use the sections menu to switch channels and **Channel settings** to change the audience.
 
-- **Private** is the default. Administrators and users with any selected [role](#manage-roles) can enter. Leave all roles unchecked for administrators only.
-- **Public** admits all signed-in users.
-
-If defined, `anslet.view-section` must also allow non-admins to enter. Existing Chat sections keep their **Host application** access until you select an audience. Everyone admitted can read the entire history and send messages once they meet the [profile requirements](#support-profiles). Changing the audience applies to earlier messages too.
+Choose the [section audience](#give-readers-access) carefully. Everyone admitted can read the entire history. Signed-in members can send messages once they meet the [profile requirements](#support-profiles).
 
 Chat supports Markdown in new messages and existing history. Try `**bold**`, `_italics_`, `~~strikethrough~~`, lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files.
 
@@ -203,7 +203,7 @@ Each person mentioned gets one in-app notification per message. The bell beside 
 
 Run `php artisan migrate` after upgrading. Add a **System feed** on the dashboard or open the settings for an existing feed. Choose a unique **Channel name** such as `product-updates`. Use lowercase letters a–z with single hyphens between words. You can change the section name and URL slug without changing the channel.
 
-**Private** is the default. Administrators and anyone with at least one selected [role](#manage-roles) can read the entire feed. Leave the roles empty for administrators only. **Public** admits all signed-in users. As with forums, a host-defined `anslet.view-section` gate can further restrict access for non-admins. Older feeds stay admin-only until configured.
+The [section audience](#give-readers-access) controls who can read current and previous updates. Hidden feeds can still receive alerts for administrators to preview.
 
 Publish from application code, including jobs or event listeners.
 
@@ -215,7 +215,7 @@ Anslet::alert('product-updates', "## New export tools\n\nYou can now export **mo
 
 Alerts and threaded replies support Markdown up to 5,000 characters. Use headings, emphasis, lists, links and code blocks. Anslet displays raw HTML as text and shows image descriptions without loading remote images. Existing messages render as Markdown on the next page load.
 
-The method saves and returns a feed entry. Each call creates a new update. For retries, pass a stable third argument such as `eventId: 'release-42'`. Reusing that ID in the same feed returns the original entry. An unknown or inactive channel raises `ModelNotFoundException`. Invalid input raises `ValidationException`.
+The method saves and returns a feed entry. Each call creates a new update. For retries, pass a stable third argument such as `eventId: 'release-42'`. Reusing that ID in the same feed returns the original entry. An unknown channel raises `ModelNotFoundException`. Invalid input raises `ValidationException`.
 
 Only application code can publish top-level updates. Both reader interactions are off by default.
 
@@ -252,7 +252,7 @@ Include the published FAQs in `resources/views/billing.blade.php`.
 @include('anslet::faqs.published', ['section' => $section])
 ```
 
-The view excludes drafts and inactive sections. For a custom layout, loop over `$section->publishedFaqs` and render `{{ $faq->question }}` and `{{ $faq->formattedAnswer() }}`.
+The view checks section access and excludes drafts. For a custom layout, check `\Anslet\Http\Middleware\EnsureCanViewSection::allowed($section)` before looping over `$section->publishedFaqs` and render `{{ $faq->question }}` and `{{ $faq->formattedAnswer() }}`.
 
 ### Index a knowledge base
 

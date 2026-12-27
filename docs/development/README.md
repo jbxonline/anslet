@@ -16,7 +16,7 @@ Section deletion remains outside this milestone.
 
 1. Open a named FAQ section and add a short question and formatted answer. Save as a draft.
 2. Preview, edit, publish, unpublish or permanently delete an entry. Confirm deletion first. Editing a published entry takes effect immediately.
-3. Let the host [display published entries](../../README.md#display-published-faqs) from one active section. The host controls the audience and the page URL.
+3. Let the host [display published entries](../../README.md#display-published-faqs) from one section. The published view enforces section access.
 
 ## Knowledge bases
 
@@ -32,13 +32,13 @@ Section deletion remains outside this milestone.
 
 ## System feeds
 
-1. Create a [system feed](../../README.md#system-feeds), give it a unique channel name and choose a public or role-based audience.
+1. Create a [system feed](../../README.md#system-feeds), give it a unique channel name and choose its audience.
 2. Publish from the host with `Anslet::alert()`. Retry an event with the same optional event ID and confirm a single entry.
 3. Enable reactions and threaded replies independently. Check access after changing roles and settings.
 
 ## Chat
 
-1. Add a [Chat section](../../README.md#chat-channels) for each channel. Choose Public for signed-in users or Private for administrators and selected roles.
+1. Add a [Chat section](../../README.md#chat-channels) for each channel. Choose Registered users to require sign-in or Private for administrators and selected roles.
 2. Exchange messages between two accounts. Check unread counts, live delivery and older messages.
 3. Remove a role or change the audience with a draft open. Verify the next poll and submission respect the change.
 

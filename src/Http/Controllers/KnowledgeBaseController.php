@@ -16,7 +16,7 @@ readonly class KnowledgeBaseController
 
     public function redirect(Request $request, Section $section, ?string $path = null): RedirectResponse
     {
-        abort_unless($section->type === SectionType::KnowledgeBase && $section->is_active, 404);
+        abort_unless($section->type === SectionType::KnowledgeBase, 404);
 
         $url = route('anslet.sections.show', $section);
         if ($path !== null) {

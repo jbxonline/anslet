@@ -4,6 +4,7 @@ namespace Anslet\Http\Controllers;
 
 use Anslet\Enums\SectionType;
 use Anslet\Http\Middleware\EnsureAdmin;
+use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\ForumMessage;
 use Anslet\Models\ForumReader;
 use Anslet\Models\ForumTopic;
@@ -28,17 +29,17 @@ class ForumController
 
     public function index(Request $request, Section $section): View
     {
-        $profile = Profile::forUser($request->user());
-        if (! $profile->canInteract()) {
+        $profile = $request->user() ? Profile::forUser($request->user()) : null;
+        if ($profile && ! $profile->canInteract()) {
             return view('anslet::sections.community', compact('section', 'profile'));
         }
 
         $input = $request->validate(['query' => ['nullable', 'string', 'max:200']]);
         $query = $input['query'] ?? '';
-        $following = $request->boolean('following');
+        $following = $request->user() && $request->boolean('following');
         $archived = ! $following && $request->boolean('archived');
         $admin = EnsureAdmin::allowed($request->user());
-        $topics = ForumTopics::page($section, (string) $request->user()->getAuthIdentifier(), $query, $archived, $following);
+        $topics = ForumTopics::page($section, $request->user()?->getAuthIdentifier(), $query, $archived, $following);
 
         return view('anslet::forum.index', [
             'section' => $section,
@@ -70,9 +71,7 @@ class ForumController
     public function store(Request $request, Section $section): RedirectResponse
     {
         $topic = DB::transaction(function () use ($request, $section) {
-            // Serialize the first topic with changes to the section type or posting rules.
-            $section = Section::query()->lockForUpdate()->findOrFail($section->id);
-            abort_unless($section->is_active && $section->type === SectionType::Forum, 404);
+            $section = $this->lockForum($section);
             abort_unless($this->canStart($request, $section), 403);
             abort_if($request->hasAny(['is_read_only', 'is_archived', 'is_pinned']) && ! EnsureAdmin::allowed($request->user()), 403);
 
@@ -102,7 +101,7 @@ class ForumController
     {
         /** @var ForumTopic $topic */
         $topic = $section->topics()->with('openingMessage')->findOrFail($topic);
-        $userId = (string) $request->user()->getAuthIdentifier();
+        $userId = $request->user() ? (string) $request->user()->getAuthIdentifier() : null;
         $page = MessageHistory::page($request, $topic->messages(), $topic->visibleMessages());
         /** @var ForumMessage|null $answer */
         $answer = $topic->accepted_message_id ? $topic->visibleMessages()->find($topic->accepted_message_id) : null;
@@ -113,7 +112,7 @@ class ForumController
         return view('anslet::forum.show', [
             'page' => $page,
             'answer' => $answer,
-            'subscribed' => $topic->readers()->where('user_id', $userId)->where('is_subscribed', true)->exists(),
+            'subscribed' => $userId !== null && $topic->readers()->where('user_id', $userId)->where('is_subscribed', true)->exists(),
         ] + $this->conversation($request, $topic, $messages, $answer));
     }
 
@@ -153,7 +152,7 @@ class ForumController
 
         return response()->json([
             'html' => $messages->isEmpty() ? '' : view('anslet::forum.messages', $this->conversation($request, $topic, $messages))->render(),
-            'open' => $topic->acceptsReplies(),
+            'open' => $request->user() && $topic->acceptsReplies(),
             'revision' => $topic->revision,
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -162,6 +161,7 @@ class ForumController
     public function reply(Request $request, Section $section, string $topic): RedirectResponse|Response
     {
         DB::transaction(function () use ($request, $section, $topic) {
+            $section = $this->lockForum($section);
             /** @var ForumTopic $topic */
             $topic = $section->topics()->lockForUpdate()->findOrFail($topic);
             abort_unless($topic->acceptsReplies(), 403);
@@ -174,9 +174,18 @@ class ForumController
             : redirect(route('anslet.topics.show', [$section, $topic]).'#reply');
     }
 
+    private function lockForum(Section $section): Section
+    {
+        $section = Section::query()->lockForUpdate()->findOrFail($section->id);
+        abort_unless($section->type === SectionType::Forum, 404);
+        abort_unless(EnsureCanViewSection::allowed($section), 403);
+
+        return $section;
+    }
+
     private function canStart(Request $request, Section $section): bool
     {
-        return EnsureAdmin::allowed($request->user()) || $section->forumSettings?->allow_user_topics;
+        return $request->user() && (EnsureAdmin::allowed($request->user()) || $section->forumSettings?->allow_user_topics);
     }
 
     /** @throws CommonMarkException */
@@ -190,9 +199,9 @@ class ForumController
     /** @param Collection<int, ForumMessage> $messages */
     private function conversation(Request $request, ForumTopic $topic, Collection $messages, ?ForumMessage $answer = null): array
     {
-        $userId = (string) $request->user()->getAuthIdentifier();
+        $userId = $request->user() ? (string) $request->user()->getAuthIdentifier() : null;
         $admin = EnsureAdmin::allowed($request->user());
-        if ($messages->isNotEmpty()) {
+        if ($userId !== null && $messages->isNotEmpty()) {
             ForumReader::markRead($topic, $userId, $messages->last()->id);
             $messages->loadCount(['reports' => fn ($reports) => $reports->when(! $admin, fn ($own) => $own->where('user_id', $userId))]);
         }
@@ -206,7 +215,7 @@ class ForumController
             'topic' => $topic,
             'userId' => $userId,
             'admin' => $admin,
-            'canChooseAnswer' => $topic->canChooseAnswer($userId, $admin),
+            'canChooseAnswer' => $userId !== null && $topic->canChooseAnswer($userId, $admin),
             'messages' => $messages,
             'authors' => Profile::participants($authorIds, $request->user()),
         ];

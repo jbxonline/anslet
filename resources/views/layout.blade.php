@@ -20,13 +20,15 @@
     </div>
     @auth
         @include('anslet::account-menu', ['user' => auth()->user()])
+    @else
+        @if (Route::has('login'))
+            <a href="{{ route('login') }}">Sign in</a>
+        @endif
     @endauth
 </header>
 
-@auth
-    <a class="skip-link" href="#content">Skip to content</a>
-    @include('anslet::section-menu')
-@endauth
+<a class="skip-link" href="#content">Skip to content</a>
+@include('anslet::section-menu')
 
 <main id="content" tabindex="-1">
     <div class="wrap">

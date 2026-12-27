@@ -87,7 +87,7 @@ class IndexKnowledgeBase extends Command
     /** @throws JsonException|CommonMarkException */
     private function entries(): Generator
     {
-        $sections = Section::query()->where('type', SectionType::KnowledgeBase)->where('is_active', true);
+        $sections = Section::query()->where('type', SectionType::KnowledgeBase);
         $directories = [];
 
         /** @var Section $section */

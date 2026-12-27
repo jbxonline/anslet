@@ -152,7 +152,7 @@ it('resolves author references without disclosing a host name or photo in Anslet
         ->and($user->refresh()->getAttribute('name'))->toBe('Private Name');
 });
 
-it('prompts on active community pages and returns to the section after setup', /** @throws Throwable */ function (SectionType $type, string $empty) {
+it('prompts on community pages and returns to the section after setup', /** @throws Throwable */ function (SectionType $type, string $empty) {
     $section = Section::add('Community', $type);
     $url = route('anslet.sections.show', $section);
     $edit = url($this->url).'?section='.$section->id;
@@ -163,9 +163,9 @@ it('prompts on active community pages and returns to the section after setup', /
     $this->get($edit)->assertOk()->assertSee('name="section" value="'.$section->id.'"', false);
     $this->put($this->url, $this->details + ['section' => $section->id])->assertRedirect($url);
     $this->get($url)->assertOk()->assertDontSee('<dialog', false)->assertSeeText($empty)->assertSeeText('@sam_42');
-    $section->update(['is_active' => false]);
-    $this->get($url)->assertNotFound();
-    $this->get(route('anslet.dashboard'))->assertDontSee('href="'.$url.'"', false);
+    $section->update(['visibility' => 'hidden']);
+    $this->get($url)->assertOk();
+    $this->get(route('anslet.dashboard'))->assertSeeText('Hidden')->assertSee('href="'.$url.'"', false);
 })->with([[SectionType::Forum, 'No topics yet'], [SectionType::Chat, 'No messages yet']]);
 
 it('uses mapped host fields and the same host URL in the menu and dialog', /** @throws Throwable */ function () {

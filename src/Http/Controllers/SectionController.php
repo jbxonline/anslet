@@ -3,6 +3,7 @@
 namespace Anslet\Http\Controllers;
 
 use Anslet\Enums\SectionType;
+use Anslet\Enums\SectionVisibility;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanManageRoles;
@@ -12,11 +13,11 @@ use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
 use Anslet\Support\KnowledgeBasePath;
 use Anslet\Support\SupportHome;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,7 @@ use Throwable;
 
 class SectionController
 {
+    /** @throws AuthenticationException */
     public function home(Request $request): RedirectResponse
     {
         $first = EnsureCanViewSection::visibleSections()->first();
@@ -32,6 +34,9 @@ class SectionController
             return to_route('anslet.sections.show', $first);
         }
 
+        if (! $request->user()) {
+            throw new AuthenticationException;
+        }
         abort_unless(EnsureAdmin::allowed($request->user()), 403);
 
         return to_route('anslet.dashboard');
@@ -54,10 +59,13 @@ class SectionController
     /** @throws Throwable */
     public function store(Request $request): RedirectResponse
     {
-        $validated = $this->details($request);
-        $section = DB::transaction(function () use ($request, $validated) {
-            $section = Section::add($validated['name'], SectionType::from($validated['type']), $validated['slug'] ?? null);
-            $this->saveAudienceSettings($request, $section);
+        [$validated, $settings] = $this->details($request);
+        $section = DB::transaction(function () use ($settings, $validated) {
+            $section = Section::add(
+                $validated['name'], SectionType::from($validated['type']), $validated['slug'] ?? null,
+                SectionVisibility::from($validated['visibility']), $validated['roles'],
+            );
+            $this->saveTypeSettings($settings, $section);
 
             return $section;
         }, 5);
@@ -80,8 +88,6 @@ class SectionController
 
     public function show(Request $request, Section $section): View
     {
-        abort_unless($section->is_active || $section->type === SectionType::Faq, 404);
-
         return match ($section->type) {
             SectionType::SupportHome => $this->supportHome($request, $section),
             SectionType::KnowledgeBase => app(KnowledgeBaseController::class)->index($request, $section),
@@ -118,8 +124,7 @@ class SectionController
             'options' => $isHome ? (new SupportHome(EnsureCanViewSection::visibleSections()))->shortcutOptions() : [],
             'minPosition' => ! $isHome && Section::hasHome() ? 1 : 0,
             'hasContent' => $hasContent,
-            'audienceRoles' => ! $isHome && (! $hasContent || $section->type->audienceKey())
-                ? AnsletRoles::all(countUsers: false) : null,
+            'audienceRoles' => AnsletRoles::all(countUsers: false),
             'directory' => $section->type === SectionType::KnowledgeBase ? (new KnowledgeBasePath($section))->path : null,
         ]);
     }
@@ -130,7 +135,7 @@ class SectionController
         $section = DB::transaction(function () use ($request, $section) {
             $settings = SupportHomeSettings::lockForSectionChange();
             $section = Section::query()->lockForUpdate()->findOrFail($section->id);
-            $validated = $this->details($request, $section);
+            [$validated, $typeSettings] = $this->details($request, $section);
 
             if (isset($validated['type']) && $validated['type'] !== $section->type->value && $section->hasContent()) {
                 throw ValidationException::withMessages(['type' => 'This section contains content. Its type cannot be changed.']);
@@ -142,7 +147,7 @@ class SectionController
 
             $previous = $section->type;
             $section->update($validated);
-            $this->saveAudienceSettings($request, $section, $previous);
+            $this->saveTypeSettings($typeSettings, $section, $previous);
 
             return $section;
         }, 5);
@@ -150,58 +155,27 @@ class SectionController
         return to_route('anslet.dashboard')->with('anslet.updated', $section->name);
     }
 
-    private function saveAudienceSettings(Request $request, Section $section, ?SectionType $previous = null): void
+    private function saveTypeSettings(?array $settings, Section $section, ?SectionType $previous = null): void
     {
-        $new = $previous !== $section->type;
-        if ($new && $previous?->audienceKey()) {
-            $section->{$previous->audienceKey().'Settings'}()->delete();
-        }
-
-        $key = $section->type->audienceKey();
-        if (! $key || (! $new && ! $request->has($key))) {
+        if ($previous !== $section->type) {
+            match ($previous) {
+                SectionType::Forum => $section->forumSettings()->delete(),
+                SectionType::SystemFeed => $section->feedSettings()->delete(),
+                default => null,
+            };
+        } elseif ($settings === null) {
             return;
         }
 
-        $relation = $key.'Settings';
-        $visibility = ['public', 'private'];
-        if (! $new && $section->type->isInteractive() && ($section->$relation?->visibility ?? 'host') === 'host') {
-            $visibility[] = 'host';
+        if ($section->type === SectionType::Forum) {
+            $section->forumSettings()->updateOrCreate([], ['allow_user_topics' => $settings['allow_user_topics'] ?? false]);
+        } elseif ($section->type === SectionType::SystemFeed) {
+            $section->feedSettings()->updateOrCreate([], ($settings ?? []) + [
+                'channel' => trim(preg_replace('/[^a-z]+/', '-', strtolower($section->slug)), '-') ?: 'updates',
+                'allow_reactions' => false,
+                'allow_replies' => false,
+            ]);
         }
-        $toggles = match ($key) {
-            'chat' => [],
-            'forum' => ['allow_user_topics'],
-            'feed' => ['allow_reactions', 'allow_replies'],
-        };
-        $defaults = ['visibility' => 'private'];
-        $rules = [
-            "$key.visibility" => ['required', 'string', Rule::in($visibility)],
-            "$key.roles" => ['array', 'list'],
-            "$key.roles.*" => ['string', 'distinct'],
-        ];
-        foreach ($toggles as $toggle) {
-            $rules["$key.$toggle"] = ['boolean'];
-        }
-        if ($key === 'feed') {
-            // Older dashboard forms have no feed settings at all.
-            $defaults['channel'] = trim(preg_replace('/[^a-z]+/', '-', strtolower($section->slug)), '-') ?: 'updates';
-            $rules['feed.channel'] = [
-                ...FeedSettings::CHANNEL_RULES,
-                Rule::unique(FeedSettings::class, 'channel')->ignore($section->id, 'section_id'),
-            ];
-        }
-        $rules[$key] = [Rule::array([...array_keys($defaults), 'roles', ...$toggles])];
-        $input = Validator::make([$key => $request->input($key, $defaults)], $rules, [
-            'feed.channel.regex' => 'Use lowercase letters separated by single hyphens.',
-            'feed.channel.unique' => 'This channel name is already in use.',
-            'feed.channel.required' => 'Enter a channel name.',
-        ])->validate()[$key];
-
-        $input['roles'] = $input['visibility'] === 'private' ? ($input['roles'] ?? []) : [];
-        if ($input['roles'] && array_diff($input['roles'], AnsletRoles::all(countUsers: false)->map->key()->all())) {
-            throw ValidationException::withMessages(["$key.roles" => 'Choose roles available to this application.']);
-        }
-
-        $section->$relation()->updateOrCreate([], $input + array_fill_keys($toggles, false));
     }
 
     private function homeSettings(Request $request): array
@@ -224,17 +198,20 @@ class SectionController
         return $settings;
     }
 
+    /** @return array{array, ?array} Section attributes and type-specific settings. */
     private function details(Request $request, ?Section $section = null): array
     {
         $rules = [
             'name' => ['required', 'string', 'max:100'],
+            'visibility' => ['sometimes', 'required', Rule::enum(SectionVisibility::class)],
+            'roles' => ['array', 'list'],
+            'roles.*' => ['string', 'distinct'],
             'slug' => ['bail', $section ? 'required' : 'nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::notIn([Section::dashboardSlug()])],
             'type' => [$section ? 'sometimes' : 'required', 'string', Rule::enum(SectionType::class)],
         ];
 
         if ($section) {
             $rules['slug'][] = Rule::unique(Section::class)->ignore($section);
-            $rules['is_active'] = ['boolean'];
             if ($section->type === SectionType::SupportHome) {
                 $rules['type'] = ['sometimes', Rule::in([SectionType::SupportHome->value])];
                 $rules['position'] = ['integer', 'in:0'];
@@ -244,9 +221,45 @@ class SectionController
             }
         }
 
-        return $request->validate($rules, [
+        $type = $request->input('type', $section?->type->value);
+        if ($type === SectionType::Forum->value) {
+            $rules['forum'] = [Rule::array(['allow_user_topics'])];
+            $rules['forum.allow_user_topics'] = ['boolean'];
+        } elseif ($type === SectionType::SystemFeed->value && $request->has('feed')) {
+            $rules['feed'] = [Rule::array(['channel', 'allow_reactions', 'allow_replies'])];
+            $rules['feed.channel'] = [
+                ...FeedSettings::CHANNEL_RULES,
+                Rule::unique(FeedSettings::class, 'channel')->ignore($section?->id, 'section_id'),
+            ];
+            $rules['feed.allow_reactions'] = ['boolean'];
+            $rules['feed.allow_replies'] = ['boolean'];
+        }
+
+        $input = $request->validate($rules, [
+            'feed.channel.regex' => 'Use lowercase letters separated by single hyphens.',
+            'feed.channel.unique' => 'This channel name is already in use.',
+            'feed.channel.required' => 'Enter a channel name.',
             'slug.alpha_dash' => 'Use letters, numbers, hyphens or underscores for the slug.',
             'slug.not_in' => 'This slug is reserved for the dashboard.',
         ]);
+
+        if (! $section) {
+            $input['visibility'] ??= SectionVisibility::Hidden->value;
+        }
+        if (! isset($input['visibility'])) {
+            unset($input['roles']);
+        } elseif ($input['visibility'] === SectionVisibility::Private->value) {
+            $input['roles'] ??= [];
+            if (array_diff($input['roles'], AnsletRoles::all(countUsers: false)->map->key()->all())) {
+                throw ValidationException::withMessages(['roles' => 'Choose roles available to this application.']);
+            }
+        } else {
+            $input['roles'] = [];
+        }
+
+        $settings = $input['forum'] ?? $input['feed'] ?? null;
+        unset($input['forum'], $input['feed']);
+
+        return [$input, $settings];
     }
 }

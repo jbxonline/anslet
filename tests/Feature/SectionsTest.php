@@ -62,7 +62,6 @@ it('saves a custom section slug and lists it after reload', function (string $ty
         'type' => $type,
         'slug' => 'quick-start',
         'position' => 99,
-        'is_active' => false,
     ])->assertRedirect(route('anslet.dashboard'));
 
     $this->assertDatabaseHas('anslet_sections', [
@@ -70,7 +69,7 @@ it('saves a custom section slug and lists it after reload', function (string $ty
         'type' => $type,
         'slug' => 'quick-start',
         'position' => 0,
-        'is_active' => true,
+        'visibility' => 'hidden',
     ]);
 
     $this->get(route('anslet.dashboard'))->assertSee('Added');
@@ -98,7 +97,7 @@ it('configures only the chosen section and updates its dashboard order and statu
         ->assertSee('value="Questions"', false)
         ->assertSee('value="questions"', false)
         ->assertSee('value="faq" selected', false)
-        ->assertSee('name="is_active" value="1" checked', false);
+        ->assertSee('name="visibility"', false)->assertDontSee('name="is_active"', false);
 
     $this->put($url, [
         'id' => $other->id,
@@ -106,18 +105,18 @@ it('configures only the chosen section and updates its dashboard order and statu
         'slug' => 'forum',
         'type' => 'forum',
         'position' => '10',
-        'is_active' => '0',
+        'visibility' => 'hidden',
     ])->assertRedirect('/ops/support');
 
     $this->assertDatabaseHas('anslet_sections', [
         'id' => $section->id, 'name' => 'Community', 'slug' => 'forum',
-        'type' => 'forum', 'position' => 10, 'is_active' => false,
+        'type' => 'forum', 'position' => 10, 'visibility' => 'hidden',
     ]);
     $this->get('/ops/support')->assertSee('Updated')
-        ->assertSeeInOrder(['News', '/customer/help/news', 'Community', 'Inactive', '/customer/help/forum'])
+        ->assertSeeInOrder(['News', '/customer/help/news', 'Community', 'Hidden', '/customer/help/forum'])
         ->assertSee(url($url.'/edit'));
     $this->get($url.'/edit')->assertOk()->assertSee('value="10"', false)
-        ->assertDontSee('name="is_active" value="1" checked', false);
+        ->assertSee('value="hidden" selected', false);
 });
 
 it('allows a section to keep its slug when renamed', /** @throws Throwable */ function (string $slug) {
@@ -128,7 +127,7 @@ it('allows a section to keep its slug when renamed', /** @throws Throwable */ fu
     expect($section->refresh()->name)->toBe('Payment help')
         ->and($section->slug)->toBe($slug)
         ->and($section->type)->toBe(SectionType::Faq)
-        ->and($section->is_active)->toBeTrue();
+        ->and($section->visibility)->toBeNull();
 })->with(['billing', 'customer-billing']);
 
 it('shows validation errors on the settings page and preserves saved data', /** @throws Throwable */ function () {
@@ -139,8 +138,8 @@ it('shows validation errors on the settings page and preserves saved data', /** 
 
     $this->from($edit)->put($update, [
         'name' => 'Renamed', 'slug' => $other->slug, 'type' => 'unknown',
-        'position' => -1, 'is_active' => 'invalid',
-    ])->assertRedirect($edit)->assertSessionHasErrors(['slug', 'type', 'position', 'is_active']);
+        'position' => -1, 'visibility' => 'invalid',
+    ])->assertRedirect($edit)->assertSessionHasErrors(['slug', 'type', 'position', 'visibility']);
     $this->get($edit)->assertOk()->assertSee('value="Renamed"', false)
         ->assertSee('value="orders"', false)->assertSee('id="slug-error"', false);
     $this->put($update, ['name' => '', 'slug' => ''])->assertSessionHasErrors(['name', 'slug']);

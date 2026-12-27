@@ -36,7 +36,7 @@ For independent locations, key `section_paths` by section slug. This example rea
 ],
 ```
 
-Active sections need distinct folders. The indexer rejects identical or overlapping source folders so one section cannot accidentally include another's articles.
+All sections need distinct folders. The indexer rejects identical or overlapping source folders so one section cannot accidentally include another's articles.
 
 Article paths are relative to the section folder. Changing `base_url` from `/anslet` to `/help` keeps the same folder, indexed paths and article IDs. If you change the slug, check the source folder in section settings before reindexing.
 
@@ -136,7 +136,7 @@ Run `php artisan migrate` followed by `php artisan anslet:knowledge-base:index` 
 The command scans nested `.md` and `.markdown` files, skipping hidden entries, symlinks, image directories and other extensions. It stores the folder tree in `anslet_knowledge_base_folders` and each page's path, slug, metadata, plain text and Markdown body in `anslet_knowledge_base_articles`. Pages read this snapshot, so file changes take effect on the next run.
 
 - Edits retain the article URL. Moving or deleting a file removes its old URL on the next run.
-- An empty folder clears that section's entries. For a path ending in `/{slug}`, a missing slug folder under an existing parent counts as empty. Inactive sections are excluded.
+- An empty folder clears that section's entries. For a path ending in `/{slug}`, a missing slug folder under an existing parent counts as empty. Hidden sections stay indexed for administrators.
 - A missing literal path or parent folder fails the command and preserves the previous index. Keep empty folders in Git with a `.gitkeep` file if needed. Use real repository directories for the configured paths. A symlink in place of a directory fails the command.
 
 ## Configure Scout

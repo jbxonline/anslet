@@ -1,6 +1,6 @@
 # Support Home
 
-Run `php artisan migrate`, open the Anslet dashboard and choose **Support Home**. Use the suggested name or choose your own. The usual slug rules apply. Visiting the configured `base_url` now opens Home for readers with access to at least one other active section. Administrators can also open an empty Home and follow the setup link.
+Run `php artisan migrate`, open the Anslet dashboard and choose **Support Home**. Use the suggested name or choose your own. The usual slug rules apply. Visiting the configured `base_url` now opens Home for readers in the chosen Home audience. Administrators can also open an empty Home and follow the setup link.
 
 ## What readers see
 
@@ -20,9 +20,9 @@ For example, an admin pins **Reset your password** and **Download an invoice**. 
 
 ## Section order
 
-Each installation can have one Support Home, active or inactive. Adding Home reserves position **0** and increases every other position by **1**, including inactive sections. New sections then follow the highest position. Ties retain their original order. Without Home, the usual default of **0** applies.
+Each installation can have one Support Home, visible or hidden. Adding Home reserves position **0** and increases every other position by **1**, including hidden sections. New sections then follow the highest position. Ties retain their original order. Without Home, the usual default of **0** applies.
 
-Home's type and position are fixed. To stop using it, deactivate it in settings. The base URL goes to the first available section again. Reactivating Home restores it without moving anything else.
+Home's type and position are fixed. To stop using it, set its access to **Hidden**. The base URL goes to the first available section again. Changing its audience back restores it without moving anything else.
 
 Reordering on the dashboard assigns consecutive positions starting at **0**. The submitted list must include every section exactly once, with Home first if configured.
 
@@ -30,9 +30,9 @@ The `anslet_support_home` row holds the heading and shortcuts. Section creation,
 
 ## Reader access
 
-The host defines [`anslet.read-section`](../../README.md#give-readers-access) for knowledge bases and FAQs. [Forums](../../README.md#forums), [Chat](../../README.md#chat-channels) and [System feeds](../../README.md#system-feeds) use each section's audience settings. If defined, `anslet.view-section` can further restrict access for non-admins.
+Choose a [section audience](../../README.md#give-readers-access) for Home independently of its sources. The host can further restrict each source through its reader gate. Upgraded Home sections with inherited access still require sign-in and at least one accessible source until an administrator chooses an audience.
 
-[Section access](../../src/Http/Middleware/EnsureCanViewSection.php) resolves active, readable sections once per request. The menu, base redirect, Home, [reader routes](../../routes/web.php) and legacy article redirects use that audience. A shortcut grants no access. Even administrators see only published answers on Home. Their FAQ section pages still include draft and editing tools.
+[Section access](../../src/Http/Middleware/EnsureCanViewSection.php) resolves visible sections once per request. The menu, base redirect, Home, [reader routes](../../routes/web.php) and legacy article redirects use that audience. A shortcut grants no access. Even administrators see only published answers on Home. Their FAQ section pages still include draft and editing tools.
 
 Home restricts Scout searches to readable knowledge base IDs and rechecks the database rows before rendering. FAQ searches match question text locally. Host pages that call Anslet's PHP APIs directly must enforce their own access rules.
 
@@ -44,7 +44,7 @@ Respect topic visibility, moderation and profile requirements before computing a
 
 ## Acceptance checks
 
-- Positions `0, 0, 7` become `1, 1, 8` plus Home at `0`. Check a failed slug, simultaneous adds, a concurrent ordinary add, direct type and position edits, deactivation and reactivation.
+- Positions `0, 0, 7` become `1, 1, 8` plus Home at `0`. Check a failed slug, simultaneous adds, a concurrent ordinary add, direct type and position edits, hiding and restoring Home.
 - Try an admin, a guest, a user with no sections, a forum-only user and two readers with different document access. Check custom base paths, navigation, direct links, and revoking access between requests. A permissive community gate alone must expose no guides or FAQs.
-- Put the newest article, a matching result and a pin in a restricted section. Verify no title, snippet, URL, count or missing result slot reveals it. Repeat with drafts, future dates, inactive sections, deleted pins and stale Scout hits.
+- Put the newest article, a matching result and a pin in a restricted section. Verify no title, snippet, URL, count or missing result slot reveals it. Repeat with drafts, future dates, hidden sections, deleted pins and stale Scout hits.
 - Check empty and undated libraries, repeat indexing, duplicate titles across sections and an unpublished FAQ. Verify keyboard navigation and a single-column phone layout.

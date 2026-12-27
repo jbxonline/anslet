@@ -6,8 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property int $section_id
- * @property string $visibility
- * @property list<string> $roles
  * @property bool $allow_user_topics
  */
 class ForumSettings extends Model
@@ -20,10 +18,10 @@ class ForumSettings extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['visibility', 'roles', 'allow_user_topics'];
+    protected $fillable = ['allow_user_topics'];
 
     protected function casts(): array
     {
-        return ['roles' => 'array', 'allow_user_topics' => 'boolean'];
+        return ['allow_user_topics' => 'boolean'];
     }
 }

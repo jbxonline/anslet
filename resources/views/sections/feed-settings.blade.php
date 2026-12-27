@@ -14,7 +14,6 @@
         <p class="hint">If you rename this channel, update your app’s calls to <code>Anslet::alert()</code>.</p>
     @endif
 
-    @include('anslet::sections.audience', ['key' => 'feed', 'audience' => $feed])
     <input type="hidden" name="feed[allow_reactions]" value="0">
     <label class="section-active">
         <input type="checkbox" name="feed[allow_reactions]" value="1" @checked(old('feed.allow_reactions', $feed?->allow_reactions))>

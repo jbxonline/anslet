@@ -56,14 +56,8 @@
                             @endif
                             @include('anslet::icon', ['type' => $section->type])
                             <div>
-                                @if ($section->is_active || $section->type === SectionType::Faq)
-                                    <a href="{{ route('anslet.sections.show', $section) }}">{{ $section->name }}</a>
-                                @else
-                                    <span>{{ $section->name }}</span>
-                                @endif
-                                @if (! $section->is_active)
-                                    <span class="status">Inactive</span>
-                                @endif
+                                <a href="{{ route('anslet.sections.show', $section) }}">{{ $section->name }}</a>
+                                <span class="status">{{ $section->visibility?->label() ?? ($section->type === SectionType::SupportHome ? 'Inherited' : 'Host access') }}</span>
                                 <p class="section-slug" title="{{ $sectionPath }}">{{ $sectionPath }}</p>
                             </div>
                         </div>

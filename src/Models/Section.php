@@ -3,6 +3,7 @@
 namespace Anslet\Models;
 
 use Anslet\Enums\SectionType;
+use Anslet\Enums\SectionVisibility;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,8 +19,8 @@ use Throwable;
  * @property string $slug
  * @property SectionType $type
  * @property int $position
- * @property bool $is_active
- * @property ?ChatSettings $chatSettings
+ * @property ?SectionVisibility $visibility
+ * @property list<string>|null $roles
  * @property ?ForumSettings $forumSettings
  * @property ?FeedSettings $feedSettings
  */
@@ -27,13 +28,14 @@ class Section extends Model
 {
     protected $table = 'anslet_sections';
 
-    protected $fillable = ['name', 'type', 'slug', 'position', 'is_active'];
+    protected $fillable = ['name', 'type', 'slug', 'position', 'visibility', 'roles'];
 
     protected function casts(): array
     {
         return [
             'type' => SectionType::class,
-            'is_active' => 'boolean',
+            'visibility' => SectionVisibility::class,
+            'roles' => 'array',
         ];
     }
 
@@ -54,7 +56,7 @@ class Section extends Model
     {
         return $this->faqs()
             ->where('is_published', true)
-            ->whereHas('section', fn ($query) => $query->where('type', SectionType::Faq)->where('is_active', true));
+            ->whereHas('section', fn ($query) => $query->where('type', SectionType::Faq));
     }
 
     /** @return HasOne<ForumSettings, $this> */
@@ -67,12 +69,6 @@ class Section extends Model
     public function topics(): HasMany
     {
         return $this->hasMany(ForumTopic::class);
-    }
-
-    /** @return HasOne<ChatSettings, $this> */
-    public function chatSettings(): HasOne
-    {
-        return $this->hasOne(ChatSettings::class);
     }
 
     /** @return HasMany<ChatMessage, $this> */
@@ -128,10 +124,19 @@ class Section extends Model
         return $slug === '' ? 'section' : Str::substr($slug, 0, 255);
     }
 
-    /** @throws Throwable */
-    public static function add(string $name, SectionType $type, ?string $slug = null): self
-    {
-        return DB::transaction(function () use ($name, $type, $slug) {
+    /**
+     * @param  list<string>  $roles
+     *
+     * @throws Throwable
+     */
+    public static function add(
+        string $name,
+        SectionType $type,
+        ?string $slug = null,
+        ?SectionVisibility $visibility = null,
+        array $roles = [],
+    ): self {
+        return DB::transaction(function () use ($name, $type, $slug, $visibility, $roles) {
             SupportHomeSettings::lockForSectionChange();
             $hasHome = static::hasHome();
             $position = 0;
@@ -146,12 +151,12 @@ class Section extends Model
                 $position = static::query()->max('position') + 1;
             }
 
-            return static::createWithSlug(compact('name', 'type', 'position'), $slug);
+            return static::createWithSlug(compact('name', 'type', 'position', 'visibility', 'roles'), $slug);
         }, 5);
     }
 
     /**
-     * @param  list<int>  $order  All section IDs in display order, including inactive sections.
+     * @param  list<int>  $order  All section IDs in display order, including hidden sections.
      *
      * @throws ValidationException If the list has changed or Support Home would move.
      * @throws Throwable

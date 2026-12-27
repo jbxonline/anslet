@@ -15,7 +15,7 @@ class MentionController
 {
     public function suggestions(Request $request, Section $section): JsonResponse
     {
-        abort_unless($section->is_active && $section->type->isInteractive(), 404);
+        abort_unless($section->type->isInteractive(), 404);
         abort_unless(Profile::forUser($request->user())->canInteract(), 403);
         $input = $request->validate(['query' => ['nullable', 'string', 'max:100']]);
 

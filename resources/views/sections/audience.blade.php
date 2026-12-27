@@ -1,39 +1,33 @@
 @use('Illuminate\Support\Facades\Gate')
 @php
-    $visibility = $audience?->visibility ?? (($legacy ?? false) ? 'host' : 'private');
-    $selectedRoles = old($key) !== null ? (array) old("$key.roles", []) : ($audience?->roles ?? []);
+    $visibility = old('visibility', $section ? $section->visibility?->value : 'hidden');
+    $selectedRoles = session()->hasOldInput('visibility') ? (array) old('roles', []) : ($section?->roles ?? []);
 @endphp
-<label for="{{ $key }}-visibility">Who can access this {{ $key === 'chat' ? 'channel' : $key }}?</label>
-<select name="{{ $key }}[visibility]" id="{{ $key }}-visibility">
-    @foreach (['private' => 'Private', 'public' => 'Public', 'host' => 'Host application'] as $value => $label)
-        @if ($value !== 'host' || $visibility === 'host')
-            <option value="{{ $value }}" @selected(old("$key.visibility", $visibility) === $value)>{{ $label }}</option>
-        @endif
-    @endforeach
-</select>
-<p class="hint audience-public">All signed-in users can read this {{ match ($key) {
-    'forum' => 'forum and reply to open topics',
-    'chat' => 'channel',
-    'feed' => 'feed',
-} }}.</p>
-<div class="audience-private">
-    <p class="hint">Admins and anyone with a selected role can enter. Leave all unchecked for admins only.</p>
-    @if ($audienceRoles->isNotEmpty())
-        <fieldset class="audience-roles">
-            <legend>Allowed roles</legend>
-            @foreach ($audienceRoles as $role)
-                <label class="section-active">
-                    <input type="checkbox" name="{{ $key }}[roles][]" value="{{ $role->key() }}" @checked(in_array($role->key(), $selectedRoles, true))>
-                    <span>{{ $role->display_name }}@if ($role->name && $role->name !== $role->display_name) ({{ $role->name }})@endif</span>
-                </label>
-            @endforeach
-        </fieldset>
-    @else
-        <p class="hint">No roles available yet.</p>
+<fieldset class="audience-settings">
+    <legend>Access</legend>
+    @if ($errors->hasAny(['visibility', 'roles', 'roles.*']))
+        <p class="error" role="alert">{{ $errors->first('visibility') ?: $errors->first('roles') ?: $errors->first('roles.*') }}</p>
     @endif
-</div>
-@if (Gate::has('anslet.view-section'))
-    <p class="hint">Your application’s access rules also apply.</p>
-@elseif ($visibility === 'host')
-    <p class="hint audience-host">Only admins have access until your application grants it.</p>
-@endif
+    @include('anslet::sections.visibility')
+    <div id="visibility-help" aria-live="polite">
+        <p class="hint audience-public">Anyone can read and search, including past conversations. Sign-in is required to participate.</p>
+        <p class="hint audience-registered">Anyone signed in can read this section and its history.</p>
+        <p class="hint audience-hidden">Only admins can open this section from the dashboard. It stays out of navigation and Support Home.</p>
+        <p class="hint audience-legacy">Choose an audience to replace the previous access rules.</p>
+        <p class="hint audience-private">Admins and anyone with at least one selected role can read this section and its history.</p>
+        @if (Gate::has('anslet.read-section') || Gate::has('anslet.view-section'))
+            <p class="hint">Your application’s access rules also apply.</p>
+        @endif
+    </div>
+    <fieldset class="audience-roles audience-private">
+        <legend>Allowed roles</legend>
+        @forelse ($audienceRoles as $role)
+            <label class="section-active">
+                <input type="checkbox" name="roles[]" value="{{ $role->key() }}" @checked(in_array($role->key(), $selectedRoles, true))>
+                <span>{{ $role->display_name }}{{ $role->name && $role->name !== $role->display_name ? ' ('.$role->name.')' : '' }}</span>
+            </label>
+        @empty
+            <p class="hint">No roles available yet. Only admins will have access.</p>
+        @endforelse
+    </fieldset>
+</fieldset>

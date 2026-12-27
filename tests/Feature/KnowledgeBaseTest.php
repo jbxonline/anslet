@@ -597,7 +597,7 @@ it('limits browsing, search and direct links to the selected section', /** @thro
     $this->get($this->index.'?query=Password')->assertSee('No matching articles');
 })->with(['database', 'collection']);
 
-it('populates Scout on a driver switch and removes inactive sections from both indexes', function () {
+it('populates Scout on a driver switch and removes deleted documents from both indexes', function () {
     config(['anslet.knowledge_base.path' => $this->path, 'scout.prefix' => 'host_']);
     File::put($this->folder.'/start.md', "# Welcome\n\n**Hello**");
     $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
@@ -621,7 +621,7 @@ it('populates Scout on a driver switch and removes inactive sections from both i
     $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
 
     $engine->shouldReceive('delete')->once()->withArgs(fn ($articles) => $articles->sole()->id === $id);
-    $this->section->forceFill(['is_active' => false])->save();
+    File::delete($this->folder.'/start.md');
     $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
     $this->assertDatabaseCount('anslet_knowledge_base_articles', 0);
 });
@@ -694,8 +694,8 @@ it('protects search and article requests after access is revoked and rejects oth
     $this->get($otherUrl.'/intro.md')->assertNotFound();
     $this->get(route('anslet.sections.show', $other).'/browse/team')->assertNotFound();
     $this->get(route('anslet.sections.show', $other).'/read/intro')->assertNotFound();
-    $this->section->forceFill(['is_active' => false])->save();
-    $this->get($this->index)->assertNotFound();
+    $this->section->forceFill(['visibility' => 'hidden'])->save();
+    $this->get($this->index)->assertOk();
     $this->get($this->index.'/intro.md')->assertNotFound();
     $this->get($this->index.'/browse/team')->assertNotFound();
     $this->get($this->index.'/read/intro')->assertNotFound();

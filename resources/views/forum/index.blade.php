@@ -11,49 +11,21 @@
                     @include('anslet::icon', ['type' => $section->type])
                     {{ $section->name }}
                 </h1>
-                @include('anslet::forum.audience')
+                <p class="forum-audience">@include('anslet::sections.audience-label', ['kind' => 'forum'])</p>
             </div>
             @if ($canStart)
                 <a class="button" href="{{ route('anslet.topics.create', $section) }}">+ New topic</a>
-            @else
+            @elseif ($profile)
                 <p class="hint">Only admins can start topics.</p>
             @endif
         </div>
-        @unless ($profile->isComplete())
-            @include('anslet::sections.profile-prompt')
-        @endunless
+        @includeWhen($profile && ! $profile->isComplete(), 'anslet::sections.profile-prompt')
         @php
             $search = $query === '' ? [] : ['query' => $query];
             $filter = $archived ? ['archived' => 1] : ($following ? ['following' => 1] : []);
         @endphp
         <section class="panel" aria-label="Forum topics">
-            <div class="forum-toolbar">
-                <nav class="forum-tabs" aria-label="Topic lists">
-                    <a href="{{ route('anslet.sections.show', [$section] + $search) }}" @unless ($archived || $following) aria-current="page" @endunless><span>Active<span class="tab-label"> topics</span></span></a>
-                    <a href="{{ route('anslet.sections.show', [$section, 'following' => 1] + $search) }}" @if ($following) aria-current="page" @endif>Following</a>
-                    <a href="{{ route('anslet.sections.show', [$section, 'archived' => 1] + $search) }}" @if ($archived) aria-current="page" @endif>Archived</a>
-                    @if ($admin)
-                        <a href="{{ route('anslet.topics.reports', $section) }}">Reports @if ($reportCount)<span class="count">{{ $reportCount }}</span>@endif</a>
-                    @endif
-                </nav>
-                <form role="search" class="forum-search" action="{{ route('anslet.sections.show', $section) }}">
-                    @foreach ($filter as $key => $value)
-                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                    @endforeach
-                    <input type="search" name="query" aria-label="Search topics and messages" placeholder="Search discussions" maxlength="200" value="{{ $query }}">
-                    <button aria-label="Search">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
-                        </svg>
-                    </button>
-                </form>
-            </div>
-            @error('query')
-                <p class="error panel-head">{{ $message }}</p>
-            @enderror
-            @if ($query !== '')
-                <p class="search-summary">Results for “{{ $query }}” <a href="{{ route('anslet.sections.show', [$section] + $filter) }}">Clear search</a></p>
-            @endif
+            @include('anslet::forum.toolbar')
             @forelse ($topics as $topic)
                 @php
                     $author = $authors->get($topic->openingMessage->user_id);
@@ -80,7 +52,7 @@
                         </h2>
                         <div class="topic-meta">
                             <span>{{ $topic->openingMessage->is_hidden ? 'Opening message hidden' : 'Started by '.$name }}</span>
-                            @if ($topic->unread_count)
+                            @if ($profile && $topic->unread_count)
                                 <span class="status unread">{{ $topic->unread_count }} unread</span>
                             @endif
                             @if ($topic->accepted_message_id)
@@ -91,7 +63,7 @@
                             @elseif ($topic->is_read_only)
                                 <span class="status">Read-only</span>
                             @endif
-                            @if ($topic->is_subscribed && ! $following)
+                            @if ($profile && $topic->is_subscribed && ! $following)
                                 <span class="status">Following</span>
                             @endif
                         </div>

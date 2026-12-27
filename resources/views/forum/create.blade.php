@@ -25,7 +25,7 @@
             @error('message')
                 <p class="error" id="message-error">{{ $message }}</p>
             @enderror
-            @include('anslet::forum.audience')
+            <p class="forum-audience">@include('anslet::sections.audience-label', ['kind' => 'forum'])</p>
             @if ($admin)
                 <label class="section-active">
                     <input type="checkbox" name="is_pinned" value="1" @checked(old('is_pinned'))>

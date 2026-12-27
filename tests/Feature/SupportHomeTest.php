@@ -39,12 +39,12 @@ function homeAnswer(Section $section, string $question): Faq
     return $faq;
 }
 
-it('shifts all positions exactly once, including ties, gaps and inactive sections', /** @throws Throwable */ function () {
+it('shifts all positions exactly once, including ties, gaps and hidden sections', /** @throws Throwable */ function () {
     $first = Section::add('Forum', SectionType::Forum);
-    Section::add('Old', SectionType::Chat)->update(['is_active' => false]);
+    Section::add('Old', SectionType::Chat)->update(['visibility' => 'hidden']);
     Section::add('News', SectionType::SystemFeed)->update(['position' => 7]);
     $store = route('anslet.sections.store');
-    $details = ['name' => 'Start', 'type' => 'support_home', 'position' => 99];
+    $details = ['name' => 'Start', 'type' => 'support_home', 'position' => 99, 'visibility' => 'registered'];
 
     $this->get('/ops/support')->assertSee('value="support_home"', false);
     $this->post($store, $details + ['slug' => 'forum'])->assertSessionHasErrors('slug');
@@ -67,12 +67,12 @@ it('shifts all positions exactly once, including ties, gaps and inactive section
         'name' => 'Forum', 'slug' => 'forum', 'type' => 'support_home', 'position' => 0,
     ])->assertSessionHasErrors(['type', 'position']);
 
-    $this->put($update, $fields + ['is_active' => 0])->assertRedirect('/ops/support');
+    $this->put($update, $fields + ['visibility' => 'hidden'])->assertRedirect('/ops/support');
     $this->get('/customer/help')->assertRedirect('/customer/help/forum');
-    $this->get($this->home)->assertNotFound();
+    $this->get($this->home)->assertOk();
     $this->post($store, $details + ['slug' => 'second'])->assertSessionHasErrors('type');
     Section::add('More', SectionType::Faq);
-    $this->put($update, $fields + ['is_active' => 1])->assertRedirect('/ops/support');
+    $this->put($update, $fields + ['visibility' => 'registered'])->assertRedirect('/ops/support');
     $this->get('/customer/help')->assertRedirect($this->home);
     expect(Section::inDisplayOrder()->pluck('position')->all())->toBe([0, 1, 1, 8, 9]);
 });
@@ -111,7 +111,7 @@ it('recomputes the audience once per request for different readers with matching
 
 it('only shows an empty Home to admins and inherits access without granting other sections', /** @throws Throwable */ function () {
     Section::add('Start', SectionType::SupportHome);
-    $this->get($this->home)->assertOk()->assertSee('How can we help?')->assertSee('Add or activate a section')
+    $this->get($this->home)->assertOk()->assertSee('How can we help?')->assertSee('Add a section or change access')
         ->assertDontSee('role="search"', false);
     Section::add('Internal', SectionType::KnowledgeBase);
     Section::add('Staff', SectionType::Faq);
@@ -124,7 +124,7 @@ it('only shows an empty Home to admins and inherits access without granting othe
     $this->get('/customer/help')->assertRedirect($this->home);
     $this->get($this->home)->assertOk()->assertSeeText('Community')->assertDontSee('profile-prompt"', false)
         ->assertDontSee('role="search"', false)->assertDontSee('Internal')->assertDontSee('Staff')->assertDontSee('Releases');
-    $forum->update(['is_active' => false]);
+    $forum->update(['visibility' => 'hidden']);
     $this->get($this->home)->assertForbidden();
 });
 
@@ -237,7 +237,7 @@ it('resolves shortcuts in editorial order and hides stale targets on the next re
     File::delete($folder.'/open.md');
     $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
     $answer->forceFill(['is_published' => false])->save();
-    $team->update(['is_active' => false]);
+    $team->update(['visibility' => 'hidden']);
     $this->actingAsAdmin()->get($this->home)->assertDontSee('Start here')->assertDontSee('Welcome aboard')
         ->assertDontSee('Get my invoice?')->assertDontSee('Members');
     $this->get($edit)->assertSee('This shortcut is unavailable');
@@ -294,4 +294,35 @@ it('paginates matching questions without sending a search to an inaccessible lib
     $this->actingAs($this->reader)->get($this->home.'?query=question')->assertOk()
         ->assertSee('Question 10?')->assertDontSee('Question 11?')->assertSee('questions=2');
     $this->get($this->home.'?query=question&questions=2')->assertSee('Question 11?')->assertDontSee('Question 10?');
+});
+
+it('limits guest search, shortcuts and article links to public sources and enforces later changes', /** @throws Throwable */ function () {
+    $home = Section::add('Start', SectionType::SupportHome);
+    $home->update(['visibility' => 'public']);
+    $faq = Section::add('Accounts', SectionType::Faq);
+    $faq->update(['visibility' => 'public']);
+    homeAnswer($faq, 'Join as a customer?');
+    $faq->faqs()->save(new Faq(['question' => 'Join draft?', 'answer' => 'Not yet']));
+    $team = Section::add('Staff', SectionType::Faq);
+    $team->update(['visibility' => 'registered']);
+    $secret = homeAnswer($team, 'Join as staff?');
+    $guides = Section::add('Guides', SectionType::KnowledgeBase);
+    $guides->update(['visibility' => 'public']);
+    $folder = base_path($this->root.'/guides/team');
+    File::ensureDirectoryExists($folder);
+    File::put($folder.'/join.md', "# Join a team\n\nMembers guide.");
+    $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
+    SupportHomeSettings::query()->findOrFail(1)->update(['shortcuts' => ['faq:'.$secret->id]]);
+
+    $this->actingAsGuest()->get($this->home)->assertOk()->assertSee('Join as a customer?')
+        ->assertDontSee('Join as staff?')->assertDontSee('Join draft?')->assertDontSee('Start here');
+    $this->get($this->home.'?query=join')->assertOk()->assertSee('Join as a customer?')->assertSee('Join a team')
+        ->assertDontSee('Join as staff?')->assertDontSee('Join draft?');
+    $this->get('/customer/help/accounts')->assertOk()->assertSee('Join as a customer?')->assertDontSee('Join draft?');
+    $this->get('/customer/help/guides/browse/team')->assertOk()->assertSee('Join a team');
+    $this->get('/customer/help/guides/read/team/join')->assertOk()->assertSee('Members guide.');
+    $guides->update(['visibility' => 'hidden']);
+    $this->get('/customer/help/guides/read/team/join')->assertRedirect('/sign-in');
+    $this->get($this->home.'?query=join')->assertDontSee('Join a team');
+    $this->actingAs($this->reader)->get($this->home)->assertSee('Join as staff?')->assertSee('Start here');
 });

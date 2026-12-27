@@ -26,13 +26,13 @@ it('saves the dashboard order and uses it for the menu and entry point without H
     $this->get('/customer/help')->assertRedirect('/customer/help/guides');
 });
 
-it('pins Home and reorders all other sections including inactive ones, ties and gaps', /** @throws Throwable */ function (bool $active) {
+it('pins Home and reorders all other sections including hidden ones, ties and gaps', /** @throws Throwable */ function (bool $hidden) {
     $billing = Section::add('Billing', SectionType::Faq);
     $home = Section::add('Start', SectionType::SupportHome);
-    $home->update(['is_active' => $active]);
+    $home->update(['visibility' => $hidden ? 'hidden' : 'registered']);
     $this->get('/ops/support')->assertDontSee('aria-label="Move Billing"', false);
     $archive = Section::add('Archive', SectionType::Chat);
-    $archive->update(['position' => 1, 'is_active' => false]);
+    $archive->update(['position' => 1, 'visibility' => 'hidden']);
     $news = Section::add('News', SectionType::SystemFeed);
     $news->update(['position' => 9]);
 
@@ -44,14 +44,14 @@ it('pins Home and reorders all other sections including inactive ones, ties and 
 
     expect(Section::inDisplayOrder()->pluck('position', 'slug')->all())
         ->toBe(['start' => 0, 'news' => 1, 'archive' => 2, 'billing' => 3])
-        ->and($archive->refresh()->is_active)->toBeFalse();
+        ->and($archive->refresh()->visibility->value)->toBe('hidden');
     $this->get('/ops/support')->assertSeeInOrder(['Configure Start', 'Configure News', 'Configure Archive', 'Configure Billing']);
-    $this->get('/customer/help')->assertRedirect($active ? '/customer/help/start' : '/customer/help/news');
+    $this->get('/customer/help')->assertRedirect($hidden ? '/customer/help/news' : '/customer/help/start');
 })->with([true, false]);
 
 it('rejects moving Home and invalid or outdated lists without changing any position', /** @throws Throwable */ function () {
     $home = Section::add('Start', SectionType::SupportHome);
-    $home->update(['is_active' => false]);
+    $home->update(['visibility' => 'hidden']);
     $one = Section::add('One', SectionType::Chat);
     $two = Section::add('Two', SectionType::Faq);
     $two->update(['position' => 7]);

@@ -7,6 +7,7 @@ use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\FeedEntry;
 use Anslet\Models\FeedReply;
 use Anslet\Models\Section;
+use Anslet\Support\ConversationContext;
 use Anslet\Support\FeedReactions;
 use Anslet\Support\MessageMarkdown;
 use Anslet\Support\Profile;
@@ -33,10 +34,10 @@ class FeedController
 
         return view('anslet::feed.index', [
             'thread' => $thread,
-            'context' => $thread ? $this->replyContext($request, $section, $thread) : null,
+            'context' => $thread ? ConversationContext::fingerprint($request, $section, $thread->id) : null,
             'replies' => $replies,
             'authors' => $thread ? Profile::participants($replies->getCollection()->pluck('user_id'), $request->user()) : collect(),
-            'profile' => Profile::forUser($request->user()),
+            'profile' => $request->user() ? Profile::forUser($request->user()) : null,
         ] + $this->timeline($request, $section));
     }
 
@@ -58,7 +59,7 @@ class FeedController
         $this->ensureFeed($section);
         /** @var FeedEntry $thread */
         $thread = $section->feedEntries()->findOrFail($entry);
-        $this->checkReplyContext($request, $section, $thread);
+        ConversationContext::check($request, $section, $thread->id);
         $input = $request->validate(['after' => ['required', 'integer', 'min:0']]);
         $messages = $thread->replies()->where('id', '>', $input['after'])->orderBy('id')->limit(self::REPLY_PAGE_SIZE)->get();
 
@@ -69,7 +70,7 @@ class FeedController
                 'authors' => Profile::participants($messages->pluck('user_id'), $request->user()),
             ])->render(),
             'more' => $messages->count() === self::REPLY_PAGE_SIZE,
-            'open' => $section->feedSettings->allow_replies && Profile::forUser($request->user())->canInteract(),
+            'open' => $request->user() && $section->feedSettings->allow_replies && Profile::forUser($request->user())->canInteract(),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -81,7 +82,7 @@ class FeedController
             abort_unless($section->feedSettings?->allow_replies && Profile::forUser($request->user())->canInteract(), 403);
             /** @var FeedEntry $thread */
             $thread = $section->feedEntries()->findOrFail($entry);
-            $this->checkReplyContext($request, $section, $thread);
+            ConversationContext::check($request, $section, $thread->id);
             $input = $request->validate(['message' => FeedEntry::MESSAGE_RULES]);
             $thread->replies()->save(new FeedReply([
                 'user_id' => (string) $request->user()->getAuthIdentifier(),
@@ -116,21 +117,7 @@ class FeedController
 
     private function ensureFeed(Section $section): void
     {
-        abort_unless($section->is_active && $section->type === SectionType::SystemFeed, 404);
-    }
-
-    private function replyContext(Request $request, Section $section, FeedEntry $thread): string
-    {
-        return hash('sha256', serialize([
-            $thread->id, $request->user()->getAuthIdentifier(),
-            $section->feedSettings->visibility, $section->feedSettings->roles,
-        ]));
-    }
-
-    private function checkReplyContext(Request $request, Section $section, FeedEntry $thread): void
-    {
-        // A private draft must not silently go to a wider audience after a settings change.
-        abort_if($request->has('context') && $request->input('context') !== $this->replyContext($request, $section, $thread), 409);
+        abort_unless($section->type === SectionType::SystemFeed, 404);
     }
 
     private function lockFeed(Section $section): Section
@@ -153,7 +140,7 @@ class FeedController
             'feed' => $section->feedSettings,
             'markdown' => new MessageMarkdown,
             'entries' => $entries,
-            'reactions' => FeedReactions::summary($entries->getCollection()->pluck('id')->all(), (string) $request->user()->getAuthIdentifier()),
+            'reactions' => FeedReactions::summary($entries->getCollection()->pluck('id')->all(), $request->user()?->getAuthIdentifier()),
         ];
     }
 }

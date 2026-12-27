@@ -4,6 +4,7 @@ namespace Anslet\Support;
 
 use Anslet\Models\ProfileRecord;
 use Anslet\Models\Section;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -56,7 +57,7 @@ final readonly class Profile
     }
 
     /** @return Collection<int|string, self> */
-    public static function participants(Collection $ids, Authenticatable $viewer): Collection
+    public static function participants(Collection $ids, ?Authenticatable $viewer): Collection
     {
         if ($ids->isEmpty()) {
             return collect();
@@ -68,7 +69,13 @@ final readonly class Profile
                 ->map(self::fromRecord(...));
         }
 
-        if (! $viewer instanceof Model || ! $viewer->exists) {
+        if (! $viewer) {
+            $provider = auth()->getProvider();
+            if (! $provider instanceof EloquentUserProvider) {
+                return collect();
+            }
+            $viewer = $provider->createModel();
+        } elseif (! $viewer instanceof Model || ! $viewer->exists) {
             return collect([$viewer->getAuthIdentifier() => self::forUser($viewer)]);
         }
 

@@ -243,6 +243,7 @@ th { font-size: 13px; background: var(--subtle); padding-block: 12px; color: var
 .section-list { container-type: inline-size }
 .sections :is(th, td):first-child { padding-right: 0 }
 .section-name > div { min-width: 0 }
+.section-name .status { display: inline-block; vertical-align: middle; margin: 2px 0; font-size: 12px }
 .section-slug { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 13px/1.5 ui-monospace, monospace; color: var(--muted) }
 .section-type { width: 158px; padding-inline: 12px }
 td.section-type { font-size: 14px; font-weight: 400; color: var(--muted) }
@@ -500,15 +501,16 @@ button.danger:hover { background: #931934 }
 .home-shortcuts label { display: block; margin-top: 12px }
 .home-shortcuts select { text-overflow: ellipsis }
 form:not(:has([value="forum"]:checked)) .forum-settings,
-form:not(:has([value="chat"]:checked)) .chat-settings,
 form:not(:has([value="system_feed"]:checked)) .feed-settings,
 .audience-settings:not(:has([value="private"]:checked)) .audience-private,
 .audience-settings:not(:has([value="public"]:checked)) .audience-public,
-.audience-settings:not(:has([value="host"]:checked)) .audience-host { display: none }
+.audience-settings:not(:has([value="registered"]:checked)) .audience-registered,
+.audience-settings:not(:has([value="hidden"]:checked)) .audience-hidden,
+.audience-settings:not(:has(option:disabled:checked)) .audience-legacy { display: none }
 .audience-settings { border-block: 1px solid var(--line); padding: 12px 0 20px; overflow-wrap: anywhere }
 .audience-settings > legend { padding-right: 10px; font-size: 16px; font-weight: 650 }
 .audience-settings .hint { margin-top: 6px }
-.audience-settings > .section-active, [for=feed-visibility] { display: flex; margin-top: 18px }
+.audience-settings > .section-active { display: flex; margin-top: 18px }
 .audience-settings input[type=checkbox] { flex: none }
 .audience-roles { margin: 14px 0 0; max-height: 206px; overflow: auto }
 .audience-roles label { padding: 6px 2px; font-weight: 450 }

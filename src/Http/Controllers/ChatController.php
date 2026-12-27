@@ -8,6 +8,7 @@ use Anslet\Models\ChatMessage;
 use Anslet\Models\ChatReader;
 use Anslet\Models\Mention;
 use Anslet\Models\Section;
+use Anslet\Support\ConversationContext;
 use Anslet\Support\MessageHistory;
 use Anslet\Support\MessageMarkdown;
 use Anslet\Support\Profile;
@@ -24,8 +25,8 @@ class ChatController
 {
     public function index(Request $request, Section $section): View
     {
-        $profile = Profile::forUser($request->user());
-        if (! $profile->canInteract()) {
+        $profile = $request->user() ? Profile::forUser($request->user()) : null;
+        if ($profile && ! $profile->canInteract()) {
             return view('anslet::sections.community', compact('section', 'profile'));
         }
 
@@ -35,7 +36,7 @@ class ChatController
             'section' => $section,
             'profile' => $profile,
             'page' => $page,
-            'context' => $this->context($request, $section),
+            'context' => ConversationContext::fingerprint($request, $section),
         ] + $this->conversation($request, $section, $page->getCollection()->reverse()));
     }
 
@@ -83,24 +84,15 @@ class ChatController
 
     private function ensureChannel(Request $request, Section $section): void
     {
-        abort_unless($section->is_active && $section->type === SectionType::Chat, 404);
-        abort_unless(Profile::forUser($request->user())->canInteract(), 403);
-        abort_if($request->has('context') && $request->input('context') !== $this->context($request, $section), 409);
-    }
-
-    private function context(Request $request, Section $section): string
-    {
-        // Stop an open composer if the slug is reused, the account switches or the audience changes.
-        return hash('sha256', serialize([
-            $section->id, $request->user()->getAuthIdentifier(),
-            $section->chatSettings?->visibility, $section->chatSettings?->roles,
-        ]));
+        abort_unless($section->type === SectionType::Chat, 404);
+        abort_if($request->user() && ! Profile::forUser($request->user())->canInteract(), 403);
+        ConversationContext::check($request, $section);
     }
 
     /** @param Collection<int, ChatMessage> $messages */
     private function conversation(Request $request, Section $section, Collection $messages): array
     {
-        if ($messages->isNotEmpty()) {
+        if ($request->user() && $messages->isNotEmpty()) {
             ChatReader::markRead($section, (string) $request->user()->getAuthIdentifier(), $messages->last()->id);
         }
 

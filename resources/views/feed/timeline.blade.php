@@ -1,14 +1,20 @@
 @use('Anslet\Http\Middleware\EnsureAdmin')
 @use('Anslet\Support\FeedReactions')
-@php($page = request()->only('cursor'))
+@php
+    $page = request()->only('cursor');
+    $canReact = auth()->check() && $feed?->allow_reactions;
+@endphp
 @forelse ($entries as $update)
+    @php
+        $showThread = $update->replies_count || (auth()->check() && $feed->allow_replies);
+    @endphp
     <article class="feed-entry" id="update-{{ $update->id }}" data-update="{{ $update->id }}"
              @if ($update->is($thread ?? null)) aria-current="true" @endif>
         <time datetime="{{ $update->created_at->toAtomString() }}">{{ $update->created_at->format('M j, Y · H:i') }}</time>
         <div class="markdown" dir="auto">{{ $markdown->render($update->message) }}</div>
-        @if ($feed->allow_reactions || isset($reactions[$update->id]) || $feed->allow_replies || $update->replies_count)
+        @if ($canReact || isset($reactions[$update->id]) || $showThread)
             <div class="feed-actions">
-                @if ($feed->allow_reactions)
+                @if ($canReact)
                     <form class="reactions" method="post" action="{{ route('anslet.feed.react', [$section, $update] + $page) }}" aria-label="Reactions">
                         @csrf
                         @foreach (FeedReactions::OPTIONS as $label => $emoji)
@@ -28,7 +34,7 @@
                 @endif
                 @if ($update->is($thread ?? null))
                     <a href="{{ route('anslet.sections.show', [$section] + $page) }}#update-{{ $update->id }}">Hide thread</a>
-                @elseif ($feed->allow_replies || $update->replies_count)
+                @elseif ($showThread)
                     <a href="{{ route('anslet.feed.thread', [$section, $update] + $page) }}#thread">
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z"/>

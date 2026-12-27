@@ -3,7 +3,6 @@
 use Anslet\Enums\SectionType;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Models\ChatMessage;
-use Anslet\Models\ChatSettings;
 use Anslet\Models\ForumSettings;
 use Anslet\Models\ForumTopic;
 use Anslet\Models\Mention;
@@ -28,9 +27,10 @@ beforeEach(/** @throws Throwable */ function () {
     $this->lee = User::query()->forceCreate(['name' => 'Lee Jones', 'handle' => '@Lee_2', 'email' => 'lee@example.test', 'password' => 'unused']);
     $this->sam = User::query()->forceCreate(['name' => 'Sam <Smith>', 'handle' => 'sam', 'email' => 'sam@example.test', 'password' => 'unused']);
     $this->chat = Section::add('Lounge', SectionType::Chat);
-    $this->chat->chatSettings()->save(new ChatSettings(['visibility' => 'public', 'roles' => []]));
+    $this->chat->update(['visibility' => 'public']);
     $this->forum = Section::add('Feedback', SectionType::Forum);
-    $this->forum->forumSettings()->save(new ForumSettings(['visibility' => 'public', 'roles' => [], 'allow_user_topics' => true]));
+    $this->forum->update(['visibility' => 'public']);
+    $this->forum->forumSettings()->save(new ForumSettings(['allow_user_topics' => true]));
     $this->channel = '/customer/help/lounge';
     $this->topics = '/customer/help/feedback/topics';
     $this->bell = '/customer/help/account/notifications';
@@ -52,8 +52,8 @@ it('offers only support names and handles in all three composers and checks the 
     $this->getJson($url.'?query[]=bad')->assertUnprocessable();
     Section::add('Articles', SectionType::Faq);
     $this->getJson('/customer/help/articles/mentions')->assertNotFound();
-    $this->chat->update(['is_active' => false]);
-    $this->getJson($url)->assertNotFound();
+    $this->chat->update(['visibility' => 'hidden']);
+    $this->actingAs($this->lee)->getJson($url)->assertForbidden();
     $this->actingAsGuest()->getJson($url)->assertUnauthorized();
     $this->getJson($this->bell)->assertUnauthorized();
     $this->postJson($this->bell.'/1')->assertUnauthorized();
@@ -132,7 +132,7 @@ it('links opening posts and replies, hides moderated alerts and keeps other noti
 
 it('checks the recipient role and the host gate for suggestions, direct mentions, the bell and stale clicks', /** @throws Throwable */ function () {
     $team = AnsletRoles::create(['display_name' => 'Testers']);
-    $this->chat->chatSettings()->firstOrFail()->update(['visibility' => 'private', 'roles' => [$team->key()]]);
+    $this->chat->update(['visibility' => 'private', 'roles' => [$team->key()]]);
     AnsletRoles::assign($this->lee, $team);
     $url = $this->channel.'/mentions';
     $this->getJson($url)->assertJsonCount(1)->assertJsonPath('0.handle', 'Lee_2');
@@ -144,7 +144,7 @@ it('checks the recipient role and the host gate for suggestions, direct mentions
     $this->getJson($url)->assertForbidden();
     $this->getJson($this->bell.'?page=1')->assertJsonPath('unread', 0)->assertDontSee('Lounge');
     $this->post($this->bell.'/'.$item->id)->assertNotFound();
-    $this->chat->chatSettings()->firstOrFail()->update(['visibility' => 'public']);
+    $this->chat->update(['visibility' => 'public']);
     Gate::define('anslet.view-section', fn ($user) => $user->id !== $this->lee->getKey());
     $this->getJson($this->bell)->assertJsonPath('unread', 0);
     $this->post($this->bell.'/'.$item->id)->assertNotFound();
@@ -186,7 +186,7 @@ it('checks private forum memberships in batches with the configured driver', /**
         $key = $role->key();
         AnsletRoles::assign($this->sam, $role);
     }
-    $this->forum->forumSettings()->firstOrFail()->update(['visibility' => 'private', 'roles' => [$key]]);
+    $this->forum->update(['visibility' => 'private', 'roles' => [$key]]);
     User::query()->insert(array_map(fn ($i) => [
         'name' => "Other $i", 'handle' => "other_$i", 'email' => "other$i@example.test", 'password' => 'unused',
     ], range(1, 30)));
@@ -227,6 +227,6 @@ it('paginates notifications and jumps to an older message in the correct channel
     $this->post($open)->assertRedirect($url.'#message-'.$first->chat_message_id);
     $this->get($url)->assertOk()->assertSeeText('#1!')->assertSeeText('Newer messages');
     $other = Section::add('Other', SectionType::Chat);
-    $other->chatSettings()->save(new ChatSettings(['visibility' => 'public', 'roles' => []]));
+    $other->update(['visibility' => 'public']);
     $this->get('/customer/help/other?message='.$first->chat_message_id)->assertNotFound();
 });

@@ -50,7 +50,7 @@
                         @if ($entry->reports_count)
                             <a href="{{ route('anslet.topics.reports', $section) }}">Review reports ({{ $entry->reports_count }})</a>
                         @endif
-                    @elseif ($entry->user_id !== $userId)
+                    @elseif ($userId !== null && $entry->user_id !== $userId)
                         @if ($entry->reports_count)
                             <span>Reported</span>
                         @else

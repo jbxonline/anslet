@@ -18,7 +18,9 @@ Use a discoverable service provider to register configuration, routes, migration
 
 Group the dashboard and its form submission under the configured path. Use Laravel's web session, CSRF protection and the host's authentication. Check `admins` on each request unless the host defines `anslet.admin`, which replaces that check across Anslet. Never trust an administrator flag sent by a client.
 
-Store each named section in `anslet_sections` with an ID, name, slug, type, position, active flag and timestamps. A PHP enum defines the accepted types and labels. List sections by position and then ID. Keep content and workflows specific to each type out of the shared table.
+Store each named section in `anslet_sections` with an ID, name, slug, type, position, visibility, allowed roles and timestamps. A PHP enum defines the accepted types and labels. List sections by position and then ID. Keep content and workflows specific to each type out of the shared table.
+
+All section types share [four audiences](../../README.md#give-readers-access). The dashboard defaults to Hidden. A null visibility preserves the original host gate or inherited Home access for upgraded installations and legacy calls to `Section::add`. Set `visibility` explicitly when creating sections in application code. The package uses `EnsureCanViewSection` for reader pages and polls. Account routes, the mention directory and writes also require authentication.
 
 Use the section ID for settings, content ownership and FAQ editing. Bind the section page and its article URLs by slug under `base_url`. Generate the slug from the name at creation unless the administrator supplies one. Keep existing slugs when editing other fields. Sections with FAQs, indexed articles, forum topics, chat messages or feed entries retain their type so their content stays accessible.
 
@@ -38,13 +40,13 @@ The admin script combines the local files under `resources/js`. For upgrades, us
 
 ## Knowledge base
 
-The [indexing command](knowledge-base.md) and dashboard resolve the same repository path for each active knowledge base. A section-specific path overrides the default, and `{slug}` is optional. The database key combines the section ID and relative path in a fixed-length hash. Rebuilding replaces the local snapshot in a transaction. Web requests only read indexed rows.
+The [indexing command](knowledge-base.md) and dashboard resolve the same repository path for each knowledge base, including hidden ones. A section-specific path overrides the default, and `{slug}` is optional. The database key combines the section ID and relative path in a fixed-length hash. Rebuilding replaces the local snapshot in a transaction. Web requests only read indexed rows.
 
-`Anslet\KnowledgeBase` scopes browsing, queries and article lookups to an active section. `KnowledgeBaseArticle` uses Laravel Scout for all searches. Search applies the section filter in Scout and rechecks it when loading database rows. The host chooses the engine and supplies credentials. Anslet provides article index settings for the selected engine, preserving the host's overrides and other models.
+`Anslet\KnowledgeBase` scopes browsing, queries and article lookups to the given section. `KnowledgeBaseArticle` uses Laravel Scout for all searches. Search applies the section filter in Scout and rechecks it when loading database rows. The host chooses the engine and supplies credentials. Anslet provides article index settings for the selected engine, preserving the host's overrides and other models.
 
 ## Forums
 
-Each [forum](../../README.md#forums) stores its audience and topic creation policy in `anslet_forum_settings`. A missing settings row preserves the original host gate. Selected roles use the driver's name and role ID. The role picker lists labels without user counts and grants no membership management access.
+Each [forum](../../README.md#forums) stores its topic creation policy in `anslet_forum_settings`. Selected roles use the driver's name and role ID. The role picker lists labels without user counts and grants no membership management access.
 
 Topic routes resolve the section by slug, check access and profile requirements, then look up the topic through that section. Topic creation saves the title and opening message in one transaction. Replies check the topic under a write lock so that a concurrent moderation action cannot leave a closed topic accepting new messages.
 
@@ -56,7 +58,7 @@ Each pending report is unique per message and reporter. Moderation and answer se
 
 ## Chat channels
 
-Each [Chat section](../../README.md#chat-channels) owns one channel. The dashboard stores the audience in `anslet_chat_settings`. Existing channels without settings retain the host gate. Chat, Forum and System feed share the audience picker and server-side access checks. The menu loads settings in batches and resolves the reader's roles once.
+Each [Chat section](../../README.md#chat-channels) owns one channel. Guests can read public history without writing a read position. The signed-in reader’s roles are resolved once per menu.
 
 The channel loads the latest 50 messages, then polls by increasing message ID. Older pages use cursors. Each write locks the section and rechecks the audience. The open page also sends a fingerprint of the section ID, account and audience settings so a change stops the composer. The fingerprint protects against stale forms and never grants access.
 
@@ -66,7 +68,7 @@ Chat stores the original Markdown. Both history and live updates use [MessageMar
 
 ## System feeds
 
-The [Anslet facade](../../src/Facades/Anslet.php) resolves the [publisher](../../src/SystemFeed.php) through Laravel's container. Publishing is synchronous and independent of the web session. A transaction locks the active section and checks its unique channel before inserting an entry. An optional event ID is unique within that section. Changing the URL or channel leaves the history attached to the section.
+The [Anslet facade](../../src/Facades/Anslet.php) resolves the [publisher](../../src/SystemFeed.php) through Laravel's container. Publishing is synchronous and independent of the web session. A transaction locks the section and checks its unique channel before inserting an entry. An optional event ID is unique within that section. Changing the URL or channel leaves the history attached to the section.
 
 Only the host publishes entries. Reader routes scope each thread to the authorised feed. Replies and reactions recheck section access and their individual settings under the section lock. Each reaction is unique per entry, emoji and user. The timeline groups counts in one query and indicates the current reader's own reactions. Replies use the same profile lookup and conversation view as chat.
 

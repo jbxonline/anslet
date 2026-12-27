@@ -1,3 +1,4 @@
+@use('Anslet\Http\Middleware\EnsureAdmin')
 @extends('anslet::layout')
 
 @section('title', $section->name)
@@ -37,8 +38,12 @@
         @elseif ($sources->isEmpty())
             <div class="panel empty">
                 @include('anslet::empty')
-                <h2>Set up your support home</h2>
-                <p><a href="{{ route('anslet.dashboard') }}">Add or activate a section</a> to give readers somewhere to start.</p>
+                @if (EnsureAdmin::allowed(auth()->user()))
+                    <h2>Set up your support home</h2>
+                    <p><a href="{{ route('anslet.dashboard') }}">Add a section or change access</a> to give readers somewhere to start.</p>
+                @else
+                    <h2>No sections available</h2>
+                @endif
             </div>
         @else
             @if ($shortcuts->isNotEmpty())

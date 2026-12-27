@@ -7,8 +7,8 @@
     $current = request()->route('section');
     $visible = EnsureCanViewSection::visibleSections($sections ?? null);
     $forums = $visible->where('type', SectionType::Forum)->modelKeys();
-    $channels = $visible->where('type', SectionType::Chat)->loadMissing('chatSettings')->modelKeys();
-    $canInteract = ($forums || $channels) && ($profile ?? Profile::forUser(auth()->user()))->canInteract();
+    $channels = $visible->where('type', SectionType::Chat)->modelKeys();
+    $canInteract = auth()->check() && ($forums || $channels) && ($profile ?? Profile::forUser(auth()->user()))->canInteract();
     $alerts = $canInteract && $forums ? ForumReader::alerts($forums, (string) auth()->id()) : [];
     $unread = $canInteract && $channels ? ChatReader::alerts($channels, (string) auth()->id()) : [];
 @endphp
@@ -20,7 +20,7 @@
            @if ($item->is($current)) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
             @include('anslet::icon', [
                 'type' => $item->type,
-                'chatVisibility' => $item->type === SectionType::Chat ? $item->chatSettings?->visibility : null,
+                'chatVisibility' => $item->type === SectionType::Chat ? $item->visibility?->value : null,
             ])
             <span class="section-label">{{ $item->name }}</span>
             @if ($alerts[$item->id] ?? 0)

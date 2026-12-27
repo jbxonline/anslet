@@ -33,6 +33,8 @@
     </div>
     @if (! $feed->allow_replies)
         <p class="topic-closed">Replies are closed.</p>
+    @elseif (! $profile)
+        <p class="topic-closed">Sign in to reply.</p>
     @elseif (! $profile->canInteract())
         <p class="topic-closed"><a href="{{ Profile::editUrl($section) }}">Complete your profile</a> to reply.</p>
     @elseif (! $replies->onFirstPage())

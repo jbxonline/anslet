@@ -2,6 +2,7 @@
 
 namespace Anslet\Http\Controllers;
 
+use Anslet\Enums\SectionType;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\ProfileRecord;
 use Anslet\Models\Section;
@@ -71,7 +72,7 @@ class ProfileController
         // Only return to a package section. Never redirect to a submitted URL.
         if ($sectionId = $request->integer('section')) {
             $section = Section::query()->find($sectionId);
-            if ($section?->is_active && $section->type->audienceKey() && EnsureCanViewSection::allowed($section)) {
+            if ($section && ($section->type->isInteractive() || $section->type === SectionType::SystemFeed) && EnsureCanViewSection::allowed($section)) {
                 return to_route('anslet.sections.show', $section);
             }
         }

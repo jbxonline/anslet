@@ -45,7 +45,7 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
         });
     });
 
-Route::middleware(['web', 'auth'])
+Route::middleware('web')
     ->prefix(Section::urlPrefix())
     ->name('anslet.')
     ->group(function () {
@@ -54,37 +54,39 @@ Route::middleware(['web', 'auth'])
             Route::get('/', [SectionController::class, 'home'])->name('home');
         }
 
-        Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-        Route::put('account/profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::get('account/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
-        Route::get('account/notifications', [MentionController::class, 'index'])->name('notifications.index');
-        Route::post('account/notifications/{notification}', [MentionController::class, 'open'])
-            ->whereNumber('notification')->name('notifications.open');
+        Route::middleware('auth')->group(function () {
+            Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+            Route::put('account/profile', [ProfileController::class, 'update'])->name('profile.update');
+            Route::get('account/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');
+            Route::get('account/notifications', [MentionController::class, 'index'])->name('notifications.index');
+            Route::post('account/notifications/{notification}', [MentionController::class, 'open'])
+                ->whereNumber('notification')->name('notifications.open');
+        });
 
         Route::middleware(EnsureCanViewSection::class)->group(function () {
             Route::get('{section:slug}', [SectionController::class, 'show'])->name('sections.show');
-            Route::get('{section:slug}/mentions', [MentionController::class, 'suggestions'])->name('mentions');
+            Route::get('{section:slug}/mentions', [MentionController::class, 'suggestions'])->middleware('auth')->name('mentions');
             Route::get('{section:slug}/messages', [ChatController::class, 'messages'])->name('chat.messages');
-            Route::post('{section:slug}/messages', [ChatController::class, 'store'])->name('chat.store');
+            Route::post('{section:slug}/messages', [ChatController::class, 'store'])->middleware('auth')->name('chat.store');
             Route::prefix('{section:slug}/updates')->controller(FeedController::class)
                 ->where(['entry' => '[0-9]+'])->name('feed.')->group(function () {
                     Route::get('/', 'updates')->name('updates');
                     Route::get('{entry}', 'index')->name('thread');
                     Route::get('{entry}/replies', 'replies')->name('replies');
-                    Route::post('{entry}/replies', 'reply')->name('reply');
-                    Route::post('{entry}/reactions', 'react')->name('react');
+                    Route::post('{entry}/replies', 'reply')->middleware('auth')->name('reply');
+                    Route::post('{entry}/reactions', 'react')->middleware('auth')->name('react');
                 });
             Route::prefix('{section:slug}/topics')->middleware(EnsureForum::class)
                 ->where(['topic' => '[0-9]+', 'message' => '[0-9]+'])->name('topics.')->group(function () {
-                    Route::get('create', [ForumController::class, 'create'])->name('create');
-                    Route::post('/', [ForumController::class, 'store'])->name('store');
+                    Route::get('create', [ForumController::class, 'create'])->middleware('auth')->name('create');
+                    Route::post('/', [ForumController::class, 'store'])->middleware('auth')->name('store');
                     Route::get('{topic}', [ForumController::class, 'show'])->name('show');
-                    Route::patch('{topic}', [ForumController::class, 'update'])->middleware(EnsureAdmin::class)->name('update');
-                    Route::put('{topic}/subscription', [ForumController::class, 'subscription'])->name('subscription');
+                    Route::patch('{topic}', [ForumController::class, 'update'])->middleware(['auth', EnsureAdmin::class])->name('update');
+                    Route::put('{topic}/subscription', [ForumController::class, 'subscription'])->middleware('auth')->name('subscription');
                     Route::get('{topic}/messages', [ForumController::class, 'messages'])->name('messages');
-                    Route::post('{topic}/messages', [ForumController::class, 'reply'])->name('reply');
-                    Route::get('reports', [ForumMessageController::class, 'reports'])->middleware(EnsureAdmin::class)->name('reports');
-                    Route::prefix('{topic}/messages/{message}')->controller(ForumMessageController::class)->group(function () {
+                    Route::post('{topic}/messages', [ForumController::class, 'reply'])->middleware('auth')->name('reply');
+                    Route::get('reports', [ForumMessageController::class, 'reports'])->middleware(['auth', EnsureAdmin::class])->name('reports');
+                    Route::prefix('{topic}/messages/{message}')->middleware('auth')->controller(ForumMessageController::class)->group(function () {
                         Route::patch('answer', 'answer')->name('answer');
                         Route::post('report', 'report')->name('report');
                         Route::patch('moderation', 'moderate')->middleware(EnsureAdmin::class)->name('moderate');

@@ -6,12 +6,12 @@ use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
-it('opens the first active menu item in display order and follows changes on the next request', /** @throws Throwable */ function () {
+it('opens the first visible menu item in display order and follows changes on the next request', /** @throws Throwable */ function () {
     expect(route('anslet.home'))->toBe(url('/anslet'));
     $this->get('/anslet')->assertRedirect('/sign-in');
     $this->actingAsAdmin()->get('/anslet')->assertRedirect('/anslet/dashboard');
     $billing = Section::add('Billing', SectionType::Faq);
-    $billing->update(['is_active' => false]);
+    $billing->update(['visibility' => 'hidden']);
     $this->get('/anslet')->assertRedirect('/anslet/dashboard');
 
     $news = Section::add('News', SectionType::SystemFeed);
@@ -26,18 +26,18 @@ it('opens the first active menu item in display order and follows changes on the
     $this->get('/anslet')->assertRedirect('/anslet/manual');
     $this->get('/anslet/news')->assertSeeInOrder(['aria-label="Sections"', 'Manual', 'News', '</nav>'], false)
         ->assertDontSeeText('Guides');
-    $billing->update(['is_active' => true]);
+    $billing->update(['visibility' => 'registered']);
     $this->get('/anslet')->assertRedirect('/anslet/billing');
 
-    $news->update(['is_active' => false]);
-    $this->get('/anslet/news')->assertNotFound();
+    $news->update(['visibility' => 'hidden']);
+    $this->get('/anslet/news')->assertOk();
     $this->get('/anslet/billing')->assertOk()->assertDontSeeText('News');
 });
 
 it('uses the same section permissions for the menu, home and direct links', /** @throws Throwable */ function () {
     Section::add('Private billing', SectionType::Faq);
     Section::add('Team only', SectionType::Chat);
-    Section::add('Retired', SectionType::Forum)->update(['is_active' => false]);
+    Section::add('Retired', SectionType::Forum)->update(['visibility' => 'hidden']);
     $forum = Section::add('Invited group', SectionType::Forum);
     $user = (new User)->forceFill(['id' => 2, 'name' => 'Ty', 'handle' => 'ty']);
     $this->actingAs($user)->get('/anslet')->assertForbidden();

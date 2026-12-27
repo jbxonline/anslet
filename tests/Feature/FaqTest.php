@@ -28,7 +28,7 @@ it('opens the FAQ section by slug and keeps its editor under the configured dash
         ->assertSee('window.Squire')->assertSee('DOMPurify');
 });
 
-it('creates drafts and only exposes published FAQs from the selected active section', /** @throws Throwable */ function () {
+it('creates drafts and only exposes published FAQs from the selected section', /** @throws Throwable */ function () {
     $this->actingAsAdmin()->post($this->actions, $this->content + ['is_published' => 1, 'section_id' => 999])
         ->assertRedirect($this->index);
     /** @var Faq $faq */
@@ -52,11 +52,10 @@ it('creates drafts and only exposes published FAQs from the selected active sect
     $this->view('anslet::faqs.published', ['section' => $this->section])
         ->assertDontSee($faq->question)->assertSee('Can I upgrade?')->assertSee('<p>Yes.</p>', false);
 
-    $this->section->is_active = false;
-    $this->section->save();
-    expect($this->section->publishedFaqs()->count())->toBe(0);
-    $this->section->is_active = true;
-    $this->section->save();
+    $this->section->update(['visibility' => 'hidden']);
+    $this->actingAsGuest();
+    $this->view('anslet::faqs.published', ['section' => $this->section])->assertDontSee('Can I upgrade?');
+    $this->actingAsAdmin();
     $this->patch($path.'/publication', ['published' => '0'])->assertRedirect($this->index);
     expect($faq->refresh()->is_published)->toBeFalse();
     $this->view('anslet::faqs.published', ['section' => $this->section])->assertDontSee('Can I upgrade?');

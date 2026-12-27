@@ -16,15 +16,6 @@ enum SectionType: string
         return $this === self::Forum || $this === self::Chat;
     }
 
-    public function audienceKey(): ?string
-    {
-        return match ($this) {
-            self::Forum, self::Chat => $this->value,
-            self::SystemFeed => 'feed',
-            default => null,
-        };
-    }
-
     public function label(): string
     {
         return match ($this) {

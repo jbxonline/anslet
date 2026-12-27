@@ -3,9 +3,11 @@
 namespace Anslet\Http\Middleware;
 
 use Anslet\Enums\SectionType;
+use Anslet\Enums\SectionVisibility;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Models\Section;
 use Closure;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -18,13 +20,14 @@ class EnsureCanViewSection
 {
     public static function allowed(Section $section): bool
     {
-        if (EnsureAdmin::allowed(auth()->user())) {
+        $user = request()->user();
+        if (EnsureAdmin::allowed($user)) {
             return true;
         }
 
-        // Polls and writes have no menu. Check the supplied section, even after a write lock.
-        if ($section->type->audienceKey() && (request()->expectsJson() || ! request()->isMethod('GET'))) {
-            return $section->is_active && self::granted($section, request()->user());
+        // Polls and writes must check the supplied section, including after a write lock.
+        if ($section->type !== SectionType::SupportHome && (request()->expectsJson() || ! request()->isMethod('GET'))) {
+            return self::granted($section, $user);
         }
 
         return self::visibleSections()->contains($section);
@@ -41,22 +44,15 @@ class EnsureCanViewSection
             return $request->attributes->get(self::class);
         }
 
-        $active = ($sections ?? Section::inDisplayOrder())->where('is_active', true);
-        $visible = $active;
-        if (! EnsureAdmin::allowed($request->user())) {
-            $roles = null;
-            foreach (SectionType::cases() as $type) {
-                if ($key = $type->audienceKey()) {
-                    $relation = $key.'Settings';
-                    $group = $active->where('type', $type)->load($relation);
-                    if ($group->contains(fn ($section) => $section->$relation?->roles)) {
-                        $roles ??= self::roleKeys($request->user());
-                    }
-                }
-            }
-            $visible = $active->filter(fn ($section) => self::granted($section, $request->user(), $roles));
-            $home = $active->firstWhere('type', SectionType::SupportHome);
-            if ($home && $visible->isNotEmpty()) {
+        $user = $request->user();
+        $visible = ($sections ?? Section::inDisplayOrder())->reject(fn (Section $section) => $section->visibility === SectionVisibility::Hidden);
+        if (! EnsureAdmin::allowed($user)) {
+            $roles = $user && $visible->contains('visibility', SectionVisibility::Private) ? self::roleKeys($user) : [];
+            $home = $visible->firstWhere('type', SectionType::SupportHome);
+            $visible = $visible->filter(fn (Section $section) => self::granted($section, $user, $roles));
+
+            // Before per-section permissions, Home inherited the signed-in reader's other sections.
+            if ($user && $home && $home->visibility === null && $visible->isNotEmpty()) {
                 $visible->prepend($home);
             }
         }
@@ -69,17 +65,16 @@ class EnsureCanViewSection
     /** @param BaseCollection<int|string, Authenticatable> $users */
     public static function audience(Section $section, BaseCollection $users): BaseCollection
     {
-        if (! $section->is_active || ! $section->type->isInteractive()) {
+        if (! $section->type->isInteractive()) {
             return collect();
         }
 
-        $settings = $section->{$section->type->audienceKey().'Settings'};
-        if ($settings?->visibility === 'public' && ! Gate::has('anslet.view-section')) {
+        if (in_array($section->visibility, [SectionVisibility::Public, SectionVisibility::Registered], true) && ! Gate::has('anslet.view-section')) {
             return $users;
         }
 
-        $roles = $settings?->visibility === 'private' && $settings->roles
-            ? AnsletRoles::roleKeysForUsers($users->whereInstanceOf(Model::class), $settings->roles) : [];
+        $roles = $section->visibility === SectionVisibility::Private && $section->roles
+            ? AnsletRoles::roleKeysForUsers($users->whereInstanceOf(Model::class), $section->roles) : [];
 
         return $users->filter(fn (Authenticatable $user) => EnsureAdmin::allowed($user)
             || self::granted($section, $user, $user instanceof Model ? ($roles[$user->getKey()] ?? []) : []));
@@ -90,33 +85,35 @@ class EnsureCanViewSection
         return $user instanceof Model && $user->exists ? AnsletRoles::rolesFor($user)->map->key()->all() : [];
     }
 
-    private static function granted(Section $section, Authenticatable $user, ?array $roles = null): bool
+    private static function granted(Section $section, ?Authenticatable $user, ?array $roles = null): bool
     {
-        if ($key = $section->type->audienceKey()) {
-            $settings = $section->{$key.'Settings'};
-            // Existing forums and chats keep their host gate until an admin chooses an audience.
-            $allowed = match ($settings?->visibility) {
-                'public' => true,
-                'private' => $settings->roles && array_intersect($settings->roles, $roles ?? self::roleKeys($user)),
-                'host', null => $section->type->isInteractive() && Gate::has('anslet.view-section'),
-                default => false,
-            };
-
-            return $allowed && (! Gate::has('anslet.view-section') || Gate::forUser($user)->allows('anslet.view-section', $section));
-        }
-
         $gate = match ($section->type) {
             SectionType::KnowledgeBase, SectionType::Faq => 'anslet.read-section',
-            default => null,
+            SectionType::SupportHome => null,
+            default => 'anslet.view-section',
+        };
+        $hasGate = $gate && Gate::has($gate);
+        $allowed = match ($section->visibility) {
+            SectionVisibility::Public => true,
+            SectionVisibility::Registered => $user !== null,
+            SectionVisibility::Private => $user && $section->roles && array_intersect($section->roles, $roles ?? self::roleKeys($user)),
+            SectionVisibility::Hidden => false,
+            null => $user && $hasGate && $section->type !== SectionType::SystemFeed,
         };
 
-        return $gate && Gate::has($gate) && Gate::forUser($user)->allows($gate, $section);
+        return $allowed && (! $hasGate || Gate::forUser($user)->allows($gate, $section));
     }
 
+    /** @throws AuthenticationException */
     public function handle(Request $request, Closure $next): Response
     {
         $section = $request->route('section');
-        abort_unless($section instanceof Section && self::allowed($section), 403);
+        if (! $section instanceof Section || ! self::allowed($section)) {
+            if (! $request->user()) {
+                throw new AuthenticationException;
+            }
+            abort(403);
+        }
 
         return $next($request);
     }

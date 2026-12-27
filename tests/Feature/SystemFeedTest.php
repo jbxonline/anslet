@@ -20,7 +20,7 @@ pest()->use(WithCustomPath::class);
 
 const TEST_FEED_DETAILS = ['name' => 'Release notes', 'slug' => 'news', 'type' => 'system_feed'];
 
-const TEST_FEED_SETTINGS = ['channel' => 'product-updates', 'visibility' => 'public', 'allow_reactions' => 1, 'allow_replies' => 1];
+const TEST_FEED_SETTINGS = ['channel' => 'product-updates', 'allow_reactions' => 1, 'allow_replies' => 1];
 
 beforeEach(function () {
     $this->loadLaravelMigrations();
@@ -39,7 +39,9 @@ beforeEach(function () {
 function addSystemFeed(array $settings = [], array $details = []): Section
 {
     $details += TEST_FEED_DETAILS;
-    test()->post(route('anslet.sections.store'), $details + ['feed' => $settings + TEST_FEED_SETTINGS])
+    $access = ['visibility' => $settings['visibility'] ?? 'public', 'roles' => $settings['roles'] ?? []];
+    unset($settings['visibility'], $settings['roles']);
+    test()->post(route('anslet.sections.store'), $details + $access + ['feed' => $settings + TEST_FEED_SETTINGS])
         ->assertSessionMissing('errors')->assertRedirect(route('anslet.dashboard'));
 
     return Section::query()->where('slug', $details['slug'])->sole();
@@ -101,18 +103,18 @@ it('configures an independent channel, audience and switches from the dashboard'
     $this->post(route('anslet.sections.store'), TEST_FEED_DETAILS)->assertSessionMissing('errors');
     $section = Section::query()->sole();
     expect($section->feedSettings->channel)->toBe('news')
-        ->and($section->feedSettings->visibility)->toBe('private')
+        ->and($section->visibility->value)->toBe('hidden')
         ->and($section->feedSettings->allow_reactions)->toBeFalse()
         ->and($section->feedSettings->allow_replies)->toBeFalse();
 
     $url = route('anslet.sections.update', $section);
-    $this->put($url, TEST_FEED_DETAILS + ['feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
+    $this->put($url, TEST_FEED_DETAILS + ['visibility' => 'public', 'feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
     $this->get(route('anslet.sections.edit', $section))->assertOk()->assertSee('value="product-updates"', false)
         ->assertSee('name="feed[allow_reactions]" value="1" checked', false)
         ->assertSee('name="feed[allow_replies]" value="1" checked', false);
     $this->put($url, ['type' => 'forum'] + TEST_FEED_DETAILS)->assertSessionMissing('errors');
     $this->assertDatabaseCount('anslet_feed_settings', 0);
-    $this->put($url, TEST_FEED_DETAILS + ['feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
+    $this->put($url, TEST_FEED_DETAILS + ['visibility' => 'public', 'feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
     $this->assertDatabaseCount('anslet_forum_settings', 0);
     Anslet::alert('product-updates', 'Shipped');
     $this->put($url, ['type' => 'forum'] + TEST_FEED_DETAILS)->assertSessionHasErrors('type');
@@ -127,9 +129,9 @@ it('rejects malformed, duplicate and unavailable settings atomically', function 
         $this->post($store, TEST_FEED_DETAILS + ['feed' => ['channel' => $name] + TEST_FEED_SETTINGS])
             ->assertSessionHasErrors('feed.channel');
     }
-    $this->post($store, TEST_FEED_DETAILS + ['feed' => [
-        'visibility' => 'host', 'allow_reactions' => 'yes', 'allow_replies' => 'bad',
-    ]])->assertSessionHasErrors(['feed.channel', 'feed.visibility', 'feed.allow_reactions', 'feed.allow_replies']);
+    $this->post($store, TEST_FEED_DETAILS + ['visibility' => 'host', 'feed' => [
+        'allow_reactions' => 'yes', 'allow_replies' => 'bad',
+    ]])->assertSessionHasErrors(['feed.channel', 'visibility', 'feed.allow_reactions', 'feed.allow_replies']);
     $this->assertDatabaseCount('anslet_sections', 0);
 
     $first = addSystemFeed();
@@ -137,8 +139,8 @@ it('rejects malformed, duplicate and unavailable settings atomically', function 
     $url = route('anslet.sections.update', $first);
     $this->put($url, ['name' => 'Changed', 'feed' => ['channel' => 'deploys'] + TEST_FEED_SETTINGS] + TEST_FEED_DETAILS)
         ->assertSessionHasErrors('feed.channel');
-    $this->put($url, TEST_FEED_DETAILS + ['feed' => ['visibility' => 'private', 'roles' => ['custom-404']] + TEST_FEED_SETTINGS])
-        ->assertSessionHasErrors('feed.roles');
+    $this->put($url, TEST_FEED_DETAILS + ['visibility' => 'private', 'roles' => ['custom-404'], 'feed' => TEST_FEED_SETTINGS])
+        ->assertSessionHasErrors('roles');
     expect($first->refresh()->name)->toBe('Release notes')->and($first->feedSettings->channel)->toBe('product-updates')
         ->and($other->feedSettings->channel)->toBe('deploys');
 });
@@ -149,12 +151,12 @@ it('keeps existing placeholders private until configured and moves the publishin
     Gate::define('anslet.view-section', fn () => true);
     $this->actingAs($this->reader)->get($this->feed)->assertForbidden();
     $this->actingAs($this->admin)->get($this->feed)->assertSeeText('Set a channel name');
-    $this->put($url, TEST_FEED_DETAILS + ['feed' => ['channel' => 'old-name', 'visibility' => 'private']])
+    $this->put($url, TEST_FEED_DETAILS + ['visibility' => 'private', 'feed' => ['channel' => 'old-name']])
         ->assertSessionMissing('errors');
     $first = Anslet::alert('old-name', 'First update', eventId: 'first');
     $this->actingAs($this->reader)->get($this->feed)->assertForbidden();
 
-    $this->actingAs($this->admin)->put($url, TEST_FEED_DETAILS + ['feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
+    $this->actingAs($this->admin)->put($url, TEST_FEED_DETAILS + ['visibility' => 'public', 'feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
     expect(fn () => Anslet::alert('old-name', 'Unroutable'))->toThrow(ModelNotFoundException::class)
         ->and(Anslet::alert('product-updates', 'Repeat', eventId: 'first')->is($first))->toBeTrue();
     $this->actingAs($this->reader)->get($this->feed)->assertOk()->assertSeeText('First update')->assertDontSeeText('Repeat');
@@ -178,8 +180,8 @@ it('publishes only through the host to the exact active channel, with optional p
         expect(fn () => Anslet::alert('product-updates', $invalid))->toThrow(ValidationException::class);
     }
 
-    $this->get($this->feed)->assertRedirect('/sign-in');
-    $this->getJson($this->feed.'/updates?after=0')->assertUnauthorized();
+    $this->get($this->feed)->assertOk()->assertDontSee('name="reaction"', false);
+    $this->getJson($this->feed.'/updates?after=0')->assertOk();
     $this->actingAs($this->reader)->get('/customer/help')->assertRedirect($this->feed);
     $this->get($this->feed)->assertOk()->assertSeeText('Public feed')->assertSeeText('#product-updates')
         ->assertSeeInOrder(['Repeated', 'Repeated', $message])
@@ -187,11 +189,11 @@ it('publishes only through the host to the exact active channel, with optional p
     $this->post($this->feed.'/updates', ['message' => 'Forged'])->assertStatus(405);
     $this->getJson($this->feed.'/updates?after=0')->assertOk()->assertJsonPath('html', fn ($html) => str_contains($html, e($message)));
     $this->getJson($this->feed.'/updates?after='.$last->id)->assertOk()->assertJsonPath('html', '');
-    $section->update(['is_active' => false]);
-    expect(fn () => Anslet::alert('product-updates', 'Too late'))->toThrow(ModelNotFoundException::class);
+    $section->update(['visibility' => 'hidden']);
+    Anslet::alert('product-updates', 'Admin preview');
     $this->get($this->feed)->assertForbidden();
-    $this->actingAs($this->admin)->get($this->feed)->assertNotFound();
-    $this->post($this->feed.'/updates/'.$first->id.'/replies', ['message' => 'Closed'])->assertNotFound();
+    $this->post($this->feed.'/updates/'.$first->id.'/replies', ['message' => 'Closed'])->assertForbidden();
+    $this->actingAs($this->admin)->get($this->feed)->assertOk()->assertSeeText('Admin preview');
 });
 
 it('checks current roles and host permission for the menu, home, thread, updates and writes', /** @throws Throwable */ function () {
@@ -294,7 +296,7 @@ it('stops a private draft when the feed audience changes', /** @throws Throwable
     $url = $this->feed.'/updates/'.Anslet::alert('product-updates', 'Private update')->id;
     $context = $this->get($url)->assertOk()->viewData('context');
     $this->getJson($url.'/replies?after=0&context='.$context)->assertOk();
-    $this->put(route('anslet.sections.update', $section), TEST_FEED_DETAILS + ['feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
+    $this->put(route('anslet.sections.update', $section), TEST_FEED_DETAILS + ['visibility' => 'public', 'feed' => TEST_FEED_SETTINGS])->assertSessionMissing('errors');
     $this->getJson($url.'/replies?after=0&context='.$context)->assertConflict();
     $this->postJson($url.'/replies', ['context' => $context, 'message' => 'Private draft'])->assertConflict();
     $this->assertDatabaseCount('anslet_feed_replies', 0);

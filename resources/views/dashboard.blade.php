@@ -45,8 +45,8 @@
                     <p class="error" id="type-error">{{ $message }}</p>
                 @enderror
             </fieldset>
+            @include('anslet::sections.audience', ['section' => null])
             @include('anslet::sections.forum-settings', ['section' => null])
-            @include('anslet::sections.chat-settings', ['section' => null])
             @include('anslet::sections.feed-settings', ['section' => null])
             <button type="submit">
                 <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">

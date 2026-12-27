@@ -33,28 +33,28 @@ beforeEach(function () {
 
 function addChat(array $settings = ['visibility' => 'public'], string $name = 'General'): Section
 {
-    test()->post(route('anslet.sections.store'), ['name' => $name, 'type' => 'chat', 'chat' => $settings])
+    test()->post(route('anslet.sections.store'), ['name' => $name, 'type' => 'chat'] + $settings)
         ->assertSessionMissing('errors')->assertRedirect(route('anslet.dashboard'));
 
     return Section::query()->where('name', $name)->sole();
 }
 
 it('defaults new channels to admins only and keeps the host gate for unconfigured chats', /** @throws Throwable */ function () {
-    $this->get(route('anslet.dashboard'))->assertOk()->assertSeeText('Chat settings')
-        ->assertSee('name="chat[visibility]"', false);
+    $this->get(route('anslet.dashboard'))->assertOk()->assertSeeText('Who can view this section?')
+        ->assertSee('name="visibility"', false);
     $this->post(route('anslet.sections.store'), $this->details)->assertSessionMissing('errors');
     $section = Section::query()->sole();
-    expect($section->chatSettings->visibility)->toBe('private')->and($section->chatSettings->roles)->toBe([]);
+    expect($section->visibility->value)->toBe('hidden')->and($section->roles)->toBe([]);
     $this->get($this->channel)->assertSeeText('Admins only');
     $legacy = Section::add('Old channel', SectionType::Chat);
-    $this->get(route('anslet.sections.edit', $legacy))->assertSee('value="host" selected', false);
+    $this->get(route('anslet.sections.edit', $legacy))->assertSee('Keep host access');
     $this->actingAs($this->member)->get('/customer/help/old-channel')->assertForbidden();
     Gate::define('anslet.view-section', fn () => true);
     $this->get('/customer/help/old-channel')->assertOk()->assertSeeText('No messages yet');
     $this->get($this->channel)->assertForbidden();
     $this->postJson($this->messages, ['message' => 'No access'])->assertForbidden();
     $this->actingAs($this->admin)->put(route('anslet.sections.update', $legacy), [
-        'name' => 'Old channel', 'slug' => 'old-channel', 'chat' => ['visibility' => 'private'],
+        'name' => 'Old channel', 'slug' => 'old-channel', 'visibility' => 'private',
     ])->assertSessionMissing('errors');
     $this->actingAs($this->member)->get('/customer/help/old-channel')->assertForbidden();
 });
@@ -62,8 +62,8 @@ it('defaults new channels to admins only and keeps the host gate for unconfigure
 it('lets signed-in users exchange messages only in their chosen public channel', function () {
     $section = addChat();
     $other = addChat(name: 'Design');
-    $this->actingAsGuest()->get($this->channel)->assertRedirect('/sign-in');
-    $this->getJson($this->messages.'?after=0')->assertUnauthorized();
+    $this->actingAsGuest()->get($this->channel)->assertOk()->assertDontSee('id="reply"', false);
+    $this->getJson($this->messages.'?after=0')->assertOk();
     $this->postJson($this->messages, ['message' => 'Guest'])->assertUnauthorized();
     $this->actingAs($this->member)->get('/customer/help')->assertRedirect($this->channel);
     $this->get($this->channel)->assertOk()->assertSeeText('Public channel')->assertSeeText('No messages yet')
@@ -164,8 +164,8 @@ it('checks the current Spatie guard and membership for private channels', functi
     $role = Role::create(['name' => 'testers']);
     $other = Role::create(['name' => 'testers', 'guard_name' => 'api']);
     $this->post(route('anslet.sections.store'), $this->details + [
-        'chat' => ['visibility' => 'private', 'roles' => ['spatie-'.$other->id]],
-    ])->assertSessionHasErrors('chat.roles');
+        'visibility' => 'private', 'roles' => ['spatie-'.$other->id],
+    ])->assertSessionHasErrors('roles');
     addChat(['visibility' => 'private', 'roles' => ['spatie-'.$role->id]]);
     $user = SpatieUser::query()->findOrFail($this->member->getKey());
     $this->actingAs($user)->get($this->channel)->assertForbidden();
@@ -196,31 +196,31 @@ it('applies the host veto on public channel polls without evaluating unrelated s
 
 it('rejects invalid settings atomically, clears old settings on conversion and protects message history', function () {
     $store = route('anslet.sections.store');
-    $this->post($store, $this->details + ['chat' => ['visibility' => 'host', 'roles' => 'all']])
-        ->assertSessionHasErrors(['chat.visibility', 'chat.roles']);
+    $this->post($store, $this->details + ['visibility' => 'host', 'roles' => 'all'])
+        ->assertSessionHasErrors(['visibility', 'roles']);
     $this->assertDatabaseCount('anslet_sections', 0);
     $section = addChat();
     $update = route('anslet.sections.update', $section);
-    $this->put($update, ['name' => 'Changed', 'chat' => ['visibility' => 'private', 'roles' => ['custom-999']]] + $this->details)
-        ->assertSessionHasErrors('chat.roles');
-    expect($section->refresh()->name)->toBe('General')->and($section->chatSettings->visibility)->toBe('public');
+    $this->put($update, ['name' => 'Changed', 'visibility' => 'private', 'roles' => ['custom-999']] + $this->details)
+        ->assertSessionHasErrors('roles');
+    expect($section->refresh()->name)->toBe('General')->and($section->visibility->value)->toBe('public');
     $this->put($update, ['type' => 'forum'] + $this->details)->assertSessionMissing('errors');
-    $this->assertDatabaseCount('anslet_chat_settings', 0);
+    expect($section->refresh()->type)->toBe(SectionType::Forum);
     $this->getJson($this->messages.'?after=0')->assertNotFound();
     $this->postJson($this->messages, ['message' => 'Wrong type'])->assertNotFound();
-    $this->put($update, $this->details + ['chat' => ['visibility' => 'private']])->assertSessionMissing('errors');
+    $this->put($update, $this->details + ['visibility' => 'private'])->assertSessionMissing('errors');
     $context = $this->get($this->channel)->assertOk()->viewData('context');
     $this->postJson($this->messages, ['message' => 'Saved', 'context' => $context])->assertNoContent();
     $this->put($update, ['type' => 'faq'] + $this->details)->assertSessionHasErrors('type');
-    $this->get(route('anslet.sections.edit', $section))->assertSee('name="type" disabled', false)->assertSee('chat[visibility]');
-    $this->put($update, $this->details + ['chat' => ['visibility' => 'public']])->assertSessionMissing('errors');
+    $this->get(route('anslet.sections.edit', $section))->assertSee('name="type" disabled', false)->assertSee('visibility');
+    $this->put($update, $this->details + ['visibility' => 'public'])->assertSessionMissing('errors');
     $this->getJson($this->messages.'?after=0&context='.$context)->assertConflict();
     $this->postJson($this->messages, ['message' => 'Private draft', 'context' => $context])->assertConflict();
     $this->actingAs($this->member)->get($this->channel)->assertSeeText('Saved');
-    $section->update(['is_active' => false]);
+    $section->update(['visibility' => 'hidden']);
     $this->get($this->channel)->assertForbidden();
-    $this->actingAs($this->admin)->getJson($this->messages.'?after=0')->assertNotFound();
-    $this->postJson($this->messages, ['message' => 'Inactive'])->assertNotFound();
+    $this->postJson($this->messages, ['message' => 'Hidden'])->assertForbidden();
+    $this->actingAs($this->admin)->getJson($this->messages.'?after=0')->assertOk();
     $this->assertDatabaseCount('anslet_chat_messages', 1);
 });
 
