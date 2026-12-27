@@ -15,16 +15,16 @@
                 <h1>{{ $overview?->icon ? KnowledgeBaseIcon::svg($overview->icon, true) : '' }}{{ $title }}</h1>
             @endif
             <form role="search" action="{{ $libraryUrl }}">
-                <input type="search" name="query" maxlength="200" value="{{ $query }}"
-                       aria-label="Search articles" placeholder="Search articles"
-                       @error('query') aria-invalid="true" aria-describedby="query-error" @enderror>
+                <div class="search-field">
+                    <input type="search" name="query" maxlength="200" value="{{ $query }}"
+                           aria-label="Search articles" placeholder="Search articles"
+                           @error('query') aria-invalid="true" aria-describedby="query-error" @enderror>
+                    <x-anslet::form-error name="query" />
+                </div>
                 <button type="submit">Search</button>
                 @if ($query !== '')
                     <a href="{{ $libraryUrl }}">Clear</a>
                 @endif
-                @error('query')
-                    <p class="error" id="query-error">{{ $message }}</p>
-                @enderror
             </form>
         </div>
 

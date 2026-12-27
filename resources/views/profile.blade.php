@@ -30,32 +30,33 @@
                     <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif"
                            aria-describedby="avatar-hint @error('avatar') avatar-error @enderror"
                            @error('avatar') aria-invalid="true" @enderror>
+                    <x-anslet::form-error name="avatar" />
                     <p class="hint" id="avatar-hint">JPG, PNG, WebP or GIF up to 2 MB and 4096 × 4096 pixels.</p>
                     @if ($profile->avatar)
                         <label class="section-active">
-                            <input type="checkbox" name="remove_avatar" value="1" @checked(old('remove_avatar'))>
+                            <input type="checkbox" name="remove_avatar" value="1" @checked(old('remove_avatar'))
+                                   @error('remove_avatar') aria-invalid="true" aria-describedby="remove-avatar-error" @enderror>
                             Remove avatar
                         </label>
                     @endif
-                    @error('avatar') <p class="error" id="avatar-error">{{ $message }}</p> @enderror
-                    @error('remove_avatar') <p class="error">{{ $message }}</p> @enderror
+                    <x-anslet::form-error name="remove_avatar" />
                 </div>
             </div>
             <label for="display_name">Display name{{ $required ? '' : ' (optional)' }}</label>
             <input id="display_name" name="display_name" type="text" maxlength="100" autocomplete="nickname"
                    value="{{ is_string($displayName) ? $displayName : '' }}" @required($required)
                    @error('display_name') aria-invalid="true" aria-describedby="display-name-error" @enderror>
-            @error('display_name') <p class="error" id="display-name-error">{{ $message }}</p> @enderror
+            <x-anslet::form-error name="display_name" />
 
             <label for="handle">Handle{{ $required ? '' : ' (optional)' }}</label>
-            <div class="handle-input">
+            <div class="handle-input" data-control>
                 <span aria-hidden="true">@</span>
                 <input id="handle" name="handle" type="text" maxlength="31" autocapitalize="none" spellcheck="false"
                        value="{{ is_string($handle) ? $handle : '' }}" @required($required)
                        aria-describedby="handle-hint @error('handle') handle-error @enderror"
                        @error('handle') aria-invalid="true" @enderror>
             </div>
-            @error('handle') <p class="error" id="handle-error">{{ $message }}</p> @enderror
+            <x-anslet::form-error name="handle" />
             <p class="hint" id="handle-hint">Choose a unique handle of up to 30 lowercase letters, numbers or underscores.</p>
 
             <div class="form-actions">

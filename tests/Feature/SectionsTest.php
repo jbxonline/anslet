@@ -35,6 +35,19 @@ it('moves the dashboard and form together when the host changes the path', funct
         ->assertRedirect('/ops/support');
 });
 
+it('links the section picker to a separate form for the new section', function () {
+    $html = $this->get(route('anslet.dashboard'))->assertOk()->getContent();
+    $picker = Str::betweenFirst($html, 'id="add-section">', '</fieldset>');
+    $form = Str::betweenFirst($html, 'id="section-details"', '</form>');
+
+    expect(substr_count($picker, 'form="section-details"'))->toBe(count(SectionType::cases()))
+        ->and($picker)->not->toContain('name="name"', 'name="slug"', 'name="visibility"', '<button')
+        ->and($form)->toContain(
+            'action="'.route('anslet.sections.store').'"', 'name="name"', 'name="slug"', 'name="visibility"',
+            'href="'.route('anslet.dashboard').'">Cancel</a>', 'type="submit">Save</button>',
+        );
+});
+
 it('generates a section path independently of the dashboard path', function () {
     $this->get(route('anslet.dashboard'))->assertOk()
         ->assertSee('name="slug"', false)
@@ -141,7 +154,13 @@ it('shows validation errors on the settings page and preserves saved data', /** 
         'position' => -1, 'visibility' => 'invalid',
     ])->assertRedirect($edit)->assertSessionHasErrors(['slug', 'type', 'position', 'visibility']);
     $this->get($edit)->assertOk()->assertSee('value="Renamed"', false)
-        ->assertSee('value="orders"', false)->assertSee('id="slug-error"', false);
+        ->assertSee('value="orders"', false)->assertSee('id="slug-error"', false)
+        ->assertSeeInOrder([
+            'id="type" name="type"', 'aria-describedby="type-error"', '</select>', 'id="type-error"',
+            'id="position"', 'aria-describedby="position-help position-error"', 'id="position-error"', 'id="position-help"',
+            'id="visibility"', 'aria-describedby="visibility-help visibility-error"', 'aria-invalid="true"',
+            '</select>', 'role="alert" data-field-error id="visibility-error"', 'id="visibility-help"',
+        ], false);
     $this->put($update, ['name' => '', 'slug' => ''])->assertSessionHasErrors(['name', 'slug']);
     $this->put($update, ['name' => 'Renamed', 'slug' => '/bad?query'])->assertSessionHasErrors('slug');
 
@@ -194,6 +213,7 @@ it('rejects a duplicate custom slug and keeps the submitted form values', functi
     ])->assertRedirect(route('anslet.dashboard'))->assertSessionHasErrors('slug');
 
     $this->get(route('anslet.dashboard'))->assertOk()
+        ->assertSee('value="chat" checked', false)
         ->assertSee('value="Invoices"', false)
         ->assertSee('value="billing"', false)
         ->assertSee('id="slug-error"', false);

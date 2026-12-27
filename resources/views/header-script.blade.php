@@ -35,6 +35,37 @@
             });
         });
 
+        document.addEventListener('keydown', event => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) return;
+            const topic = target.closest('.topic-settings');
+            if (topic?.open && event.key === 'Escape') {
+                topic.open = false;
+                topic.querySelector('summary').focus();
+                return;
+            }
+            if (event.defaultPrevented || target.matches('input') || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+            const menu = topic || target.popoverTargetElement || target.closest('#account-menu, #notifications');
+            if (!menu) return;
+            if (topic) topic.open = true;
+            else if (!menu.matches(':popover-open')) menu.showPopover({ source: target });
+            const items = [...menu.querySelectorAll('a[href], button:enabled, input:checked')];
+            if (!items.length) return;
+            event.preventDefault();
+            const index = items.indexOf(target);
+            const last = items.length - 1;
+            if (event.key === 'Home') items[0].focus();
+            if (event.key === 'End') items[last].focus();
+            if (event.key === 'ArrowDown') items[index === last ? 0 : index + 1].focus();
+            if (event.key === 'ArrowUp') items[index <= 0 ? last : index - 1].focus();
+        });
+        for (const type of ['pointerdown', 'focusin']) {
+            document.addEventListener(type, ({ target }) => {
+                const topic = document.querySelector('.topic-settings[open]');
+                if (topic && !topic.contains(target)) topic.open = false;
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const bell = document.getElementById('notification-bell');
             if (!bell || !window.fetch) return;

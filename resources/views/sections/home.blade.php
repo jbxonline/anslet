@@ -9,18 +9,18 @@
         <div class="panel home-welcome">
             <h1>{{ $heading }}</h1>
             @if ($searchable)
-                <form role="search" action="{{ $url }}">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
-                    </svg>
-                    <input type="search" name="query" maxlength="200" value="{{ $query }}"
-                           placeholder="Search support" aria-label="Search articles and FAQs"
-                           @error('query') aria-invalid="true" aria-describedby="query-error" @enderror>
-                    <button type="submit">Search</button>
-                </form>
-                @error('query')
-                    <p class="error" id="query-error">{{ $message }}</p>
-                @enderror
+                <div class="home-search">
+                    <form role="search" data-control action="{{ $url }}">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+                        </svg>
+                        <input type="search" name="query" maxlength="200" value="{{ $query }}"
+                               placeholder="Search support" aria-label="Search articles and FAQs"
+                               @error('query') aria-invalid="true" aria-describedby="query-error" @enderror>
+                        <button type="submit">Search</button>
+                    </form>
+                    <x-anslet::form-error name="query" />
+                </div>
             @endif
         </div>
 

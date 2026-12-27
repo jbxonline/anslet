@@ -1,0 +1,12 @@
+<form class="panel" id="section-details" method="post" action="{{ route('anslet.sections.store') }}" aria-labelledby="details-title">
+    @csrf
+    <h2 id="details-title">Section details</h2>
+    @include('anslet::sections.fields')
+    @include('anslet::sections.audience')
+    @include('anslet::sections.forum-settings')
+    @include('anslet::sections.feed-settings')
+    <div class="form-actions">
+        <a class="button secondary" href="{{ route('anslet.dashboard') }}">Cancel</a>
+        <button type="submit">Save</button>
+    </div>
+</form>

@@ -255,6 +255,10 @@ it('rejects invalid, duplicate and unavailable shortcuts and supports clearing a
     foreach ([['broken'], [$key, $key], ["faq:$draft->id"], ["section:$home->id"], [$key, null, null, null]] as $pins) {
         $this->put($url, $input + ['shortcuts' => $pins])->assertSessionHasErrors();
     }
+    $this->put($url, $input + ['shortcuts' => ['', "faq:$draft->id", '']])->assertSessionHasErrors('shortcuts.1');
+    $this->get(route('anslet.sections.edit', $home))->assertOk()
+        ->assertSeeInOrder(['id="shortcut-1"', 'aria-describedby="shortcuts-1-error"', '</select>', 'id="shortcuts-1-error"', 'id="shortcut-2"'], false)
+        ->assertDontSee('id="shortcuts-0-error"', false);
     $this->put($url, $input + ['shortcuts' => [$key, '', '']])->assertSessionMissing('errors');
     expect(SupportHomeSettings::query()->sole()->shortcuts)->toBe([$key]);
     $this->put($url, $input + ['shortcuts' => ['', '', '']])->assertSessionMissing('errors');

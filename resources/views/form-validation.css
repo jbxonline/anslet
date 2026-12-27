@@ -1,0 +1,38 @@
+:root { --invalid: light-dark(#dc2626, #f87171) }
+
+.error:not(:empty) {
+    display: block;
+    width: fit-content;
+    max-width: calc(100% - 16px);
+    min-width: 0;
+    margin: 2px 8px 0;
+    padding: 6px 10px;
+    border-inline-start: 3px solid light-dark(#e11d48, #fb7185);
+    border-radius: 0 0 4px 4px;
+    background: light-dark(#fff1f2, #4c0519);
+    color: light-dark(#9f1239, #fecdd3);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+/* Put one outline on the outer edge of a compound control. */
+:is(input, textarea, select, button)[aria-invalid=true]:not([data-control] *),
+:is([data-control], .editor-visual):has([aria-invalid=true]):not([data-control] *),
+[data-field-group][aria-invalid=true] {
+    --field-line: var(--invalid);
+    border-color: var(--invalid);
+    outline: 1px solid var(--invalid);
+    outline-offset: -1px;
+    transition: none;
+
+    &:focus-within {
+        outline-width: 2px;
+        outline-offset: -2px;
+    }
+}
+[data-control]:has([aria-invalid=true]) :is(input, textarea):focus { --field-line: var(--invalid) }
+[data-field-group] { min-width: 0; border-radius: 4px }
+input[type=file] { border-radius: 7px }

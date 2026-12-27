@@ -106,7 +106,7 @@ Gate::define('anslet.view-section', fn (User $user, Section $section) =>
 
 ## Usage
 
-Sign in as an administrator and visit `/anslet/dashboard`. Give your section a name, optionally enter a slug, choose a type and [audience](#give-readers-access), then click **Add section**. You can create multiple sections of each type except **Support Home**.
+Sign in as an administrator and visit `/anslet/dashboard`. Choose a type under **Add section**. The section list changes to a form where you can enter a name, optionally set a slug and choose an [audience](#give-readers-access). Click **Save** to create the section or **Cancel** to return to the list. You can create multiple sections of each type except **Support Home**.
 
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
 

@@ -18,7 +18,7 @@
         <div class="empty">
             @include('anslet::empty')
             <h3>No sections yet</h3>
-            <p>Give your first section a name and choose the type of support you want to offer.</p>
+            <p>Choose a section type to get started.</p>
         </div>
     @else
         <table class="sections">

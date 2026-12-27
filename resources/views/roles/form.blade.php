@@ -20,24 +20,27 @@
                     <input type="hidden" name="original_name" value="{{ $role->name }}">
                 @endif
                 <label for="name">Spatie role name</label>
-                <input type="text" id="name" name="name" required maxlength="255" value="{{ is_string($name) ? $name : '' }}" aria-describedby="name-hint">
-                @error('name') <p class="error">{{ $message }}</p> @enderror
+                <input type="text" id="name" name="name" required maxlength="255" value="{{ is_string($name) ? $name : '' }}" aria-describedby="name-hint @error('name') name-error @enderror" @error('name') aria-invalid="true" @enderror>
+                <x-anslet::form-error name="name" />
                 <p class="hint" id="name-hint">The host application uses this name for access checks. Renaming a role can affect access.</p>
             @endif
             @php($displayName = old('display_name', $role?->display_name))
             <label for="display_name">Display name</label>
             <input type="text" id="display_name" name="display_name" required maxlength="255"
-                   value="{{ is_string($displayName) ? $displayName : '' }}">
-            @error('display_name') <p class="error">{{ $message }}</p> @enderror
+                   value="{{ is_string($displayName) ? $displayName : '' }}"
+                   @error('display_name') aria-invalid="true" aria-describedby="display-name-error" @enderror>
+            <x-anslet::form-error name="display_name" />
 
             @php($color = old('color', $role?->color ?? Role::DEFAULT_COLOR))
             <label for="color">Role color</label>
-            <input type="color" id="color" name="color" value="{{ is_string($color) ? $color : Role::DEFAULT_COLOR }}">
-            @error('color') <p class="error">{{ $message }}</p> @enderror
+            <input type="color" id="color" name="color" value="{{ is_string($color) ? $color : Role::DEFAULT_COLOR }}"
+                   @error('color') aria-invalid="true" aria-describedby="color-error" @enderror>
+            <x-anslet::form-error name="color" />
 
             <fieldset>
                 <legend>Icon</legend>
-                <div class="role-icons">
+                <div class="role-icons" data-field-group data-required-message="Choose a role icon." role="radiogroup" aria-label="Icon"
+                     @error('icon') aria-invalid="true" aria-describedby="icon-error" @enderror>
                     @foreach (Role::ICONS as $icon)
                         <label class="choice">
                             @include('anslet::roles.icon')
@@ -46,7 +49,7 @@
                         </label>
                     @endforeach
                 </div>
-                @error('icon') <p class="error">{{ $message }}</p> @enderror
+                <x-anslet::form-error name="icon" />
             </fieldset>
             <div class="form-actions">
                 <a href="{{ route('anslet.roles.index') }}">Cancel</a>

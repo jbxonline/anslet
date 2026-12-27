@@ -19,31 +19,17 @@
 
             <div class="section-options">
                 <div>
-                    @php($currentType = $hasContent || $settings ? $section->type->value : old('type', $section->type->value))
-                    <label for="type">Section type</label>
-                    <select id="type" name="type" @disabled($hasContent || $settings)
-                            @error('type') aria-invalid="true" aria-describedby="type-error" @enderror>
-                        @foreach ($types as $type)
-                            <option value="{{ $type->value }}" @selected($currentType === $type->value)>{{ $type->label() }}</option>
-                        @endforeach
-                    </select>
-                    @error('type')
-                        <p class="error" id="type-error">{{ $message }}</p>
-                    @enderror
-                    @if ($hasContent)
-                        <p class="hint">The type is fixed while this section contains content.</p>
-                    @endif
+                    @include('anslet::sections.type-select')
                 </div>
                 <div>
                     @php($position = $settings ? 0 : old('position', $section->position))
                     <label for="position">Display position</label>
                     <input id="position" name="position" type="number" required min="{{ $minPosition }}" max="2147483647" @disabled($settings)
                            value="{{ is_numeric($position) ? $position : '' }}"
-                           @error('position') aria-invalid="true" aria-describedby="position-error" @enderror>
-                    @error('position')
-                        <p class="error" id="position-error">{{ $message }}</p>
-                    @enderror
-                    <p class="hint">{{ $settings ? 'Support Home always appears first.' : ($minPosition ? 'Position 0 is reserved for Support Home.' : 'Lower numbers appear first.') }}</p>
+                           aria-describedby="{{ $errors->has('position') ? 'position-help position-error' : 'position-help' }}"
+                           @error('position') aria-invalid="true" @enderror>
+                    <x-anslet::form-error name="position" />
+                    <p id="position-help" class="hint">{{ $settings ? 'Support Home always appears first.' : ($minPosition ? 'Position 0 is reserved for Support Home.' : 'Lower numbers appear first.') }}</p>
                 </div>
             </div>
 

@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') · Anslet</title>
     @include('anslet::header-script')
-    <style>
-        @include('anslet::styles')
-    </style>
+    @include('anslet::form-script')
+    @include('anslet::stylesheets')
+    @stack('head')
 </head>
 <body>
 <header class="bar">
@@ -29,6 +29,7 @@
 
 <a class="skip-link" href="#content">Skip to content</a>
 @include('anslet::section-menu')
+@yield('sidebar')
 
 <main id="content" tabindex="-1">
     <div class="wrap">

@@ -4,6 +4,7 @@
     --muted: light-dark(#62697e, #b0b6cd);
     --line: light-dark(#e1e4ec, #33384b);
     --field-line: light-dark(#d7dbe6, #474d65);
+    --field-focus: #8791a3;
     --surface: light-dark(white, #1a1d2b);
     --subtle: light-dark(#fafbfe, #222637);
     --accent: light-dark(#5746dc, #b6abff);
@@ -117,21 +118,14 @@ main { container: content / inline-size }
     inset: 60px var(--gutter) auto auto;
     margin: 0;
     width: min(320px, 100% - 32px);
-    max-height: calc(100dvh - 76px);
-    padding: 8px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    box-shadow: 0 10px 30px #0809221f, 0 2px 6px #0809220d;
-    background: var(--surface);
-    color: var(--ink);
     font-size: 14px;
 }
-#notification-bell { position: relative; color: var(--muted); width: 40px; height: 40px; margin-left: auto }
-#notification-bell:hover, #notification-bell:has(+ :popover-open) { color: var(--accent); background: var(--hover); opacity: 1 }
+#notification-bell { position: relative; color: var(--accent); width: 40px; height: 40px; margin-left: auto }
+#notification-bell:hover, #notification-bell:has(+ :popover-open) { background: var(--hover); opacity: 1 }
 #notification-bell span {
     position: absolute;
-    right: -3px;
-    top: -1px;
+    right: -4px;
+    top: -5px;
     min-width: 20px;
     padding: 0 4px;
     border-radius: 12px;
@@ -141,17 +135,16 @@ main { container: content / inline-size }
     font-size: 11px;
     line-height: 16px;
 }
-#notifications { width: min(390px, 100% - 32px); max-height: min(520px, 100dvh - 76px); overscroll-behavior: contain }
+#notifications { width: min(390px, 100% - 32px) }
 #notification-title { font-size: 17px; padding: 8px 10px 12px }
 #notification-list { display: grid; gap: 4px; overflow-wrap: anywhere }
 #notification-list p { color: var(--muted); padding: 16px 10px 24px; text-align: center }
-#notifications button { background: transparent; border: 0; box-shadow: none; text-align: left; color: var(--accent); padding: 10px }
+#notifications button { background: transparent; border: 0; box-shadow: none; text-align: left; color: var(--menu-selected) }
 #notifications .notification-item { align-items: start; justify-content: start; gap: 12px; color: var(--ink); font-weight: 400 }
-#notifications .unread { background: var(--tint) }
+#notifications .unread { background: color-mix(in srgb, var(--menu-selected) 9%, var(--menu-surface)) }
 #notifications .unread .avatar { background: var(--surface) }
-#notifications button:hover { background: var(--hover) }
 .notification-item small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px }
-.notification-item b { color: var(--accent) }
+.notification-item b { color: var(--menu-selected) }
 #notification-list nav { display: flex; border-top: 1px solid var(--line) }
 .account-details { padding: 12px }
 .account-details .avatar { width: 48px; height: 48px; font-size: 16px }
@@ -162,8 +155,6 @@ main { container: content / inline-size }
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: 7px;
     color: inherit;
     text-decoration: none;
     font-weight: 500;
@@ -171,15 +162,13 @@ main { container: content / inline-size }
     cursor: pointer;
 }
 #account-menu svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round }
-#account-menu a:hover, .theme label:hover { background: var(--hover) }
-#account-menu a[aria-current], .theme label:has(:checked) { color: var(--accent); background: var(--tint) }
 fieldset.theme { margin: 8px 0; border-block: 1px solid var(--line); padding-block: 12px }
 .theme legend { float: left; padding: 0 12px 8px; font-size: 12px; font-weight: 600; color: var(--muted) }
 .theme > div { display: flex; clear: both; gap: 4px }
-.theme label { position: relative; flex: 1; justify-content: center; padding: 9px 0; gap: 5px }
+.theme label { position: relative; flex: auto; justify-content: center; gap: 5px }
+@media (max-width: 350px) { .theme label { flex-direction: column } }
 #account-menu .theme svg { width: 16px; height: 16px }
 .theme input { position: absolute; opacity: 0 }
-.theme label:has(:focus-visible) { outline: 2px solid var(--accent) }
 .profile-editor .notice { margin-bottom: 18px; border-radius: 9px }
 .profile-editor > label { display: block; margin-top: 20px }
 .profile-editor .hint { margin-top: 6px }
@@ -224,6 +213,14 @@ h1, h2, h3, p { margin: 0 }
 h1 { font-size: 32px; letter-spacing: -1.2px }
 h2, h3 { font-size: 19px; letter-spacing: -.5px; font-weight: 650 }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(322px, 35%); gap: 26px; padding-bottom: 48px }
+.columns:has([name="type"]:checked) .section-list,
+.columns:not(:has([name="type"]:checked)) #section-details { display: none }
+#section-details { order: -1 }
+#details-title { scroll-margin-top: 36px }
+#section-details > .audience-settings { border-bottom: 0; padding-bottom: 0 }
+#section-details .form-actions { gap: 12px }
+#add-section fieldset { margin: 0 }
+#add-section legend { margin-bottom: 10px }
 .panel {
     border-radius: 16px;
     border: 1px solid var(--line);
@@ -250,8 +247,7 @@ td.section-type { font-size: 14px; font-weight: 400; color: var(--muted) }
 .section-actions { width: calc(var(--pad) + 36px); padding-left: 0 }
 .section-settings { display: grid; place-items: center; width: 36px; height: 36px; color: var(--muted); border-radius: 8px }
 .section-settings:is(:hover, :focus-visible) { background: var(--hover); color: var(--accent) }
-.section-list .order-status { margin: 0 0 0 auto; text-align: right; font-size: 13px; font-weight: 500 }
-.order-status:not(.error) { color: var(--muted) }
+.section-list .order-status:not(.error) { margin-left: auto; text-align: right; font-size: 13px; font-weight: 500; color: var(--muted) }
 .reorderable { --grip-space: 32px }
 .reorderable th:first-child { padding-left: calc(var(--pad) + var(--grip-space)) }
 .section-name :is(.section-handle, .section-pin) {
@@ -293,9 +289,10 @@ td.section-type { font-size: 14px; font-weight: 400; color: var(--muted) }
 .section-options .hint, #slug-hint { margin-top: 6px }
 .section-active { display: flex; align-items: center; gap: 9px; width: fit-content; cursor: pointer }
 .section-active input { margin: 0; width: 18px; height: 18px; accent-color: var(--accent) }
-form.panel { align-self: start; padding: 22px var(--pad) var(--pad); scroll-margin: 12px }
+form.panel, #add-section { align-self: start; padding: 22px var(--pad) var(--pad); scroll-margin: 12px }
 form h2 { margin-bottom: 22px }
 label[for=slug] { display: block; margin-top: 20px }
+.slug-input, .handle-input { border-radius: 9px }
 .slug-input { display: flex; align-items: stretch; margin-top: 7px }
 #slug-prefix {
     flex: none;
@@ -308,22 +305,20 @@ label[for=slug] { display: block; margin-top: 20px }
     overflow-wrap: anywhere;
 }
 #slug { flex: 1; min-width: 0; margin: 0; padding-left: 1px; border-left: 0; border-radius: 0 9px 9px 0 }
-.slug-input:has(:focus-visible) { outline: 3px solid #877af8; outline-offset: 2px; border-radius: 9px }
-#slug:focus-visible { outline: none }
-.slug-input:has([aria-invalid]) #slug-prefix { border-color: var(--danger) }
+.slug-input:focus-within { --field-line: var(--field-focus) }
 label, legend { font-size: 14px; font-weight: 550 }
 input, select, button, textarea { font: inherit }
 input:is([type=text], [type=url], [type=number], [type=search]), select, textarea, #slug-prefix { background: var(--surface) }
-input:is([type=text], [type=url], [type=number]), select, textarea, .choice, button, .button, #editor { width: 100%; border-radius: 9px; border: 1px solid var(--field-line) }
+input:is([type=text], [type=url], [type=number]), select, textarea, .choice, button, .button { width: 100%; border-radius: 9px; border: 1px solid var(--field-line) }
 input:is([type=text], [type=url], [type=number]), select, textarea { padding: 10px 13px; margin-top: 7px; color: inherit }
 select { height: 45px }
 input::placeholder, textarea::placeholder { color: light-dark(#757d90, #969eb6) }
 fieldset { margin: 22px 0; padding: 0; border: 0; min-width: 0 }
 legend { padding: 0 }
 .choice { margin-top: 8px; padding: 8px 14px 8px 10px; cursor: pointer; gap: 11px }
-.choice:hover { border-color: #9a92dc }
-.choice:has(:checked) { background: var(--hover); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent) }
-input[type=radio] { width: 17px; height: 17px; margin: 0 0 0 auto; accent-color: var(--accent); cursor: pointer }
+.choice:hover, .choice:has(:checked) { border-color: var(--field-focus) }
+.choice:has(:checked) { background: var(--hover) }
+input[type=radio] { width: 17px; height: 17px; margin: 0 0 0 auto; accent-color: var(--muted); cursor: pointer }
 .icon { width: 32px; height: 32px; border-radius: 8px }
 .knowledge_base { background: light-dark(#e6f1ff, #1b3356); color: light-dark(#2668cd, #90c1ff) }
 .forum { background: light-dark(#fff0df, #462f20); color: light-dark(#bc610f, #ffb774) }
@@ -335,24 +330,24 @@ button, .button {
     background: light-dark(#5746dc, #6857e5);
     color: white;
     padding: 11px;
-    border-color: light-dark(#4a39c2, #7968f6);
+    border-color: transparent;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 2px 4px #4837bc20;
+    box-shadow: 0 2px 4px #00000014;
 }
 button:hover, .button:hover { background: light-dark(#4634c3, #5746dc) }
-:focus-visible { outline: 3px solid #877af8; outline-offset: 2px }
-input[aria-invalid], select[aria-invalid], textarea[aria-invalid] { border-color: var(--danger) }
-.error { color: var(--danger); font-size: 14px; margin-top: 6px }
+:focus-visible { outline: 1px solid var(--field-focus); outline-offset: 2px }
+input:where(:not([type=checkbox], [type=radio], [type=file], [type=color])):focus,
+select:focus, textarea:focus { --field-line: var(--field-focus); outline: none }
 .breadcrumbs, .section-title h1, .faq-actions, .form-actions { display: flex; align-items: center; gap: 12px }
 .breadcrumbs { margin-top: 36px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
 .breadcrumbs a, .section-name a, .faq-actions a, .form-actions a { text-decoration: none; font-weight: 600 }
 .breadcrumbs a:hover, .section-name a:hover, .faq-actions a:hover, .form-actions a:hover { text-decoration: underline }
 .breadcrumbs + .title, .library-trail + .knowledge-base .title { margin-top: 12px }
-.library form { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
-.library input { min-width: 0; flex: 1; padding: 11px 13px; border-radius: 9px; border: 1px solid var(--field-line); font-size: 16px }
+.library form { display: flex; gap: 12px; align-items: start; flex-wrap: wrap; min-width: 0 }
+.library .search-field { min-width: 0; flex: 1 }
+.library input { width: 100%; padding: 11px 13px; border-radius: 9px; border: 1px solid var(--field-line); font-size: 16px }
 .library button { width: auto; padding-inline: 18px }
-.library .error { width: 100% }
 .library-trail { flex-wrap: wrap; row-gap: 4px }
 .anslet-author { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14px; font-weight: 550 }
 .anslet-author img { border-radius: 50%; object-fit: cover }
@@ -372,7 +367,7 @@ input[aria-invalid], select[aria-invalid], textarea[aria-invalid] { border-color
 .library-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr)); margin-bottom: 26px }
 .library-list { grid-template-columns: minmax(0, 1fr); gap: 14px }
 .library-card { display: block; min-width: 0; padding: 22px var(--pad); text-decoration: none; color: inherit }
-.library-card:is(:hover, :focus-visible) { border-color: #a79df0; box-shadow: 0 4px 14px #3a318c10 }
+.library-card:is(:hover, :focus-visible) { border-color: var(--field-focus); box-shadow: 0 4px 14px #0000000d; outline: none }
 .library-card:is(:hover, :focus-visible) :is(h2, .card-arrow) { color: var(--accent) }
 .library-category { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600 }
 .library-category svg { color: var(--accent); flex: none; width: 20px; height: 20px }
@@ -438,7 +433,7 @@ input[aria-invalid], select[aria-invalid], textarea[aria-invalid] { border-color
 .answer > * + * { margin-top: 8px }
 .faq-actions { align-self: flex-start; font-size: 14px; gap: 20px }
 .faq-actions button { background: var(--surface); box-shadow: none; border-color: var(--line); padding: 6px 12px; min-width: 102px; color: var(--accent) }
-.faq-actions button:hover { background: var(--hover); border-color: var(--accent) }
+.faq-actions button:hover { background: var(--hover); border-color: var(--field-focus) }
 .status { border-radius: 16px; background: light-dark(#f1f3f7, #303448); color: light-dark(#51596d, #c2c8dc); font-size: 13px; font-weight: 600; padding: 3px 10px }
 .published { background: light-dark(#e4f7ef, #12372f); color: light-dark(#14694c, #7ae2bd) }
 .faq-editor { max-width: 760px; margin: 0 auto 48px; overflow-wrap: anywhere }
@@ -500,13 +495,13 @@ button.danger:hover { background: #931934 }
 .choice small { display: block; color: var(--muted); font-size: 12px; font-weight: 400 }
 .home-shortcuts label { display: block; margin-top: 12px }
 .home-shortcuts select { text-overflow: ellipsis }
-form:not(:has([value="forum"]:checked)) .forum-settings,
-form:not(:has([value="system_feed"]:checked)) .feed-settings,
+:is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=forum]:checked)) .forum-settings,
+:is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=system_feed]:checked)) .feed-settings,
 .audience-settings:not(:has([value="private"]:checked)) .audience-private,
 .audience-settings:not(:has([value="public"]:checked)) .audience-public,
 .audience-settings:not(:has([value="registered"]:checked)) .audience-registered,
 .audience-settings:not(:has([value="hidden"]:checked)) .audience-hidden,
-.audience-settings:not(:has(option:disabled:checked)) .audience-legacy { display: none }
+.audience-settings:not(:has(option:disabled:checked:not([value]))) .audience-legacy { display: none }
 .audience-settings { border-block: 1px solid var(--line); padding: 12px 0 20px; overflow-wrap: anywhere }
 .audience-settings > legend { padding-right: 10px; font-size: 16px; font-weight: 650 }
 .audience-settings .hint { margin-top: 6px }
@@ -529,9 +524,10 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
 .forum-tabs { display: flex; gap: 22px }
 .forum-tabs a { display: flex; gap: 6px; align-items: center; padding: 22px 0 19px; text-decoration: none; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600 }
 .forum-tabs a:hover, .forum-tabs a[aria-current] { color: var(--accent); border-color: currentColor }
-.forum-search { display: flex; align-items: center; flex: 0 1 290px; min-width: 0; border: 1px solid var(--field-line); border-radius: 9px; background: var(--surface) }
-.forum-search:focus-within { outline: 2px solid var(--accent) }
-.forum-search input { outline: none; border: 0; min-width: 0; flex: 1; color: inherit; padding: 9px 0 9px 12px; border-radius: inherit; font-size: 14px }
+.forum-search-field { flex: 0 1 290px; min-width: 0 }
+.forum-search { display: flex; align-items: center; border: 1px solid var(--field-line); border-radius: 9px; background: var(--surface) }
+.forum-search:focus-within { border-color: var(--field-focus) }
+.forum-search input { border: 0; min-width: 0; flex: 1; color: inherit; padding: 9px 0 9px 12px; border-radius: inherit; font-size: 14px }
 .forum-search button { padding: 10px; width: auto; background: transparent; color: var(--accent); border: 0; box-shadow: none }
 .forum-search button:hover { background: var(--hover) }
 .search-summary { padding: 14px var(--pad); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; background: var(--subtle) }
@@ -563,13 +559,9 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
     z-index: 1;
     top: calc(100% + 6px);
     right: 0;
-    width: 172px;
-    padding: 5px;
-    border-radius: 12px;
-    box-shadow: 0 8px 22px #10123020;
+    width: min(188px, 100vw - 2rem);
 }
 .topic-settings button { background: transparent; color: inherit; justify-content: start; font-weight: 500; border: 0; box-shadow: none }
-.topic-settings button:hover { background: var(--hover); color: var(--accent) }
 .topic > .notice { border-radius: 9px; margin-bottom: 16px }
 .accepted-answer { padding: 18px var(--pad); background: light-dark(#eefaf5, #132e28); border-bottom: 1px solid var(--line); font-size: 14px }
 .accepted-answer strong { color: light-dark(#14694c, #7ae2bd) }
@@ -585,33 +577,7 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
 .forum-message time { margin-left: auto; font-size: 13px }
 .forum-message p { white-space: pre-wrap; margin-top: 5px; line-height: 1.6 }
 .mention { color: var(--accent); background: var(--tint); border-radius: 4px; padding-inline: 2px; font-weight: 600 }
-#mention-options {
-    position: fixed;
-    z-index: 3;
-    width: min(330px, 100vw - 24px);
-    padding: 5px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    box-shadow: 0 6px 24px #08092222;
-    background: var(--surface);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-#mention-options:not(:has([role=option])) { padding: 12px 15px; color: var(--muted); font-size: 14px }
-#mention-options [role=option] {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 10px;
-    border-radius: 7px;
-    color: var(--muted);
-    font-size: 14px;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-#mention-options strong { color: var(--ink); font-weight: 600 }
-#mention-options [aria-selected=true] { background: var(--tint); color: var(--accent) }
-#mention-options [role=option]:hover { background: var(--hover) }
+#mention-options { position: fixed; z-index: 3 }
 .forum-message:target { background: var(--hover); box-shadow: 0 0 0 var(--pad) var(--hover); clip-path: inset(0 calc(-1 * var(--pad))) }
 .message-actions { display: flex; gap: 4px 16px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px }
 .message-actions > * { margin-top: 7px }
@@ -640,7 +606,7 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
 #send-status:empty { display: none }
 @container content (max-width: 850px) {
     .forum-toolbar { flex-direction: column-reverse; align-items: stretch; padding-top: 16px; gap: 0 }
-    .forum-search { flex-basis: auto }
+    .forum-search-field { flex-basis: auto }
     .forum-search input { font-size: 16px }
     .forum-tabs { flex-wrap: wrap; gap: 0 18px; font-size: 14px }
     .forum-tabs a { padding-block: 14px 11px }
@@ -724,9 +690,8 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
     border-color: color-mix(in srgb, var(--accent) 14%, var(--surface));
 }
 .home-welcome h1 { font-size: clamp(26px, 3.3cqi, 38px); line-height: 1.15; text-wrap: balance }
+.home-search { width: min(100%, 630px); margin: 23px auto 0 }
 .home-welcome form {
-    width: min(100%, 630px);
-    margin: 23px auto 0;
     padding: 6px 6px 6px 17px;
     display: flex;
     align-items: center;
@@ -737,8 +702,8 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
     box-shadow: 0 4px 16px #382f8210;
     color: var(--muted);
 }
-.home-welcome form:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 1px }
-.home-welcome input { min-width: 0; flex: 1; font-size: 16px; padding: 6px 0; color: var(--ink); border: 0; outline: none }
+.home-welcome form:has(input:focus) { border-color: var(--field-focus) }
+.home-welcome input { min-width: 0; flex: 1; font-size: 16px; padding: 6px 0; color: var(--ink); border: 0 }
 .home-welcome button { width: auto; padding-inline: 22px }
 .home-results, .home-links { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px }
 .home-results { justify-content: space-between; margin-bottom: 20px }
@@ -773,11 +738,12 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
 .home-source { color: var(--muted); font-size: 13px; font-weight: 450; text-decoration: none }
 a.home-source { align-self: flex-start; margin-left: 17px }
 a.home-source:hover { color: var(--accent); text-decoration: underline }
-.home-grid a:hover, .home-links a:hover, .home-article:hover { border-color: var(--accent); color: var(--accent); background: var(--hover) }
+.home-grid a:hover, .home-links a:hover, .home-article:hover { border-color: var(--field-focus); color: var(--accent); background: var(--hover) }
 @container content (max-width: 500px) {
     .support-home { margin-top: 18px }
     .home-welcome { padding-inline: 12px }
-    .home-welcome form { padding-left: 10px; margin-top: 16px; gap: 4px }
+    .home-search { margin-top: 16px }
+    .home-welcome form { padding-left: 10px; gap: 4px }
     .home-welcome form svg { display: none }
     .home-welcome button { padding-inline: 12px }
     .home-grid { grid-template-columns: minmax(0, 1fr); gap: 9px }
@@ -785,7 +751,6 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
     .home-links h2 { width: 100% }
 }
 
-.dashboard-actions, .member-row { display: flex; align-items: center; gap: 14px }
 .role-row, .role-row .faq-actions { align-items: center; align-self: auto }
 .role-row .faq-actions { flex: none }
 .role-icon { color: light-dark(var(--role-color), color-mix(in srgb, var(--role-color) 55%, white)); background: color-mix(in srgb, var(--role-color) 12%, var(--surface)); border: 1px solid var(--line) }
@@ -800,16 +765,14 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 .membership-actions strong { margin-right: auto }
 .button.secondary { background: var(--surface); color: var(--accent); box-shadow: none; border-color: var(--line) }
 .button.secondary:hover, .member-row:hover, .member-row:has(:checked) { background: var(--hover) }
-.member-row { padding: 13px var(--pad); cursor: pointer }
+.member-row { display: flex; align-items: center; gap: 14px; padding: 13px var(--pad); cursor: pointer }
 .member-row + .member-row { border-top: 1px solid var(--line) }
 .member-row input { margin: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent) }
 .member-row small { display: block; color: var(--muted); font-size: 13px; font-weight: 400 }
 .member-row .status { flex: none; margin-left: auto }
 @container content (max-width: 760px) {
     .role-row { align-items: stretch }
-    .dashboard-actions { gap: 10px; flex-wrap: wrap; justify-content: flex-end }
-    .dashboard-actions .button { padding: 6px 10px; font-size: 14px }
-    .library .role-search input { flex-basis: 100% }
+    .library .role-search .search-field { flex-basis: 100% }
     .membership-actions { gap: 8px }
     .membership-actions strong { width: 100% }
     .membership-actions .button { padding-inline: 9px }
@@ -843,7 +806,7 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 .reactions button, .reactions > span { width: auto; border-radius: 20px; padding: 5px 10px; font-size: 13px; font-weight: 600; background: var(--subtle); color: var(--ink); box-shadow: none; border: 1px solid var(--line) }
 .reactions [role=img] { font-size: 15px; line-height: 20px }
 .reactions button span:empty { display: none }
-.reactions button:hover, .reactions [aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--accent) }
+.reactions button:hover, .reactions [aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--field-focus) }
 .feed-actions a { font-size: 14px; font-weight: 600; text-decoration: none; padding-block: 5px }
 .feed-actions a:hover { text-decoration: underline }
 .feed-thread .panel-head { justify-content: space-between; padding-block: 15px }

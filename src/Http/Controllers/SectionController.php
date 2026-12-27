@@ -182,13 +182,19 @@ class SectionController
             'heading' => ['nullable', 'string', 'max:120'],
             'shortcuts' => ['array', 'list', 'max:3'],
             'shortcuts.*' => ['nullable', 'string', 'distinct', 'regex:/^(?:(?:section|faq):[1-9]\d{0,18}|article:[0-9a-f]{64})$/D'],
+        ], [
+            'shortcuts.*.distinct' => 'Choose a different shortcut for each position.',
+            'shortcuts.*.regex' => 'Choose an available section, article or published FAQ.',
         ]);
 
         if (isset($settings['shortcuts'])) {
             $keys = array_values(array_filter($settings['shortcuts']));
             $home = new SupportHome(EnsureCanViewSection::visibleSections());
-            if (array_diff($keys, array_keys($home->shortcutOptions($keys)))) {
-                throw ValidationException::withMessages(['shortcuts' => 'Choose an available section, article or published FAQ.']);
+            $options = $home->shortcutOptions($keys);
+            foreach ($settings['shortcuts'] as $index => $key) {
+                if ($key && ! isset($options[$key])) {
+                    throw ValidationException::withMessages(["shortcuts.$index" => 'Choose an available section, article or published FAQ.']);
+                }
             }
             $settings['shortcuts'] = $keys;
         }
@@ -234,7 +240,12 @@ class SectionController
         }
 
         $input = $request->validate($rules, [
-            'feed.channel.regex' => 'Use lowercase letters separated by single hyphens.',
+            'name.required' => 'Enter a section name.',
+            'type.required' => 'Choose a section type.',
+            'type.enum' => 'Choose a section type from the list.',
+            'visibility.enum' => 'Choose who can view this section.',
+            'position.min' => 'Set the display position to :min or higher.',
+            'feed.channel.regex' => 'Use lowercase letters separated by single hyphens for the channel name.',
             'feed.channel.unique' => 'This channel name is already in use.',
             'feed.channel.required' => 'Enter a channel name.',
             'slug.alpha_dash' => 'Use letters, numbers, hyphens or underscores for the slug.',

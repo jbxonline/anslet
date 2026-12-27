@@ -21,5 +21,6 @@ Anslet is a business support platform for SaaS teams, distributed as a Laravel p
 | Enable role management and assign users | [Roles](development/roles.md) |
 | Send application alerts to a channel | [System feeds](../README.md#system-feeds) |
 | Index documentation and choose a search engine | [Knowledge bases](development/knowledge-base.md) |
+| Style dropdowns and show form errors | [Style guide](styleguide/README.md) |
 | Decide who can see support data | [Access and privacy](compliance/README.md) |
 | Pick up the work or review a change | [Agent guide and review cases](agents/README.md) |

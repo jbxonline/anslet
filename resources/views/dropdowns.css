@@ -1,0 +1,83 @@
+:root {
+    --menu-surface: light-dark(white, #3f3f46);
+    --menu-line: light-dark(#e4e4e7, #52525b);
+    --menu-hover: light-dark(#fafafa, #52525b);
+    --menu-selected: light-dark(#0f766e, #5eead4);
+    --menu-shadow: 0 1px 2px #0000000d;
+}
+
+/* Keep native select semantics, type-ahead and form submission. */
+select { cursor: pointer; min-width: 0; max-width: 100% }
+select:disabled { cursor: default; color: var(--muted) }
+@supports (appearance: base-select) {
+    select, select::picker(select) { appearance: base-select }
+    select::picker(select) {
+        box-sizing: border-box;
+        margin-block: 4px;
+        max-width: calc(100vw - 2rem);
+        max-height: 75dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 8px;
+        scroll-padding-block: 8px;
+        border: 1px solid var(--menu-line);
+        border-radius: 4px;
+        background: var(--menu-surface);
+        box-shadow: var(--menu-shadow);
+        color: var(--ink);
+    }
+    .home-shortcuts select::picker(select) { width: anchor-size(width) }
+    select::picker-icon { color: var(--muted) }
+    select option { white-space: normal; overflow-wrap: anywhere }
+    select option:disabled { color: var(--muted); cursor: default }
+}
+
+#account-menu, #notifications, .topic-settings form.panel, #mention-options,
+.editor-visual .milkdown .milkdown-top-bar .top-bar-heading-dropdown, .editor-visual .milkdown .milkdown-slash-menu {
+    max-height: min(75dvh, var(--available-height, 75dvh));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+    scroll-padding-block: 8px;
+    border: 1px solid var(--menu-line);
+    border-radius: 4px;
+    background: var(--menu-surface);
+    box-shadow: var(--menu-shadow);
+    color: var(--ink);
+}
+#account-menu, #notifications { --available-height: calc(100dvh - 76px) }
+:is(#account-menu a, #notifications button, .theme label, .topic-settings button, select option) {
+    padding: 10px 12px;
+    border-radius: 4px;
+}
+:is(#account-menu a, #notifications button, .theme label, .topic-settings button, select option:enabled):is(:hover, :focus-visible),
+.theme label:has(:focus-visible) { background: var(--menu-hover) }
+:is(#account-menu a, #notifications button, .topic-settings button, select option):focus-visible,
+.theme label:has(:focus-visible) { outline: 1px solid var(--menu-selected); outline-offset: -1px }
+#account-menu a[aria-current], .theme label:has(:checked), select option:checked, #mention-options [aria-selected=true] {
+    font-weight: 600;
+    color: var(--menu-selected);
+}
+
+/* The mention picker shares its horizontal space with the editor on small screens. */
+#mention-options {
+    min-width: min(19rem, 100vw - 2rem);
+    width: min(330px, 100vw - 2rem);
+    padding: 4px;
+    scroll-padding-block: 4px;
+    font-size: 13px;
+    line-height: 16px;
+}
+#mention-options [role=option], #mention-options:not(:has([role=option])) {
+    padding: 6px 16px;
+    overflow-wrap: anywhere;
+}
+#mention-options [role=option] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+#mention-options [role=option]:is(:hover, [aria-selected=true]) { background: var(--menu-hover) }
+#mention-options [aria-selected=true]::after { content: '✓'; margin-inline-start: auto }

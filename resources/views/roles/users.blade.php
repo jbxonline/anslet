@@ -21,12 +21,20 @@
         </div>
         <div class="library">
             <form class="panel-head role-search" role="search" action="{{ route('anslet.roles.users', $role->key()) }}">
-                <input type="search" name="query" maxlength="200" value="{{ $query }}" aria-label="Name or email" placeholder="Name or email">
-                <select name="membership" aria-label="Membership">
-                    <option value="all">All users</option>
-                    <option value="members" @selected($membership === 'members')>Members</option>
-                    <option value="others" @selected($membership === 'others')>Non-members</option>
-                </select>
+                <div class="search-field">
+                    <input type="search" name="query" maxlength="200" value="{{ $query }}" aria-label="Name or email" placeholder="Name or email"
+                           @error('query') aria-invalid="true" aria-describedby="query-error" @enderror>
+                    <x-anslet::form-error name="query" />
+                </div>
+                <div>
+                    <select name="membership" aria-label="Membership"
+                            @error('membership') aria-invalid="true" aria-describedby="membership-error" @enderror>
+                        <option value="all">All users</option>
+                        <option value="members" @selected($membership === 'members')>Members</option>
+                        <option value="others" @selected($membership === 'others')>Non-members</option>
+                    </select>
+                    <x-anslet::form-error name="membership" />
+                </div>
                 <button type="submit">Search</button>
                 @if ($query !== '' || $membership !== 'all')
                     <a href="{{ route('anslet.roles.users', $role->key()) }}">Clear</a>
@@ -36,9 +44,7 @@
         @if (session()->has('anslet.notice'))
             <p class="notice" role="status">{{ session('anslet.notice') }}</p>
         @endif
-        @if ($errors->any())
-            <p class="error panel-head" role="alert">{{ $errors->first() }}</p>
-        @endif
+        @php($userError = $errors->first('users') ?: $errors->first('users.*'))
         @if ($users->isEmpty())
             <div class="empty">
                 <h2>No users on this page</h2>
@@ -52,14 +58,19 @@
                     <button class="button" type="submit" name="action" value="assign">Add to role</button>
                     <button class="button secondary" type="submit" name="action" value="remove">Remove from role</button>
                 </div>
-                @foreach ($users as $user)
-                    @php($member = in_array($user->getKey(), $memberIds, true))
-                    <label class="member-row">
-                        <input type="checkbox" name="users[]" value="{{ $user->getKey() }}">
-                        <span>{{ $user->name }}<small>{{ $user->email }}</small></span>
-                        <span class="status {{ $member ? 'published' : '' }}">{{ $member ? 'Member' : 'Non-member' }}</span>
-                    </label>
-                @endforeach
+                <x-anslet::form-error name="action" />
+                <div data-field-group role="group" aria-label="Users"
+                     @if ($userError) aria-invalid="true" aria-describedby="users-error" @endif>
+                    @foreach ($users as $user)
+                        @php($member = in_array($user->getKey(), $memberIds, true))
+                        <label class="member-row">
+                            <input type="checkbox" name="users[]" value="{{ $user->getKey() }}">
+                            <span>{{ $user->name }}<small>{{ $user->email }}</small></span>
+                            <span class="status {{ $member ? 'published' : '' }}">{{ $member ? 'Member' : 'Non-member' }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <x-anslet::form-error name="users" :message="$userError" />
             </form>
         @endif
         @if ($users->hasPages())
