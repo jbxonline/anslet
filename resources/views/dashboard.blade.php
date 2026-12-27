@@ -7,9 +7,6 @@
     <div class="title">
         <h1>Dashboard</h1>
         <div class="dashboard-actions">
-            @if ($canManageRoles)
-                <a class="button" href="{{ route('anslet.roles.index') }}">Roles</a>
-            @endif
             <a href="#add-section">+ Add section</a>
         </div>
     </div>

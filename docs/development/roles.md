@@ -21,7 +21,7 @@ The owner can manage roles. A different user needs both `support-admin` and `acc
 
 Both settings accept a Spatie role name (`role`) or ID (`role_id`) on the active guard, even with the custom driver. A non-null ID takes precedence over the name. An email match still satisfies that rule.
 
-Anslet checks both permissions on every role request. Administrators without role management access see no **Roles** button and receive a 403 on direct requests. Granting role management alone gives no dashboard access.
+Anslet checks both permissions on every role request. Administrators without role management access see no **Roles** link in the account menu and receive a 403 on direct requests. Granting role management alone gives no dashboard access.
 
 ## Optional gate overrides
 

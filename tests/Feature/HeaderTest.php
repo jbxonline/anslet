@@ -29,6 +29,20 @@ it('shows the signed-in account, theme choices and host links in the avatar menu
     expect(Str::before($response->getContent(), 'id="account-menu"'))->not->toContain('Sam Jones', 'sam@example.test');
 });
 
+it('shows the Roles link only in the account menu for administrators who manage roles', function () {
+    config([
+        'anslet.admins.emails' => ['sam@example.test'],
+        'anslet.role_managers.emails' => ['sam@example.test'],
+    ]);
+    $user = new GenericUser(['id' => 1, 'email' => 'sam@example.test']);
+    $link = 'href="'.route('anslet.roles.index').'"';
+
+    $page = $this->actingAs($user)->get('/ops/support')->assertOk()
+        ->assertSeeInOrder(['id="account-menu"', 'Anslet Dashboard', $link, 'Roles', '</nav>'], false);
+
+    expect(Str::after($page->getContent(), '</header>'))->not->toContain($link);
+});
+
 it('accepts host paths and absolute URLs and supports a public avatar method', function () {
     config([
         'anslet.header.profile_url' => '/account/profile',
@@ -51,6 +65,7 @@ it('accepts host paths and absolute URLs and supports a public avatar method', f
 });
 
 it('falls back to initials and keeps the dashboard out of the menu for non-admins', function () {
+    config(['anslet.role_managers.emails' => ['jo@example.test']]);
     $user = new GenericUser([
         'id' => 2, 'name' => 'Jo Smith', 'email' => 'jo@example.test', 'avatar_url' => 'javascript:bad()',
     ]);

@@ -6,7 +6,6 @@ use Anslet\Enums\SectionType;
 use Anslet\Enums\SectionVisibility;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Http\Middleware\EnsureAdmin;
-use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\FeedSettings;
 use Anslet\Models\Section;
@@ -48,7 +47,6 @@ class SectionController
 
         return view('anslet::dashboard', [
             'sections' => $sections,
-            'canManageRoles' => EnsureCanManageRoles::allowed(),
             'home' => $sections->firstWhere('type', SectionType::SupportHome),
             'types' => SectionType::cases(),
             'audienceRoles' => AnsletRoles::all(countUsers: false),

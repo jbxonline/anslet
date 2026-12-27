@@ -1,4 +1,5 @@
 @use('Anslet\Http\Middleware\EnsureAdmin')
+@use('Anslet\Http\Middleware\EnsureCanManageRoles')
 @use('Anslet\Support\Profile')
 @php
     $profile ??= Profile::forUser($user);
@@ -56,6 +57,15 @@
             </svg>
             Anslet Dashboard
         </a>
+        @if (EnsureCanManageRoles::allowed())
+            <a href="{{ route('anslet.roles.index') }}" @if (request()->routeIs('anslet.roles.index')) aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5Z"/>
+                    <path d="m8.5 11.5 2.5 2.5 4.5-5"/>
+                </svg>
+                Roles
+            </a>
+        @endif
     @endif
     <a href="{{ url(config('anslet.header.back_url')) }}">
         <svg viewBox="0 0 24 24" aria-hidden="true">

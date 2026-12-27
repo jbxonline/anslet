@@ -61,7 +61,7 @@ By default, **Profile** opens your application's `/profile` page. The back link 
 ],
 ```
 
-Only administrators see **Anslet Dashboard** in the menu. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+Only administrators see **Anslet Dashboard** in the menu. Administrators who can [manage roles](#manage-roles) also see **Roles** below it. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
 
 ### Support profiles
 
@@ -230,7 +230,7 @@ Run `php artisan migrate` after upgrading. To see **Roles**, a user must pass **
 
 Under `roles` in `config/anslet.php`, set `driver` to `custom` (the default) for Anslet-only roles or `spatie` to manage the application's existing roles. **Spatie role changes can grant or revoke access across your application.** Anslet automatically protects the Spatie role configured under `role_managers`. Add other sensitive role names, including any used by your own gates, to `roles.protected_spatie_roles`.
 
-Open **Dashboard → Roles** to create a role, choose a display name, color and icon, or manage users. See the [role guide](docs/development/roles.md) for host requirements, membership filters and the `AnsletRoles` facade.
+Click your avatar and select **Roles** to create a role, choose a display name, color and icon, or manage users. See the [role guide](docs/development/roles.md) for host requirements, membership filters and the `AnsletRoles` facade.
 
 ### Display published FAQs
 
