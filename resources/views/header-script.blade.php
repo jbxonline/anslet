@@ -12,7 +12,7 @@
         }
 
         document.addEventListener('error', ({ target }) => {
-            if (target.matches?.('.avatar img')) target.remove();
+            if (target.matches?.('.avatar img, .brand img')) target.remove();
         }, true);
 
         document.addEventListener('DOMContentLoaded', () => {

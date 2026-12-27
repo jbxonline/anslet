@@ -7,9 +7,10 @@
     --field-focus: #8791a3;
     --surface: light-dark(white, #1a1d2b);
     --subtle: light-dark(#fafbfe, #222637);
-    --accent: light-dark(#5746dc, #b6abff);
-    --tint: light-dark(#edebff, #35305c);
-    --hover: light-dark(#f6f5ff, #292844);
+    --primary: light-dark(var(--primary-light), var(--primary-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --tint: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    --hover: color-mix(in srgb, var(--accent) 6%, var(--surface));
     --danger: light-dark(#b12140, #ff91a5);
     --pad: clamp(18px, 2.3vw, 28px);
     --bar-height: 65px;
@@ -47,7 +48,12 @@ main { container: content / inline-size }
 @media (max-width: 639px) {
     .bar { --gutter: 16px }
 }
-.brand { font-size: 23px; font-weight: 750; letter-spacing: -1px; gap: 8px }
+.brand { min-width: 0; font-size: 23px; font-weight: 750; letter-spacing: -1px; gap: 8px }
+.brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.brand svg, .brand img { flex: none }
+.brand img { max-width: min(120px, 24vw); height: 36px; object-fit: contain }
+.brand img ~ svg { display: none }
+.bar > :is(a, button) { flex: none }
 .brand svg, a { color: var(--accent) }
 .skip-link { position: fixed; top: 12px; left: 12px; padding: 8px 12px; background: var(--surface); z-index: 3 }
 .skip-link:not(:focus) { transform: translateY(-200%) }
@@ -328,7 +334,7 @@ input[type=radio] { width: 17px; height: 17px; margin: 0 0 0 auto; accent-color:
 button, .button {
     justify-content: center;
     gap: 7px;
-    background: light-dark(#5746dc, #6857e5);
+    background: var(--primary);
     color: white;
     padding: 11px;
     border-color: transparent;
@@ -336,7 +342,10 @@ button, .button {
     cursor: pointer;
     box-shadow: 0 2px 4px #00000014;
 }
-button:hover, .button:hover { background: light-dark(#4634c3, #5746dc) }
+@supports (color: contrast-color(white)) {
+    button, .button { color: contrast-color(var(--primary)) }
+}
+button:hover, .button:hover { background: color-mix(in srgb, var(--primary) 88%, black) }
 :focus-visible { outline: 1px solid var(--field-focus); outline-offset: 2px }
 input:where(:not([type=checkbox], [type=radio], [type=file], [type=color])):focus,
 select:focus, textarea:focus { --field-line: var(--field-focus); outline: none }
@@ -466,7 +475,7 @@ textarea { display: block; min-height: 160px; resize: vertical }
 .form-actions { justify-content: flex-end; gap: 22px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line) }
 .form-actions a { color: var(--muted) }
 a.danger { color: var(--danger) }
-button.danger { background: #b12140; border-color: #9b2039 }
+button.danger { background: #b12140; border-color: #9b2039; color: white }
 button.danger:hover { background: #931934 }
 @container content (max-width: 760px) {
     .wrap { max-width: 560px }

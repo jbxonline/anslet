@@ -55,7 +55,14 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
             </svg>
-            Anslet Dashboard
+            {{ $branding->app_title }} Dashboard
+        </a>
+        <a href="{{ route('anslet.branding.edit') }}" @if (request()->routeIs('anslet.branding.edit')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2 2.4 2.4 0 0 1 1.9-3.8H18a3 3 0 0 0 3-3c0-4.4-4-8-9-8Z"/>
+                <circle cx="7" cy="12" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="15" cy="8" r="1"/>
+            </svg>
+            Branding
         </a>
         @if (EnsureCanManageRoles::allowed())
             <a href="{{ route('anslet.roles.index') }}" @if (request()->routeIs('anslet.roles.index')) aria-current="page" @endif>

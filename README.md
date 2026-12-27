@@ -61,7 +61,13 @@ By default, **Profile** opens your application's `/profile` page. The back link 
 ],
 ```
 
-Only administrators see **Anslet Dashboard** in the menu. Administrators who can [manage roles](#manage-roles) also see **Roles** below it. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+Only administrators see the dashboard and [Branding](#branding) links in the menu. Administrators who can [manage roles](#manage-roles) also see **Roles**. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+
+### Branding
+
+Run `php artisan migrate` after upgrading. As an administrator, open your avatar menu and choose **Branding**. Enter the app title and choose colours for primary buttons, links and icons in light and dark mode. Use the colour pickers or paste six-digit hex codes. **Save changes** applies the branding to the dashboard and all reader pages. The back link keeps your host application's name.
+
+Upload a JPG, PNG or WebP logo up to 2 MB and 4096 × 4096 pixels. The logo is stored in the host database and visible to anyone with its image URL, including guests on public pages. Select **Remove logo** and save to restore the Anslet mark.
 
 ### Support profiles
 

@@ -1,5 +1,6 @@
 <?php
 
+use Anslet\Http\Controllers\BrandingController;
 use Anslet\Http\Controllers\ChatController;
 use Anslet\Http\Controllers\EditorAssetController;
 use Anslet\Http\Controllers\FaqController;
@@ -26,6 +27,8 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
     ->name('anslet.')
     ->group(function () {
         Route::get('/', [SectionController::class, 'index'])->name('dashboard');
+        Route::get('branding', [BrandingController::class, 'edit'])->name('branding.edit');
+        Route::put('branding', [BrandingController::class, 'update'])->name('branding.update');
         Route::middleware(EnsureCanManageRoles::class)->group(function () {
             Route::resource('roles', RoleController::class)->except('show');
             Route::get('roles/{role}/delete', [RoleController::class, 'confirmDeletion'])->name('roles.delete');
@@ -53,6 +56,10 @@ Route::middleware('web')
         if (trim(config('anslet.dashboard.path'), '/') !== trim(Section::urlPrefix(), '/')) {
             Route::get('/', [SectionController::class, 'home'])->name('home');
         }
+
+        // The shared header also appears on public reader pages.
+        Route::get('account/assets/logo/{logo}', [BrandingController::class, 'logo'])
+            ->whereUuid('logo')->name('branding.logo');
 
         Route::middleware('auth')->group(function () {
             Route::get('account/assets/editor.{extension}', EditorAssetController::class)
