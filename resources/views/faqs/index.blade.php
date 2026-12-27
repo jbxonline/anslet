@@ -8,7 +8,7 @@
         <span aria-hidden="true">/</span>
         <span>{{ $section->name }}</span>
     </nav>
-    <div class="title faq-title">
+    <div class="title section-title">
         <h1>FAQs <span class="count">{{ $faqs->count() }}</span></h1>
         <a class="button" href="{{ route('anslet.faqs.create', $section) }}">
             <span aria-hidden="true">+</span> Add FAQ

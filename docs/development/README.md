@@ -18,13 +18,18 @@ Section renaming, deletion and reordering remain outside this milestone.
 2. Preview, edit, publish, unpublish or permanently delete an entry. Confirm deletion first. Editing a published entry takes effect immediately.
 3. Let the host [display published entries](../../README.md#display-published-faqs) from one active section. The host controls the audience and the page URL.
 
-## Proposed build order after FAQs
+## Knowledge bases
+
+1. Add a Knowledge base section and put Markdown guides in its [repository folder](knowledge-base.md).
+2. Run the indexing command, then browse, search and read guides in the dashboard.
+3. Let the host choose the audience for its own article pages and the Scout engine for search. The default engine is `database`.
+
+## Proposed build order after knowledge bases
 
 Define the audience, permissions and acceptance cases for each type before building its customer experience.
 
 | Section type | First useful journey |
 | --- | --- |
-| Knowledge base | Staff organise articles by category. A customer follows a guide. |
 | System feed | The host posts an event to a selected audience. A retry produces one entry. |
 | Forum | Invited testers start titled topics, reply and find answers later. |
 | Chat | Members of a channel exchange messages in time order. Start with refresh or polling. |

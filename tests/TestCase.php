@@ -5,6 +5,7 @@ namespace Anslet\Tests;
 use Anslet\AnsletServiceProvider;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Scout\ScoutServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Spatie\Permission\PermissionServiceProvider;
 
@@ -14,7 +15,7 @@ abstract class TestCase extends Orchestra
 
     protected function getPackageProviders($app): array
     {
-        return [AnsletServiceProvider::class, PermissionServiceProvider::class];
+        return [AnsletServiceProvider::class, ScoutServiceProvider::class, PermissionServiceProvider::class];
     }
 
     protected function defineRoutes($router): void

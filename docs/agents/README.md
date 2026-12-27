@@ -11,6 +11,7 @@ Keep the package usable in a plain Laravel application. Check the [host boundary
 3. **Create.** Save each type, then add a second section of one type. Refresh and check the list. Invalid input must leave existing data intact.
 4. **Editor.** Try bold, italics, both list styles and adding, changing and removing links. Paste formatted HTML with unsafe links and confirm that only safe formatting survives a save and reload. Check desktop and phone widths.
 5. **Publish.** Keep drafts out of the host view. Publish, edit, unpublish and delete an FAQ. Try a different section's URL, a non-FAQ section and a submission after access is revoked.
+6. **Knowledge base.** Index two [section folders](../development/knowledge-base.md) with matching filenames. Search for the same term in both. Check that results and links stay in the right section. Rename one file, delete another and reindex. Try again with an external Scout engine and a separate test index.
 
 ## Future pilot cases
 
@@ -30,3 +31,5 @@ When handing over, distinguish running behaviour from proposals. Record what was
 The dashboard has been tested with Laravel 13.49, Testbench 11.5, Pest 4.7 and SQLite on PHP 8.3 and 8.5. Pint passed. A separate Laravel 13 app without Spatie exercised Composer path installation, discovery, config publishing, repeat migrations, cached routes and configuration, sign-in, denied access, CSRF protection and section creation. Desktop and phone checks used headless Chromium and synthetic accounts. Neither pilot app has been integrated.
 
 The FAQ editor and publishing workflow have also been exercised in a standalone Laravel app with cached routes and a custom dashboard path. Each host still needs to decide where to display published answers and who can read them.
+
+The knowledge base was checked in a separate Laravel 13 app with cached routes and configuration. Scout's database engine and a local Meilisearch instance worked without publishing Scout configuration. The Algolia check used Scout's Algolia engine with a mocked PHP client. Headless Chromium rendered the library, search results and reader at desktop and phone widths. Each host still needs to choose its reader permissions and search backend.

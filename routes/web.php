@@ -2,6 +2,7 @@
 
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\FaqEditorController;
+use Anslet\Http\Controllers\KnowledgeBaseController;
 use Anslet\Http\Controllers\SectionController;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureFaqSection;
@@ -14,6 +15,11 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
         Route::get('/', [SectionController::class, 'index'])->name('dashboard');
         Route::post('sections', [SectionController::class, 'store'])->name('sections.store');
         Route::get('assets/faq-editor', FaqEditorController::class)->name('faqs.editor');
+
+        Route::prefix('sections/{section}/knowledge-base')->name('knowledge-base.')->group(function () {
+            Route::get('/', [KnowledgeBaseController::class, 'index'])->name('index');
+            Route::get('{path}', [KnowledgeBaseController::class, 'show'])->where('path', '.+')->name('show');
+        });
 
         Route::prefix('sections/{section}')->scopeBindings()->middleware(EnsureFaqSection::class)->group(function () {
             Route::resource('faqs', FaqController::class)->except('show');

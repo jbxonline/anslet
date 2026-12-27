@@ -27,6 +27,8 @@
                             @include('anslet::icon', ['type' => $section->type])
                             @if ($section->type === SectionType::Faq)
                                 <a href="{{ route('anslet.faqs.index', $section) }}">{{ $section->name }}</a>
+                            @elseif ($section->type === SectionType::KnowledgeBase && $section->is_active)
+                                <a href="{{ route('anslet.knowledge-base.index', $section) }}">{{ $section->name }}</a>
                             @else
                                 <span>{{ $section->name }}</span>
                             @endif

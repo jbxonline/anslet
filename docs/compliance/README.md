@@ -10,6 +10,12 @@ Creating a section gives it a name and type. It grants no customer access. Decid
 
 Administrators can read drafts and manage all FAQ sections. The host controls access to pages that include published FAQs. Use the [published view or relationship](../../README.md#display-published-faqs) there. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.
 
+## Knowledge base visibility
+
+All indexed articles in an active section are available to administrators. Keep drafts, credentials and private customer information out of the source folders. The host must check the reader's access to a section on search and direct article requests before using the [host integration](../development/knowledge-base.md#use-a-host-page).
+
+Reindex after removing documents. If using an external Scout engine, include that service in data retention and deletion procedures. It holds searchable text and receives search queries. Keep each environment's index separate and restrict its credentials to the server.
+
 ## Future customer features
 
 **Proposed pilot rules.** Make the audience clear before anyone sends a message. Use separate actions for asking staff privately and posting to a group.
