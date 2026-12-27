@@ -6,6 +6,7 @@
     --pad: clamp(18px, 2.3vw, 28px);
 }
 * { box-sizing: border-box }
+[hidden] { display: none !important }
 body {
     margin: 0;
     background: #f6f7fb;
@@ -15,7 +16,7 @@ body {
 }
 .wrap { width: min(1100px, 92%); margin: auto }
 header { background: white; border-bottom: 1px solid var(--line) }
-.bar, .brand, .account, .panel-head, .section-name, .title, .choice, button {
+.bar, .brand, .account, .panel-head, .section-name, .title, .choice, button, .button {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -37,7 +38,7 @@ header { background: white; border-bottom: 1px solid var(--line) }
     height: 34px;
 }
 .title { justify-content: space-between; margin: 42px 0 24px }
-.title a { display: none }
+.title a:not(.button) { display: none }
 h1, h2, h3, p { margin: 0 }
 h1 { font-size: 32px; letter-spacing: -1.2px }
 h2, h3 { font-size: 19px; letter-spacing: -.5px; font-weight: 650 }
@@ -60,13 +61,13 @@ th, td { padding: 17px var(--pad); font-weight: 550; border-bottom: 1px solid #e
 th { font-size: 13px; background: #fafbfe; padding-block: 12px; color: var(--muted) }
 th:last-child { width: 34% }
 td:last-child { font-size: 14px; font-weight: 400; color: var(--muted) }
-form { align-self: start; padding: 22px var(--pad) var(--pad); scroll-margin: 12px }
+form.panel { align-self: start; padding: 22px var(--pad) var(--pad); scroll-margin: 12px }
 form h2 { margin-bottom: 22px }
 label, legend { font-size: 14px; font-weight: 550 }
-input, button { font: inherit }
-input[type=text], .choice, button { width: 100%; border-radius: 9px; border: 1px solid #d7dbe6 }
-input[type=text] { padding: 10px 13px; margin-top: 7px; color: inherit }
-input::placeholder { color: #757d90 }
+input, button, textarea { font: inherit }
+input:is([type=text], [type=url]), textarea, .choice, button, .button, #editor { width: 100%; border-radius: 9px; border: 1px solid #d7dbe6 }
+input:is([type=text], [type=url]), textarea { padding: 10px 13px; margin-top: 7px; color: inherit }
+input::placeholder, textarea::placeholder { color: #757d90 }
 fieldset { margin: 22px 0; padding: 0; border: 0; min-width: 0 }
 legend { padding: 0 }
 .choice { margin-top: 8px; padding: 8px 14px 8px 10px; cursor: pointer; gap: 11px }
@@ -78,7 +79,7 @@ input[type=radio] { width: 17px; height: 17px; margin: 0 0 0 auto; accent-color:
 .forum { background: #fff0df; color: #bc610f }
 .chat { background: #def7ef; color: #0b8667 }
 .system_feed { background: #ffe8f0; color: #c4336a }
-button {
+button, .button {
     justify-content: center;
     gap: 7px;
     background: var(--accent);
@@ -89,10 +90,66 @@ button {
     cursor: pointer;
     box-shadow: 0 2px 4px #4837bc20;
 }
-button:hover { background: #4634c3 }
+button:hover, .button:hover { background: #4634c3 }
 :focus-visible { outline: 3px solid #877af8; outline-offset: 2px }
-input[aria-invalid] { border-color: #be2343 }
+input[aria-invalid], textarea[aria-invalid] { border-color: #be2343 }
 .error { color: #ad1b39; font-size: 14px; margin-top: 6px }
+.breadcrumbs, .faq-title h1, .faq-actions, .form-actions { display: flex; align-items: center; gap: 12px }
+.breadcrumbs { margin-top: 36px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
+.breadcrumbs a, .section-name a, .faq-actions a, .form-actions a { text-decoration: none; font-weight: 600 }
+.breadcrumbs a:hover, .section-name a:hover, .faq-actions a:hover, .form-actions a:hover { text-decoration: underline }
+.faq-title { margin-top: 12px }
+.button, .form-actions button { width: auto; padding: 10px 18px; text-decoration: none }
+.faq-list { margin-bottom: 48px }
+.faq-list .empty { padding-block: 64px }
+.faq-row { display: flex; justify-content: space-between; gap: 16px; padding: 20px var(--pad) }
+.faq-row + .faq-row { border-top: 1px solid var(--line) }
+.faq-row details { flex: 1; min-width: 0 }
+.faq-row summary { font-weight: 600; padding-block: 5px; cursor: pointer }
+.faq-row summary::marker { color: var(--accent) }
+.faq-row .answer { color: var(--muted); margin: 9px 0 0 18px }
+.answer :where(ul, ol) { margin: 0; padding-left: 24px }
+.answer > * + * { margin-top: 8px }
+.faq-actions { align-self: flex-start; font-size: 14px; gap: 20px }
+.faq-actions button { background: white; box-shadow: none; border-color: var(--line); padding: 6px 12px; min-width: 102px; color: var(--accent) }
+.faq-actions button:hover { background: #f6f5ff; border-color: var(--accent) }
+.status { border-radius: 16px; background: #f1f3f7; color: #51596d; font-size: 13px; font-weight: 600; padding: 3px 10px }
+.published { background: #e4f7ef; color: #14694c }
+.faq-editor { max-width: 760px; margin: 0 auto 48px; overflow-wrap: anywhere }
+.faq-editor label { display: block }
+.faq-editor label[for=answer] { margin-top: 20px }
+textarea { display: block; min-height: 160px; resize: vertical }
+#editor { margin-top: 7px }
+#editor:has([aria-invalid]) { border-color: #be2343 }
+#editor:has(#answer-body:focus) { outline: 3px solid #877af8; outline-offset: 2px }
+.tools { display: flex; gap: 4px; padding: 6px 9px; background: #fafbfe; border-radius: 9px 9px 0 0; border-bottom: 1px solid var(--line) }
+.tools button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 17px;
+    color: #454d66;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-radius: 6px;
+}
+.tools button:hover, .tools button[aria-pressed=true] { color: var(--accent); background: #edebff }
+.tools i { font: italic 700 20px Georgia, serif }
+.tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+#answer-body { padding: 14px; min-height: 220px; white-space: pre-wrap; outline: none; cursor: text }
+#link-dialog { color: inherit; width: min(420px, 94vw); border: none; border-radius: 16px; padding: var(--pad) }
+#link-dialog::backdrop { background: #1c203464 }
+#link-dialog .form-actions { gap: 15px; flex-wrap: wrap }
+#link-dialog button[type=button] { background: none; border: none; box-shadow: none; color: var(--muted); padding: 6px 0 }
+#link-dialog button[type=button]:hover { text-decoration: underline }
+#link-dialog #remove-link { color: #b12140; margin-right: auto }
+.hint { margin-top: 12px; font-size: 14px; color: var(--muted) }
+.form-actions { justify-content: flex-end; gap: 22px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line) }
+.form-actions a { color: var(--muted) }
+a.danger { color: #b12140 }
+button.danger { background: #b12140; border-color: #9b2039 }
+button.danger:hover { background: #931934 }
 @media (max-width: 900px) {
     th:last-child { width: 40% }
     th:first-child, td:first-child { padding-right: 0 }
@@ -101,7 +158,7 @@ input[aria-invalid] { border-color: #be2343 }
     .wrap { max-width: 560px }
     .bar { height: 62px }
     .title { margin: 24px 0 16px }
-    .title a { display: inline; font-size: 14px; font-weight: 600; text-decoration: none }
+    .title a:not(.button) { display: inline; font-size: 14px; font-weight: 600; text-decoration: none }
     h1 { font-size: 26px }
     .area { display: none }
     .columns { grid-template-columns: 100%; gap: 18px }
@@ -111,5 +168,10 @@ input[aria-invalid] { border-color: #be2343 }
     .empty p { font-size: 14px }
     th, td { padding-block: 13px }
     th:last-child, td:last-child { padding-left: 10px }
-    input[type=text] { font-size: 16px }
+    input:is([type=text], [type=url]), textarea, #answer-body { font-size: 16px }
+    .breadcrumbs { margin-top: 22px }
+    .faq-row { flex-direction: column; gap: 10px; padding-block: 14px }
+    .faq-actions { width: 100%; gap: 10px; justify-content: space-between; flex-wrap: wrap }
+    .faq-actions button { padding: 6px 9px; min-width: auto }
+    .faq-actions a { padding-block: 8px }
 }

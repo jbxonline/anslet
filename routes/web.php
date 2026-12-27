@@ -1,7 +1,10 @@
 <?php
 
+use Anslet\Http\Controllers\FaqController;
+use Anslet\Http\Controllers\FaqEditorController;
 use Anslet\Http\Controllers\SectionController;
 use Anslet\Http\Middleware\EnsureAdmin;
+use Anslet\Http\Middleware\EnsureFaqSection;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth', EnsureAdmin::class])
@@ -10,4 +13,11 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
     ->group(function () {
         Route::get('/', [SectionController::class, 'index'])->name('dashboard');
         Route::post('sections', [SectionController::class, 'store'])->name('sections.store');
+        Route::get('assets/faq-editor', FaqEditorController::class)->name('faqs.editor');
+
+        Route::prefix('sections/{section}')->scopeBindings()->middleware(EnsureFaqSection::class)->group(function () {
+            Route::resource('faqs', FaqController::class)->except('show');
+            Route::patch('faqs/{faq}/publication', [FaqController::class, 'publication'])->name('faqs.publication');
+            Route::get('faqs/{faq}/delete', [FaqController::class, 'confirmDeletion'])->name('faqs.delete');
+        });
     });

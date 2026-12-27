@@ -6,6 +6,10 @@ Use the host's sign-in for every dashboard request. The host must control who ca
 
 Creating a section gives it a name and type. It grants no customer access. Decide who can read, publish and moderate content separately for each type.
 
+## FAQ visibility
+
+Administrators can read drafts and manage all FAQ sections. The host controls access to pages that include published FAQs. Use the [published view or relationship](../../README.md#display-published-faqs) there. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.
+
 ## Future customer features
 
 **Proposed pilot rules.** Make the audience clear before anyone sends a message. Use separate actions for asking staff privately and posting to a group.

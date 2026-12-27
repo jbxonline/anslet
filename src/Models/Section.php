@@ -4,9 +4,11 @@ namespace Anslet\Models;
 
 use Anslet\Enums\SectionType;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
+ * @property int $id
  * @property string $name
  * @property string $slug
  * @property SectionType $type
@@ -25,6 +27,20 @@ class Section extends Model
             'type' => SectionType::class,
             'is_active' => 'boolean',
         ];
+    }
+
+    /** @return HasMany<Faq, $this> */
+    public function faqs(): HasMany
+    {
+        return $this->hasMany(Faq::class);
+    }
+
+    /** @return HasMany<Faq, $this> */
+    public function publishedFaqs(): HasMany
+    {
+        return $this->faqs()
+            ->where('is_published', true)
+            ->whereHas('section', fn ($query) => $query->where('type', SectionType::Faq)->where('is_active', true));
     }
 
     public static function add(string $name, SectionType $type): self

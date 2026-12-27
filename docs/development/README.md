@@ -10,15 +10,20 @@ The first user is a SaaS administrator setting up support. They install Anslet, 
 4. **Add a section.** Choose one of the five types and give it a name. Validate both fields, persist the section and show it in the list after a reload. Two FAQs such as “Billing” and “Onboarding” can coexist.
 5. **Verify the integration.** Use Pest with Orchestra Testbench for package tests and Laravel Pint for linting. Exercise installation in a separate Laravel app without Spatie as well.
 
-This milestone covers setup and section creation. It does not publish customer content or offer editing, deletion or reordering.
+Section renaming, deletion and reordering remain outside this milestone.
 
-## Proposed build order after the dashboard
+## FAQ management
+
+1. Open a named FAQ section and add a short question and formatted answer. Save as a draft.
+2. Preview, edit, publish, unpublish or permanently delete an entry. Confirm deletion first. Editing a published entry takes effect immediately.
+3. Let the host [display published entries](../../README.md#display-published-faqs) from one active section. The host controls the audience and the page URL.
+
+## Proposed build order after FAQs
 
 Define the audience, permissions and acceptance cases for each type before building its customer experience.
 
 | Section type | First useful journey |
 | --- | --- |
-| FAQ | Staff publish a question and answer. A customer can find it without contacting support. |
 | Knowledge base | Staff organise articles by category. A customer follows a guide. |
 | System feed | The host posts an event to a selected audience. A retry produces one entry. |
 | Forum | Invited testers start titled topics, reply and find answers later. |

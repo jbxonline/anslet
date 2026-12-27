@@ -2,7 +2,7 @@
 
 Anslet is a business support platform for SaaS teams, distributed as a Laravel package. Each host can choose which support sections it needs and use its existing sign-in.
 
-**First milestone** · An administrator opens the dashboard and creates a named section. See the [installation guide](../README.md) and [MVP plan](development/README.md). Customer-facing features follow one section type at a time.
+**Available now** · Administrators can create named sections and manage FAQs. Hosts can [display published FAQs](../README.md#display-published-faqs) on their own pages. See the [installation guide](../README.md) and [MVP plan](development/README.md).
 
 ## Decisions so far
 

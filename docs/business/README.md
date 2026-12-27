@@ -4,7 +4,7 @@ A small SaaS team already knows who has signed in, which features they can use a
 
 ## Setting up support
 
-An administrator creates an FAQ for billing and a knowledge base for onboarding. A second FAQ can cover a product line with its own recurring questions. The first milestone gives the team this structure. Content tools and customer access follow one section type at a time.
+An administrator creates an FAQ section for billing and a knowledge base for onboarding. They can draft a billing answer, preview it and publish it on the host's help page. A second FAQ section can cover a product line with its own recurring questions. Content tools for other section types follow separately.
 
 ## A possible later use case for private support
 

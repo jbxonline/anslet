@@ -8,7 +8,7 @@ Target Laravel 13 and PHP 8.3 or newer for the first package. See the [installat
 | --- | --- |
 | Sign-in, session and authenticated user | Checks on every dashboard read and write |
 | Dashboard path, administrator emails or a Spatie role | Default configuration and named routes |
-| Database connection | Package migrations and section records |
+| Database connection | Package migrations, section records and FAQ entries |
 | Navigation to the dashboard | Standalone Blade views with no frontend build |
 
 Use a discoverable service provider to register configuration, routes, migrations and views. Keep host-specific role names, plan codes and model classes in the host. Applications sharing a database server need separate databases or table namespaces.
@@ -20,6 +20,14 @@ Group the dashboard and its form submission under the configured path. Use Larav
 Store each named section in `anslet_sections` with an ID, name, slug, type, position, active flag and timestamps. A PHP enum defines the accepted types and labels. List sections by position and then ID. Keep content and workflows specific to each type out of the shared table.
 
 Pest feature tests boot Laravel through Orchestra Testbench. Exercise the optional role path with Spatie installed for development. Keep the runtime usable without it. Run Pint to check PHP style.
+
+## FAQ entries
+
+Each row in `anslet_faqs` belongs to a section. Scoped route bindings enforce ownership and middleware checks the section type. Only the publication action can change `is_published`. The [published view](../../README.md#display-published-faqs) uses the filtered relationship and renders escaped questions and sanitised answers.
+
+The form uses Squire for rich text editing and DOMPurify for HTML pasted or loaded into the editor. Symfony HTML Sanitizer applies the same tag list on save and display. Only links retain an attribute (`href`), with HTTP, HTTPS and mailto schemes. The textarea allows editing the HTML source when JavaScript is unavailable.
+
+The admin script combines the local files under `resources/js`. For upgrades, use the browser distributions from the npm packages `squire-rte` 2.4.11 (`dist/squire.js`, MIT) and `dompurify` 3.5.2 (`dist/purify.min.js`, Apache-2.0 option). Keep the licence notices and accompanying licence files in `resources/js/vendor`, omit source map references and repeat the [editor review](../agents/README.md#review-cases).
 
 ## Later section features
 
