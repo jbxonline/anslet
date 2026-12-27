@@ -16,6 +16,22 @@ With [Anslet profiles](../../README.md#support-profiles), users manage their own
 
 The host grants read access to active FAQ and Knowledge base sections with [`anslet.read-section`](../../README.md#give-readers-access). The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
 
+## Forum visibility
+
+A [private forum](../../README.md#forums) shares every topic with administrators and everyone who holds at least one selected role. Public forums admit signed-in users. The host can further limit either audience with `anslet.view-section`. Check the audience before posting or changing permissions. Adding a role or making a forum public exposes previous messages to the new audience. Archiving closes replies and retains the full history.
+
+Include `anslet_forum_topics`, `anslet_forum_messages`, `anslet_forum_readers` and `anslet_forum_reports` in retention, export and deletion procedures. Messages store plain text and a host authentication identifier. The displayed identity follows the current profile source. Avoid reusing identifiers. Keep personal support requests and credentials out of group discussions.
+
+Following a topic records the subscription and last read message ID. Access checks cover search, the Following list, menu badges and live updates. Losing access suppresses these views. Prior subscriptions become available again if access returns. No messages or alerts are emailed.
+
+Each pending report includes the reporter’s authentication identifier and an optional reason. Only administrators can review the queue. Hiding the message or dismissing its reports clears those records. A hidden message remains in storage for admin review and restoration. Its text is excluded from member views and forum search. Hiding an opening message leaves the topic title visible. Rolling back the activity and moderation migration removes the hidden flags, so review hidden content before downgrading.
+
+## Chat visibility
+
+Every member of a [Chat channel](../../README.md#chat-channels) can read its full history. Making a channel public or adding another role opens earlier messages to the new audience. Keep individual support requests and credentials out of shared channels. Removing access blocks further reads and posts. It cannot recall messages already delivered.
+
+Include `anslet_chat_messages` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store plain text and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
+
 ## FAQ visibility
 
 Administrators can read drafts and manage all FAQ sections. The host controls access to pages that include published FAQs. Use the [published view or relationship](../../README.md#display-published-faqs) there. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.

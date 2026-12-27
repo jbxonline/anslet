@@ -88,6 +88,8 @@ class SectionController
             SectionType::Faq => EnsureAdmin::allowed($request->user())
                 ? app(FaqController::class)->index($section)
                 : app(FaqController::class)->read($section),
+            SectionType::Forum => app(ForumController::class)->index($request, $section),
+            SectionType::Chat => app(ChatController::class)->index($request, $section),
             default => view('anslet::sections.community', compact('section')),
         };
     }

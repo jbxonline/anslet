@@ -1,10 +1,10 @@
-# Publish FAQs and search Markdown guides in Laravel
+# Publish FAQs, search Markdown guides and host forums in Laravel
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 [![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
 [![Total Downloads](https://img.shields.io/packagist/dt/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 
-Anslet adds a support dashboard to your Laravel application. Publish FAQs and make guides in your Git repository searchable with one Artisan command.
+Anslet adds a support dashboard to your Laravel application. Publish FAQs, host [forum discussions](#forums) and [chat channels](#chat-channels), and make guides in your Git repository searchable with one Artisan command.
 
 Your application handles sign-in and decides who can read each section. Anslet includes Blade views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
@@ -92,7 +92,7 @@ If your app has no profile editor or you want a separate support identity, run `
 
 In both modes, visiting **Forum** or **Chat** with a missing display name or handle opens a prompt. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
 
-To further restrict forums, chat channels and system feeds, define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums, chats and feeds stay admin-only.
+To further restrict [forums](#forums), [chat channels](#chat-channels) and system feeds, define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums, chats and feeds stay admin-only.
 
 ```php
 use Anslet\Models\Section;
@@ -145,6 +145,49 @@ Gate::define('anslet.read-section', fn (User $user, Section $section) =>
 ```
 
 The grant covers the menu, Support Home, searches and direct links. Readers see published FAQ answers and indexed guides. Dashboard tools and drafts stay restricted to administrators. Forum, Chat and System feed have separate access rules.
+
+### Forums
+
+Run `php artisan migrate` after upgrading. Choose **Forum** when adding a section, or open its settings cog. Each forum has its own audience and topic creation rule.
+
+| Setting | Who can enter |
+| --- | --- |
+| Private (default) | Administrators and users with any selected [role](#manage-roles). Leave all roles unchecked for administrators only. |
+| Public | All signed-in users. Guests must sign in. |
+| Host application | Available on existing forums until you choose Public or Private. Administrators and users granted access by `anslet.view-section` can enter. |
+
+If defined, the host's `anslet.view-section` gate must also allow non-admins into public and private forums. Changing the audience affects the entire conversation history, including archived topics.
+
+Turn on **Allow users to create topics** to let members start discussions. With it off, only admins can start topics. Anyone who can enter and meets the [profile requirements](#support-profiles) can reply to open topics.
+
+Select **New topic** and enter a title and opening message. Admins can pin a topic, make it **Read-only** or archive it at creation or later under **Manage topic**. Pinned topics appear first, then other topics in order of latest activity. Read-only topics stay in the active list. Archived topics move to **Archived**. Both remain readable with replies closed for everyone. **Restore topic** preserves pin and read-only settings.
+
+Open a topic to read the latest 50 messages in chronological order or follow **Older messages** for earlier replies. Open conversations check for new messages every five seconds while the page is visible. With JavaScript disabled, submit replies normally and refresh for updates.
+
+| Action | How it works |
+| --- | --- |
+| Follow a topic | Choose **Follow** in a topic to add it to **Following**. The sections menu counts followed topics with unread messages. These are in-app notifications only. Use **Unfollow** to stop them. |
+| Catch up | Each topic shows your own unread message count. Opening the topic or receiving live replies marks messages read through the latest message loaded. Your own posts and hidden messages are excluded. |
+| Find a discussion | Search the current list by title or message text. Switch between **Active topics**, **Following** and **Archived** to keep searching with the same phrase. A matching excerpt links to the reply, even on an older page. |
+| Mark a solution | The topic starter or an admin can choose **Accept answer** on one visible reply in an active topic. The topic shows **Solved** and the answer appears above the conversation. Accept another reply to replace it, or choose **Unmark answer**. |
+| Report a message | Choose **Report** on another member’s message and optionally include a reason. Forum admins can review pending messages under **Reports**, then dismiss the reports or hide the message. |
+
+Admins can also hide or restore a message directly in a topic. Members see a placeholder for a hidden message. Hiding an accepted answer clears the solution. Restoring the message leaves it unmarked. See [forum visibility](docs/compliance/README.md#forum-visibility) for retention details.
+
+### Chat channels
+
+Run `php artisan migrate` after upgrading. Add a **Chat** section on the dashboard for each channel, such as General or Design. Use the sections menu to switch channels and **Channel settings** to change the audience.
+
+- **Private** is the default. Administrators and users with any selected [role](#manage-roles) can enter. Leave all roles unchecked for administrators only.
+- **Public** admits all signed-in users.
+
+If defined, `anslet.view-section` must also allow non-admins to enter. Existing Chat sections keep their **Host application** access until you select an audience. Everyone admitted can read the entire history and send messages once they meet the [profile requirements](#support-profiles). Changing the audience applies to earlier messages too.
+
+Chat supports Markdown in new messages and existing history. Try `**bold**`, `_italics_`, `~~strikethrough~~`, lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files.
+
+Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The channel opens at the latest 50 messages. Select **Older messages** for earlier history or **Latest** to return to the conversation.
+
+The visible channel checks for new messages every five seconds. Scroll up to keep your place and choose **New messages** to catch up. The sections menu counts other people's messages since the last message loaded in each channel. Without JavaScript, use **Send** and refresh to see replies.
 
 ### Manage roles
 

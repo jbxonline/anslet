@@ -485,6 +485,178 @@ form:not(:has([value="system_feed"]:checked)) .feed-settings,
 .audience-settings input[type=checkbox] { flex: none }
 .audience-roles { margin: 14px 0 0; max-height: 206px; overflow: auto }
 .audience-roles label { padding: 6px 2px; font-weight: 450 }
+.forum-list, .topic { margin: 0 auto 48px; overflow-wrap: anywhere }
+.topic { max-width: 900px }
+.forum-list .title, .topic .title { flex-wrap: wrap; gap: 16px }
+.forum-list .title > div, .topic .title > div { flex: 1 1 320px; min-width: 0 }
+.forum-list h1, .topic h1 { line-height: 1.22 }
+.forum-list .hint { margin: 0 }
+.forum-audience, .topic-row, .topic-replies, .topic-controls, .forum-message, .forum-message header { display: flex; align-items: center }
+.forum-audience, .topic-row, .forum-message header { color: var(--muted); font-size: 14px }
+.forum-audience { gap: 6px; margin-top: 8px }
+.forum-audience svg { flex: none }
+.section-menu .forum-alert { margin-left: auto; background: var(--accent); color: var(--surface); font-size: 12px; height: 21px; min-width: 21px }
+.forum-toolbar { display: flex; align-items: center; justify-content: space-between; padding-inline: var(--pad); gap: 16px }
+.forum-tabs { display: flex; gap: 22px }
+.forum-tabs a { display: flex; gap: 6px; align-items: center; padding: 22px 0 19px; text-decoration: none; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600 }
+.forum-tabs a:hover, .forum-tabs a[aria-current] { color: var(--accent); border-color: currentColor }
+.forum-search { display: flex; align-items: center; flex: 0 1 290px; min-width: 0; border: 1px solid var(--field-line); border-radius: 9px; background: var(--surface) }
+.forum-search:focus-within { outline: 2px solid var(--accent) }
+.forum-search input { outline: none; border: 0; min-width: 0; flex: 1; color: inherit; padding: 9px 0 9px 12px; border-radius: inherit; font-size: 14px }
+.forum-search button { padding: 10px; width: auto; background: transparent; color: var(--accent); border: 0; box-shadow: none }
+.forum-search button:hover { background: var(--hover) }
+.search-summary { padding: 14px var(--pad); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; background: var(--subtle) }
+.search-summary a { margin-left: 8px; white-space: nowrap }
+.topic-row { gap: 16px; padding: 20px var(--pad); border-top: 1px solid var(--line); text-decoration: none }
+.topic-row:focus-visible, .forum-tabs a:focus-visible, #messages:focus-visible { outline-offset: -3px }
+.topic-row h2 { color: var(--ink); font-size: 17px; margin-bottom: 3px; letter-spacing: -.2px }
+.topic-row:hover { background: var(--hover) }
+.topic-row:hover h2 { color: var(--accent) }
+.topic-row > div { flex: 1; min-width: 0 }
+.topic-row .pin { vertical-align: -2px; margin-right: 3px; color: var(--accent) }
+.topic-row .status, .topic-replies { flex: none }
+.topic-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 9px }
+.topic-meta .status { padding: 2px 8px; font-size: 12px }
+.status.unread { background: var(--tint); color: var(--accent) }
+.topic-excerpt { color: var(--ink); margin-top: 8px }
+.topic-replies { gap: 7px; min-width: 110px }
+.topic-row time { width: 125px; text-align: right; flex: none }
+.topic-editor label[for=message], .topic-editor .section-active { margin-top: 20px }
+.topic-editor .section-active { display: flex }
+.topic-editor .hint { margin: 3px 0 0 27px }
+.topic-controls { gap: 8px; flex-wrap: wrap }
+.topic-controls button, .topic-settings summary { font-size: 14px; padding: 8px 12px }
+.topic-settings { position: relative }
+.topic-settings summary::-webkit-details-marker { display: none }
+.topic-settings[open] svg { transform: rotate(180deg) }
+.topic-settings form.panel {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 172px;
+    padding: 5px;
+    border-radius: 12px;
+    box-shadow: 0 8px 22px #10123020;
+}
+.topic-settings button { background: transparent; color: inherit; justify-content: start; font-weight: 500; border: 0; box-shadow: none }
+.topic-settings button:hover { background: var(--hover); color: var(--accent) }
+.topic > .notice { border-radius: 9px; margin-bottom: 16px }
+.accepted-answer { padding: 18px var(--pad); background: light-dark(#eefaf5, #132e28); border-bottom: 1px solid var(--line); font-size: 14px }
+.accepted-answer strong { color: light-dark(#14694c, #7ae2bd) }
+.accepted-answer p { margin-block: 6px; font-size: 15px; white-space: pre-wrap }
+.accepted-answer a { font-weight: 600 }
+.topic .library-pages { border: 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px 20px }
+#messages { overflow-y: auto; max-height: max(280px, 54dvh); padding: 4px var(--pad) }
+.forum-message { align-items: start; gap: 14px; padding-block: 18px }
+.forum-message + .forum-message { border-top: 1px solid var(--line) }
+.forum-message > div { min-width: 0; flex: 1 }
+.forum-message header { flex-wrap: wrap; gap: 2px 8px }
+.forum-message header strong { color: var(--ink); font-size: 15px }
+.forum-message time { margin-left: auto; font-size: 13px }
+.forum-message p { white-space: pre-wrap; margin-top: 5px; line-height: 1.6 }
+.forum-message:target { background: var(--hover); box-shadow: 0 0 0 var(--pad) var(--hover); clip-path: inset(0 calc(-1 * var(--pad))) }
+.message-actions { display: flex; gap: 4px 16px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px }
+.message-actions > * { margin-top: 7px }
+.message-actions button:not(.button), .message-actions summary, .message-actions a { background: transparent; padding: 3px 0; box-shadow: none; border: 0; border-radius: 0; font-weight: 550; color: var(--muted); cursor: pointer; list-style: none }
+.message-actions summary::-webkit-details-marker { display: none }
+.message-actions :is(button:not(.button), summary, a):hover { color: var(--accent); text-decoration: underline }
+.report-message[open] { flex-basis: 100% }
+.report-message form { padding: 12px; margin-top: 4px; border-radius: 9px; background: var(--subtle); border: 1px solid var(--line) }
+.report-message textarea { min-height: 60px; font-size: 15px }
+.report-message button { margin-top: 10px; padding: 8px 14px }
+.hidden-message { color: var(--muted); font-size: 14px; margin-top: 5px }
+.hidden-message summary, .reported-message summary { cursor: pointer; font-weight: 600 }
+.reported-message { padding: var(--pad) }
+.reported-message + .reported-message { border-top: 1px solid var(--line) }
+.reported-message .hint { margin-block: 5px 10px }
+.reported-message p { white-space: pre-wrap }
+.reported-message details { background: var(--subtle); border-radius: 9px; padding: 12px 16px; margin-block: 16px; font-size: 14px }
+.reported-message details p { margin-top: 8px; color: var(--muted) }
+#reply, .topic-closed { padding: 18px var(--pad); background: var(--subtle); border-top: 1px solid var(--line) }
+.topic-closed { color: var(--muted); text-align: center }
+#reply { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px }
+#reply label, #send-status { grid-column: 1 / -1 }
+#reply textarea { min-height: 48px; max-height: 40dvh; resize: vertical }
+#reply button { width: auto; padding-inline: 24px }
+#reply button:disabled { opacity: .6; cursor: default }
+#send-status:empty { display: none }
+@container content (max-width: 850px) {
+    .forum-toolbar { flex-direction: column-reverse; align-items: stretch; padding-top: 16px; gap: 0 }
+    .forum-search { flex-basis: auto }
+    .forum-search input { font-size: 16px }
+    .forum-tabs { flex-wrap: wrap; gap: 0 18px; font-size: 14px }
+    .forum-tabs a { padding-block: 14px 11px }
+}
+@container content (max-width: 470px) {
+    .forum-tabs { gap: 0 10px; justify-content: space-between; margin-inline: -6px; font-size: 13px }
+    .forum-tabs .tab-label { display: none }
+    .forum-tabs a { flex: none }
+    .forum-tabs .count { min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px }
+}
+@container content (max-width: 670px) {
+    #messages { max-height: max(280px, 64dvh) }
+    .topic-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; padding-block: 16px }
+    .topic-row > div { grid-column: 2 / -1 }
+    .topic-row .avatar { align-self: start }
+    .topic-replies { grid-column: 2; min-width: 0 }
+    .topic-row time { width: auto }
+    .forum-message { gap: 10px }
+    .forum-message .avatar, .topic-row .avatar { width: 32px; height: 32px; font-size: 12px }
+    .forum-message time { margin: 0; width: 100% }
+    #reply { grid-template-columns: minmax(0, 1fr); row-gap: 10px }
+    #reply textarea { margin: 0 }
+    #reply button { justify-self: end }
+}
+.channel {
+    height: calc(100dvh - var(--bar-height) - 56px);
+    min-height: 400px;
+    margin: 28px auto;
+}
+.channel .panel-head { padding-block: 16px }
+.channel h1 { font-size: 22px; letter-spacing: -.6px; line-height: 1.3 }
+.channel .hint { margin-top: 3px; font-size: 13px }
+.channel .section-settings { flex: none; margin-left: auto }
+.channel .icon { width: 40px; height: 40px; border-radius: 12px }
+.channel #conversation { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 140px }
+.channel .library-pages { flex-wrap: wrap; gap: 6px 16px; padding: 10px; border: 0; border-bottom: 1px solid var(--line) }
+.channel #messages { max-height: none; flex: 1; overscroll-behavior: contain; padding: 8px 0 }
+.channel .empty { min-height: 100%; padding-block: 12px }
+.channel .empty .icon { margin: 0 auto 12px; width: 50px; height: 50px }
+.channel .forum-message { padding: 10px var(--pad); border: 0 }
+.channel .forum-message:hover { background: var(--subtle) }
+.channel .markdown { margin-top: 2px; line-height: 1.5 }
+.channel .forum-message time { margin: 0; font-size: 12px }
+.channel #new-messages { position: absolute; bottom: 10px; align-self: center; width: auto; border-radius: 20px; font-size: 13px; padding: 7px 14px }
+.channel #reply { display: block; padding: 14px var(--pad); background: var(--surface) }
+.composer { display: flex; gap: 6px; align-items: end; border-radius: 12px; padding: 6px; border: 1px solid var(--field-line) }
+.composer:focus-within { outline: 2px solid var(--accent); outline-offset: -1px }
+.channel #reply textarea {
+    field-sizing: content;
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    max-height: 22dvh;
+    margin: 0;
+    padding: 8px;
+    border: 0;
+    outline: none;
+    resize: none;
+    font-size: 16px;
+}
+.channel #reply button { font-size: 14px; padding: 9px 15px }
+.channel #composer-hints { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font-size: 12px }
+@media (max-width: 760px) {
+    .channel { margin-block: 12px; height: calc(100dvh - var(--bar-height) - 83px); --pad: 14px }
+    .channel .panel-head { padding-block: 12px; gap: 9px }
+    .channel h1 { font-size: 19px }
+    .channel .hint { font-size: 12px }
+}
+@container content (max-width: 520px) {
+    .channel #reply button { padding: 11px }
+    .channel #reply button span, .channel #send-hint { display: none }
+}
+
 .support-home { margin: 32px auto 56px; overflow-wrap: anywhere }
 .support-home section { overflow: visible }
 .support-home h2 { margin-bottom: 14px; font-size: 20px }

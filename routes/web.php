@@ -1,7 +1,10 @@
 <?php
 
+use Anslet\Http\Controllers\ChatController;
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\FaqEditorController;
+use Anslet\Http\Controllers\ForumController;
+use Anslet\Http\Controllers\ForumMessageController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
 use Anslet\Http\Controllers\ProfileController;
 use Anslet\Http\Controllers\RoleController;
@@ -11,6 +14,7 @@ use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Http\Middleware\EnsureFaqSection;
+use Anslet\Http\Middleware\EnsureForum;
 use Anslet\Models\Section;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +58,24 @@ Route::middleware(['web', 'auth'])
 
         Route::middleware(EnsureCanViewSection::class)->group(function () {
             Route::get('{section:slug}', [SectionController::class, 'show'])->name('sections.show');
+            Route::get('{section:slug}/messages', [ChatController::class, 'messages'])->name('chat.messages');
+            Route::post('{section:slug}/messages', [ChatController::class, 'store'])->name('chat.store');
+            Route::prefix('{section:slug}/topics')->middleware(EnsureForum::class)
+                ->where(['topic' => '[0-9]+', 'message' => '[0-9]+'])->name('topics.')->group(function () {
+                    Route::get('create', [ForumController::class, 'create'])->name('create');
+                    Route::post('/', [ForumController::class, 'store'])->name('store');
+                    Route::get('{topic}', [ForumController::class, 'show'])->name('show');
+                    Route::patch('{topic}', [ForumController::class, 'update'])->middleware(EnsureAdmin::class)->name('update');
+                    Route::put('{topic}/subscription', [ForumController::class, 'subscription'])->name('subscription');
+                    Route::get('{topic}/messages', [ForumController::class, 'messages'])->name('messages');
+                    Route::post('{topic}/messages', [ForumController::class, 'reply'])->name('reply');
+                    Route::get('reports', [ForumMessageController::class, 'reports'])->middleware(EnsureAdmin::class)->name('reports');
+                    Route::prefix('{topic}/messages/{message}')->controller(ForumMessageController::class)->group(function () {
+                        Route::patch('answer', 'answer')->name('answer');
+                        Route::post('report', 'report')->name('report');
+                        Route::patch('moderation', 'moderate')->middleware(EnsureAdmin::class)->name('moderate');
+                    });
+                });
             Route::get('{section:slug}/{path}', [KnowledgeBaseController::class, 'redirect'])
                 ->where('path', '.+\.(?i:md|markdown)')->name('knowledge-base.show');
             Route::get('{section:slug}/browse/{path}', [KnowledgeBaseController::class, 'index'])
