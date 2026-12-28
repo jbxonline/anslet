@@ -212,9 +212,46 @@ For staff announcements, choose **Admins and selected roles** and select Staff. 
 
 Members and the app share a chronological timeline. **Updates only** filters a mixed channel to app posts. **All messages** returns to the conversation. Open a thread to discuss a single post. The sidebar hides inaccessible channels, marks private channels with a lock and totals unread posts when collapsed. Opening the filtered view leaves unread member messages alone.
 
-Messages support Markdown, including lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files. Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The latest 50 posts load first. Choose **Older messages** to read back and **Latest** to return. The latest page checks for posts every five seconds. Without JavaScript, use **Send** and refresh to see replies.
+Messages support Markdown, including lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files. Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The latest 50 posts load first. Choose **Older messages** to read back and **Latest** to return. By default, the latest page checks for posts every five seconds while visible. Hosts can [enable live channels](#live-channels). Without JavaScript, use **Send** and refresh to see replies.
 
 **Upgrading existing installations.** Run `php artisan migrate` with channel writes paused. Existing Chat and System feed sections become channels with the same IDs, URLs, audiences, history, mentions, thread links and publishing keys. Chats retain signed-in posting. Feeds retain app-only posting and their individual interaction settings. Update host code that checks `SectionType::Chat` or `SectionType::SystemFeed` to use `SectionType::Channel`. If host gates distinguish those groups, use the section ID or slug to keep the distinction. The migration blocks rollback when an older version cannot represent the current settings or history.
+
+### Live channels
+
+Enable WebSockets to deliver channel messages, app updates, thread replies, reaction counts and unread badges to signed-in readers. Anslet includes Laravel Echo and its browser dependencies. Hosts can use the existing Laravel broadcast connection without a frontend build, a separate queue worker or a new migration.
+
+#### Laravel Cloud
+
+1. In the **host application**, run `composer require laravel/reverb` if Reverb is not already installed. Include this dependency in the host's production deployment.
+2. In [Laravel Cloud WebSockets](https://laravel.com/cloud/docs/resources/websockets), create or choose a WebSocket cluster. Attach a WebSocket application to the environment. Use a separate WebSocket application for each isolated environment. Cloud manages the server and supplies the `REVERB_*` connection variables.
+3. Set the following environment variables and redeploy. If the host already uses Reverb as the default broadcaster, only the Anslet flag needs to change.
+
+```dotenv
+BROADCAST_CONNECTION=reverb
+ANSLET_REALTIME_ENABLED=true
+```
+
+Open the same channel in two signed-in sessions. Type in one, then send a message. The other session should show animated dots followed by the message. If your site restricts outgoing browser connections, allow the cluster's secure WebSocket origin in `connect-src`. Cloud runs Reverb for you. For local development, use your local Reverb credentials and run `php artisan reverb:start` alongside the host.
+
+#### Configuration
+
+The `realtime` block in [config/anslet.php](config/anslet.php) reads these environment variables. Existing published configurations inherit the defaults.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `ANSLET_REALTIME_ENABLED` | `false` | Use the host's default broadcaster. Set to `false` to return to polling without changing other host features. |
+| `ANSLET_REALTIME_TYPING` | `true` | Show who is typing in the current channel or thread. The indicator clears on send or after three seconds without a signal. |
+| `ANSLET_REALTIME_PRESENCE` | `false` | Show the number of connected readers in the channel. Expand the count to see their support names. |
+
+Typing and presence only apply when live channels are enabled. Typing signals are throttled and contain no draft text. The dots stay still when the reader prefers reduced motion. Presence includes connected readers viewing the latest timeline or an open thread, including the current reader. Opening another page with the channel in the sidebar does not announce presence.
+
+Anslet also recognises Laravel's standard Pusher Channels and Ably connections. Install the corresponding PHP SDK in the host. Enable client events for Pusher typing indicators and the Pusher protocol adapter for Ably. See [Laravel broadcasting](https://laravel.com/php/docs/broadcasting).
+
+#### Fallback and recovery
+
+The latest timeline and open reply forms poll every five seconds until the private subscription succeeds. If the connection drops, Anslet hides typing and presence, resumes polling, and catches up from the last displayed ID when the subscription returns. Guests and hosts without a supported connection keep polling. Older history stays on its selected page. Forum polling is unchanged.
+
+If messages still take five seconds, check the default broadcast connection, Cloud attachment, allowed origins and the signed-in request to `account/realtime/auth` under the configured Anslet prefix. See [access and privacy](docs/compliance/README.md#channel-visibility) for details of the information shared with the provider.
 
 ### Mentions and notifications
 
@@ -298,9 +335,14 @@ See the [knowledge base guide](docs/development/knowledge-base.md) for article p
 
 ## Testing
 
+Run the PHP suite with Composer and the browser logic tests with Node.js 22 or newer.
+
 ```bash
 composer test
+npm test
 ```
+
+To rebuild the bundled editor and live channel client, run `npm ci` followed by `npm run build`.
 
 ## Contributing
 

@@ -19,6 +19,7 @@ Anslet is a business support platform for SaaS teams, distributed as a Laravel p
 | See what ships first and what comes later | [MVP plan](development/README.md) |
 | Decide what belongs in the package | [Laravel integration](development/architecture.md) |
 | Enable role management and assign users | [Roles](development/roles.md) |
+| Enable live messages, typing and presence on Laravel Cloud | [Live channels](../README.md#live-channels) |
 | Send application alerts to a channel | [System updates](../README.md#publish-system-updates) |
 | Publish guides and choose article storage | [Knowledge bases and documentation](development/knowledge-base.md) |
 | Style dropdowns and show form errors | [Style guide](styleguide/README.md) |

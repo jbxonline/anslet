@@ -84,9 +84,19 @@ Each [channel](../../README.md#channels) is a section. The section audience and 
 
 The timeline uses `anslet_feed_entries.id` as the order for both sources. System posts store Markdown and an optional event ID on the entry. A human post points to its original `anslet_chat_messages` row through `chat_message_id`. Its entry has an empty message field. This keeps the original mention targets and the existing thread IDs intact. Creating a chat message through Eloquent creates its timeline entry in the same request transaction. [MessageMarkdown](../../src/Support/MessageMarkdown.php) renders history and live posts. Only member messages enable mentions.
 
-The latest 50 posts load first, followed by polls by increasing entry ID. Older pages use cursors. `anslet_chat_readers.last_read_message_id` tracks the highest entry loaded in the full timeline. The migration translates the former chat message IDs to entry IDs. `last_read_update_id` tracks the filtered view separately. Delayed polls cannot rewind either value. The menu counts unread app posts and other members’ messages only in accessible channels. Guests never write read positions.
+The latest 50 posts load first. Subsequent requests fetch posts by increasing entry ID. Older pages use cursors. `anslet_chat_readers.last_read_message_id` tracks the highest entry loaded in the full timeline. The migration translates the former chat message IDs to entry IDs. `last_read_update_id` tracks the filtered view separately. Delayed polls cannot rewind either value. The menu counts unread app posts and other members’ messages only in accessible channels. Guests never write read positions.
 
 The [Anslet facade](../../src/Facades/Anslet.php) resolves the [publisher](../../src/SystemFeed.php) through Laravel's container. Publishing is synchronous and independent of the web session. The publisher verifies the enabled publishing key under lock. The optional event ID is unique within the channel. Reader routes scope each thread to the authorised channel. Each reaction is unique per entry, emoji and user.
+
+### Live delivery
+
+[Live channels](../../README.md#live-channels) are opt-in. The host supplies a Laravel broadcast connection. [Realtime](../../src/Support/Realtime.php) selects public Echo settings from the default connection at request time. The packaged client uses these settings even when the host builds assets before deployment. Only the host needs provider credentials.
+
+After the outer database transaction commits, a new feed entry sends one `anslet.changed` event to both `private-anslet.channel.{id}` and `private-anslet.unread.{id}`. Creating a human message or a new app update uses the same entry hook. Retrying an existing app event ID creates no entry. Replies, reactions and settings changes signal the active channel. Publishing is synchronous. Exceptions are reported without failing the committed write.
+
+[RealtimeController](../../src/Http/Controllers/RealtimeController.php) authorises only Anslet channel names under the host's authenticated web session with CSRF protection. Each subscription checks the channel type, section visibility, host gate and profile. The sidebar subscribes to unread signals for other visible channels and fetches reader-specific counts. The active channel uses a private subscription for refresh signals and scoped typing whispers. An optional presence subscription supplies a roster of connected members.
+
+The shared conversation script starts polling independently of the [Echo bundle](../../resources/js/realtime.js). Subscription success triggers an immediate catch-up and cancels the five-second timer. Refreshes are serialised. Changes received during a fetch request another pass, and a page with more results drains immediately. Reconnects and tab visibility changes also reconcile reply and reaction counts for the latest displayed posts. Access or audience changes detected on refresh stop the subscription. Guests, missing dependencies and failed subscriptions retain polling.
 
 ## Later section features
 

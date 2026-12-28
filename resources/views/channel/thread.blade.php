@@ -40,6 +40,7 @@
         <p class="topic-closed"><a href="{{ route('anslet.feed.thread', [$section, $thread] + $params) }}#reply">Go to the latest replies</a></p>
     @else
         @php($body = old('message'))
+        @includeWhen($realtime, 'anslet::channel.live-status')
         <form id="reply" method="post" action="{{ route('anslet.feed.reply', [$section, $thread] + $params) }}">
             @csrf
             <input type="hidden" name="context" value="{{ $context }}">

@@ -13,11 +13,13 @@
     },
     "require-dev": {
         "laravel/pint": "^1.0",
+        "laravel/reverb": "^1.0",
         "orchestra/testbench": "^11.0",
         "pestphp/pest": "^4.0",
         "spatie/laravel-permission": "^7.0|^8.0"
     },
     "suggest": {
+        "laravel/reverb": "Enable live channels using Laravel Reverb or Laravel Cloud WebSockets.",
         "spatie/laravel-permission": "Allow administrators to access Anslet by role."
     },
     "autoload": {

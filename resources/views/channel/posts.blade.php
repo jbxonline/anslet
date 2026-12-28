@@ -38,11 +38,11 @@
                         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z"/>
                         </svg>
-                        {{ match ($post->replies_count) {
+                        <span class="reply-count">{{ match ($post->replies_count) {
                             0 => 'Reply in thread',
                             1 => '1 reply',
                             default => $post->replies_count.' replies',
-                        } }}
+                        } }}</span>
                     </a>
                 @endif
             </div>

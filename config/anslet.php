@@ -8,6 +8,13 @@ return [
         'path' => '/anslet/dashboard',
     ],
 
+    // Use the host's default Laravel broadcast connection for signed-in channel readers.
+    'realtime' => [
+        'enabled' => env('ANSLET_REALTIME_ENABLED', false),
+        'typing' => env('ANSLET_REALTIME_TYPING', true),
+        'presence' => env('ANSLET_REALTIME_PRESENCE', false),
+    ],
+
     // Host application paths or absolute URLs for the account menu.
     'header' => [
         'profile_url' => '/profile',

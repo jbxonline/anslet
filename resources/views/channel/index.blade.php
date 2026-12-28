@@ -1,5 +1,6 @@
 @use('Anslet\Http\Middleware\EnsureAdmin')
 @use('Anslet\Models\ChatMessage')
+@use('Anslet\Support\Realtime')
 @extends('anslet::layout')
 
 @section('title', $section->name)
@@ -10,9 +11,12 @@
         $channelUrl = route('anslet.sections.show', $section);
         $latestUrl = $updatesOnly ? $channelUrl.'?updates=1' : $channelUrl;
         $live = ! $thread && $page->onFirstPage();
+        $realtime = $profile?->canInteract() && Realtime::options()
+            && ($live || ($thread && $settings->allow_replies && $replies->onFirstPage()));
+        $typing = $realtime && config('anslet.realtime.typing') && ($thread || (! $updatesOnly && $settings->posting !== 'nobody'));
         $isAdmin = EnsureAdmin::allowed(auth()->user());
     @endphp
-    <div class="feed-layout">
+    <div class="feed-layout" @if ($realtime) data-live-channel="{{ $section->id }}" data-thread="{{ $thread?->id }}" @endif>
         <section class="panel channel timeline" aria-labelledby="channel-name">
             <header class="panel-head">
                 @include('anslet::icon', ['source' => $section, 'chatVisibility' => $section->visibility?->value])
@@ -38,6 +42,7 @@
                     <button type="button" id="new-messages" hidden>New messages ↓</button>
                 @endif
             </div>
+            @includeWhen($live && $realtime, 'anslet::channel.live-status')
             @if ($live && $canPost && ! $updatesOnly)
                 @php($body = old('message'))
                 <form id="reply" method="post" action="{{ route('anslet.chat.store', $section) }}">

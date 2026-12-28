@@ -2,11 +2,14 @@
     "name": "anslet-editor",
     "private": true,
     "scripts": {
-        "build": "node resources/js/build.mjs"
+        "build": "node resources/js/build.mjs",
+        "test": "node --test tests/JavaScript/*.test.mjs"
     },
     "devDependencies": {
         "@milkdown/crepe": "7.28.0",
         "@milkdown/kit": "7.28.0",
-        "esbuild": "0.28.2"
+        "esbuild": "0.28.2",
+        "laravel-echo": "2.3.3",
+        "pusher-js": "8.5.0"
     }
 }

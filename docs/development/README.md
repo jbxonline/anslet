@@ -35,6 +35,7 @@ Section deletion remains outside this milestone.
 1. Create a [channel](../../README.md#channels). Choose its audience, posting roles and whether to accept app updates. Enable reactions and threaded replies independently.
 2. Exchange messages between two accounts. Publish with `Anslet::alert()` and retry with the same event ID. Confirm that only one update appears.
 3. Check unread counts, filtering, live delivery, threads and older messages. Revoke viewing and posting roles separately with a draft open.
+4. Enable [live channels](../../README.md#live-channels) and check typing, optional presence and recovery from a dropped WebSocket connection.
 
 ## Private support proposal
 
@@ -46,4 +47,4 @@ If adopted, start with a subject and opening message, a shared staff inbox, repl
 
 Try the chosen customer journey during signup in one host application. Install the same package independently in a second host with different branding and staff rules. Run the applicable [review cases](../agents/README.md#review-cases) with invented data. Record the tested version and any gaps. Agree [how to handle support data](../compliance/README.md) before a live pilot.
 
-Leave attachments, voting, direct messages between customers, presence, native apps and external webhooks for later review.
+Leave attachments, voting, direct messages between customers, native apps and external webhooks for later review.

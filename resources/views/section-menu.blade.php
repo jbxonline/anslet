@@ -1,5 +1,6 @@
 @use('Anslet\Enums\SectionType')
 @use('Anslet\Enums\SectionVisibility')
+@use('Anslet\Http\Controllers\RealtimeController')
 @use('Anslet\Http\Middleware\EnsureAdmin')
 @use('Anslet\Http\Middleware\EnsureCanViewSection')
 @use('Anslet\Models\ChatReader')
@@ -7,6 +8,7 @@
 @use('Anslet\Models\Section')
 @use('Anslet\Support\FontAwesome')
 @use('Anslet\Support\Profile')
+@use('Anslet\Support\Realtime')
 @php
     $current = request()->route('section');
     $isAdmin = EnsureAdmin::allowed(auth()->user());
@@ -16,6 +18,8 @@
     $canInteract = auth()->check() && ($forums || $channels->isNotEmpty()) && ($profile ?? Profile::forUser(auth()->user()))->canInteract();
     $alerts = $canInteract && $forums ? ForumReader::alerts($forums, (string) auth()->id()) : [];
     $unread = $canInteract && $channels->isNotEmpty() ? ChatReader::alerts($channels->modelKeys(), (string) auth()->id()) : collect();
+    // A hidden channel preview is intentionally absent from the sidebar.
+    $connection = ($realtime ?? false) || ($canInteract && $channels->isNotEmpty()) ? Realtime::options() : null;
 @endphp
 
 <nav class="section-menu" aria-label="Sections">
@@ -53,6 +57,7 @@
                 <div class="channel-links">
                     @foreach ($channels as $item)
                         <a href="{{ route('anslet.sections.show', $item) }}" title="#{{ ltrim($item->name, '#') }}"
+                           @if ($connection) data-channel="{{ $item->id }}" @endif
                            @if ($item->is($current)) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
                             @include('anslet::icon', ['source' => $item, 'chatVisibility' => $item->visibility?->value])
                             <span class="channel-label">{{ ltrim($item->name, '#') }}</span>
@@ -111,11 +116,16 @@
     @endif
     @if ($isAdmin)
         <hr>
-        <a href="{{ route('anslet.dashboard') }}"
-           @hasSection('sidebar') title="Dashboard" @endif
+        <a href="{{ route('anslet.dashboard') }}" title="Dashboard"
            @if (request()->routeIs('anslet.dashboard')) aria-current="page" @endif>
             <span class="icon">{{ FontAwesome::svg(null, 'table-cells-large') }}</span>
             <span class="section-label">Dashboard</span>
         </a>
+    @endif
+    @if ($connection)
+        <script defer src="{{ route('anslet.realtime.script', ['v' => filemtime(RealtimeController::ASSET)]) }}"
+                data-connection="{{ json_encode($connection) }}"
+                data-auth="{{ route('anslet.realtime.auth') }}" data-csrf="{{ csrf_token() }}"
+                data-unread="{{ route('anslet.realtime.unread') }}"></script>
     @endif
 </nav>

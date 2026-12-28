@@ -15,6 +15,7 @@ use Anslet\Support\FeedReactions;
 use Anslet\Support\MessageHistory;
 use Anslet\Support\MessageMarkdown;
 use Anslet\Support\Profile;
+use Anslet\Support\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,6 +82,7 @@ class ChannelController
         $this->ensureChannel($request, $section);
         ConversationContext::check($request, $section);
         $input = $request->validate(['after' => ['required', 'integer', 'min:0']]);
+        $activity = $this->activity($request, $section, $updatesOnly);
         $posts = $section->posts()->with('chatMessage')->withCount('replies')
             ->when($updatesOnly, fn ($query) => $query->whereNull('chat_message_id'))
             ->where('id', '>', $input['after'])->orderBy('id')->limit(MessageHistory::PAGE_SIZE + 1)->get();
@@ -93,7 +95,26 @@ class ChannelController
             'html' => $posts->isEmpty() ? '' : view('anslet::channel.posts', $this->timeline($request, $section, $posts, $updatesOnly))->render(),
             'more' => $more,
             'canPost' => $section->channelSettings->canPost($request->user()),
+            'activity' => $activity,
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Refresh counts for already rendered posts after a reaction, reply or reconnect. */
+    private function activity(Request $request, Section $section, bool $updatesOnly): array
+    {
+        if (! $request->filled('entries') || ! $request->user() || ! Realtime::options()) {
+            return [];
+        }
+
+        $input = $request->validate(['entries' => ['string', 'regex:/^[0-9]{1,19}(?:,[0-9]{1,19}){0,49}$/D']]);
+        $counts = $section->posts()->select('id')->whereKey(explode(',', $input['entries']))
+            ->when($updatesOnly, fn ($query) => $query->whereNull('chat_message_id'))
+            ->withCount('replies')->get()->pluck('replies_count', 'id');
+
+        return [
+            'replies' => $counts,
+            'reactions' => FeedReactions::summary($counts->keys()->all(), $request->user()->getAuthIdentifier()),
+        ];
     }
 
     /** @throws Throwable */
@@ -176,6 +197,7 @@ class ChannelController
                 'authors' => Profile::participants($messages->pluck('user_id'), $request->user()),
             ])->render(),
             'more' => $messages->count() === MessageHistory::PAGE_SIZE,
+            'activity' => $this->activity($request, $section, $request->boolean('updates')),
             'open' => $request->user() && $section->channelSettings->allow_replies && Profile::forUser($request->user())->canInteract(),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -194,6 +216,7 @@ class ChannelController
                 'user_id' => (string) $request->user()->getAuthIdentifier(),
                 'body' => $input['message'],
             ]));
+            Realtime::changed($section->id, 'reply', $thread->id);
         }, 5);
 
         return $request->expectsJson()
@@ -212,6 +235,7 @@ class ChannelController
             $update = $section->posts()->findOrFail($entry);
             $input = $request->validate(['reaction' => ['required', 'string', Rule::in(array_keys(FeedReactions::OPTIONS))]]);
             FeedReactions::toggle($update, $userId, $input['reaction']);
+            Realtime::changed($section->id, 'reaction', $update->id);
         }, 5);
 
         if ($request->expectsJson()) {

@@ -11,6 +11,7 @@ use Anslet\Http\Controllers\KnowledgeBaseController;
 use Anslet\Http\Controllers\KnowledgeBaseEditorController;
 use Anslet\Http\Controllers\MentionController;
 use Anslet\Http\Controllers\ProfileController;
+use Anslet\Http\Controllers\RealtimeController;
 use Anslet\Http\Controllers\RoleController;
 use Anslet\Http\Controllers\RoleUserController;
 use Anslet\Http\Controllers\SectionController;
@@ -62,6 +63,9 @@ Route::middleware('web')
             ->whereUuid('logo')->name('branding.logo');
 
         Route::middleware('auth')->group(function () {
+            Route::get('account/assets/realtime.js', [RealtimeController::class, 'script'])->name('realtime.script');
+            Route::post('account/realtime/auth', [RealtimeController::class, 'authorize'])->name('realtime.auth');
+            Route::get('account/realtime/unread', [RealtimeController::class, 'unread'])->name('realtime.unread');
             Route::get('account/assets/icons/{asset}', IconAssetController::class)
                 ->where('asset', 'catalog\.json|(?:solid|brands)\.woff2')->name('icons');
             Route::get('account/assets/editor.{extension}', EditorAssetController::class)

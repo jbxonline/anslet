@@ -32,6 +32,10 @@ Every reader of a [channel](../../README.md#channels) can read its full history.
 
 A posting role never grants reading access. Disabling new messages leaves thread replies and reactions under their own controls. Include `anslet_chat_messages`, `anslet_feed_entries` and `anslet_chat_readers` in retention, export and deletion procedures. Messages store Markdown and the sender's host authentication identifier. Read positions link a reader to the last message loaded. Display names and handles come from the current profile source.
 
+With [live channels](../../README.md#live-channels), the WebSocket provider handles channel identifiers and change signals, including the entry ID for reactions and replies. Browsers fetch message content through the usual access-checked routes. Typing indicators share a support name, a channel-specific identifier, a thread reference and typing state. Client-supplied typing signals are advisory. Anslet never sends draft text or persists typing activity. Optional presence shares the connected readers’ support names and channel-specific identifiers with other connected readers. Review profile labels before enabling these features.
+
+A subscription is authorised when it starts. Existing sockets may continue to receive activity signals until they disconnect or the client detects an access change. Each request for content rechecks access. Use a separate WebSocket application for each host or environment that must be isolated.
+
 ## Mentions
 
 Typing `@` in a channel message or forum lets authors search the section's audience by support name or handle. Choose profile fields suitable for that audience. In public sections this can include signed-in users who have never posted. Both suggestions and delivery check the section's roles, host gate and profile requirements.

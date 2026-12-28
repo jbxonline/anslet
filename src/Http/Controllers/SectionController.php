@@ -11,6 +11,7 @@ use Anslet\Models\ChannelSettings;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
 use Anslet\Support\FontAwesome;
+use Anslet\Support\Realtime;
 use Anslet\Support\SupportHome;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
@@ -145,6 +146,9 @@ class SectionController
             $previous = $section->type;
             $section->update($validated);
             $this->saveTypeSettings($typeSettings, $section, $previous);
+            if ($previous === SectionType::Channel) {
+                Realtime::changed($section->id, 'settings');
+            }
 
             return $section;
         }, 5);

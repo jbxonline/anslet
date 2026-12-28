@@ -4,6 +4,23 @@
         const selected = timeline.querySelector('[aria-current=true]');
         if (selected) selected.scrollIntoView({ block: 'nearest' });
         const headers = { Accept: 'application/json' };
+        function update(form, counts) {
+            for (const button of form.querySelectorAll('button')) {
+                const reaction = counts[button.value];
+                button.setAttribute('aria-pressed', Number(reaction?.mine) === 1);
+                button.lastElementChild.textContent = reaction?.total || '';
+            }
+        }
+
+        timeline.addEventListener('anslet:activity', ({ detail }) => {
+            for (const [id, count] of Object.entries(detail.replies)) {
+                const post = document.getElementById('update-' + id);
+                const replies = post?.querySelector('.reply-count');
+                if (replies) replies.textContent = count === 0 ? 'Reply in thread' : count === 1 ? '1 reply' : count + ' replies';
+                const form = post?.querySelector('form.reactions');
+                if (form && form.ariaBusy !== 'true') update(form, detail.reactions[id] || {});
+            }
+        });
         timeline.addEventListener('submit', async event => {
             const form = event.target;
             if (!form.matches('.reactions') || !event.submitter || !window.fetch) return;
@@ -22,12 +39,7 @@
             try {
                 const response = await fetch(form.action, { method: 'POST', headers, body: data });
                 if (!response.ok) return failed();
-                const counts = await response.json();
-                for (const button of form.querySelectorAll('button')) {
-                    const reaction = counts[button.value];
-                    button.setAttribute('aria-pressed', Number(reaction?.mine) === 1);
-                    button.lastElementChild.textContent = reaction?.total || '';
-                }
+                update(form, await response.json());
             } catch {
                 failed();
             } finally {

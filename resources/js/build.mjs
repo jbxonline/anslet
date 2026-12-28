@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const { metafile } = await build({
-    entryPoints: ['resources/js/editor.js'],
+    entryPoints: ['resources/js/editor.js', 'resources/js/realtime.js'],
     outdir: 'resources/dist',
     bundle: true,
     minify: true,

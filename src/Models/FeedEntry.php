@@ -2,6 +2,7 @@
 
 namespace Anslet\Models;
 
+use Anslet\Support\Realtime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,6 +26,11 @@ class FeedEntry extends Model
     protected $table = 'anslet_feed_entries';
 
     protected $fillable = ['message', 'event_id'];
+
+    protected static function booted(): void
+    {
+        static::created(fn (self $entry) => Realtime::changed($entry->section_id, 'post'));
+    }
 
     /** @return BelongsTo<ChatMessage, $this> */
     public function chatMessage(): BelongsTo
