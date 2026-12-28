@@ -10,6 +10,7 @@
         $channelUrl = route('anslet.sections.show', $section);
         $latestUrl = $updatesOnly ? $channelUrl.'?updates=1' : $channelUrl;
         $live = ! $thread && $page->onFirstPage();
+        $isAdmin = EnsureAdmin::allowed(auth()->user());
     @endphp
     <div class="feed-layout">
         <section class="panel channel timeline" aria-labelledby="channel-name">
@@ -24,33 +25,14 @@
                         {{ $updatesOnly ? 'All messages' : 'Updates only' }}
                     </a>
                 @endif
-                @if (EnsureAdmin::allowed(auth()->user()))
-                    <a class="section-settings" href="{{ route('anslet.sections.edit', $section) }}" aria-label="Channel settings" title="Channel settings">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                            <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
-                        </svg>
-                    </a>
-                @endif
+                @includeWhen($isAdmin, 'anslet::channel.settings-link')
             </header>
             <div id="{{ $thread ? 'timeline' : 'conversation' }}"
                  @if ($live) data-poll="{{ route('anslet.chat.messages', [$section] + request()->only('updates')) }}" data-context="{{ $context }}" @endif>
                 @include('anslet::sections.message-history')
                 <div id="{{ $thread ? 'timeline-messages' : 'messages' }}" role="log" tabindex="0" aria-label="Messages">
-                    @if ($posts->isNotEmpty())
-                        @include('anslet::channel.posts')
-                    @else
-                        <div class="empty">
-                            @include('anslet::icon', ['source' => $section])
-                            <h2>{{ $updatesOnly || ! $hasChat ? 'No updates yet' : 'No messages yet' }}</h2>
-                            @if ($canPost && ! $updatesOnly)
-                                <p>Send the first message in {{ $section->name }}.</p>
-                            @endif
-                            @if ($settings->allow_system && EnsureAdmin::allowed(auth()->user()))
-                                <p>Send an update from your app.</p>
-                                <code>Anslet::alert('{{ $settings->publishing_key }}', 'Hello!');</code>
-                            @endif
-                        </div>
-                    @endif
+                    @includeWhen($posts->isNotEmpty(), 'anslet::channel.posts')
+                    @includeWhen($posts->isEmpty(), 'anslet::channel.empty')
                 </div>
                 @if ($live)
                     <button type="button" id="new-messages" hidden>New messages ↓</button>
