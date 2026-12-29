@@ -3,7 +3,7 @@
 @php
     $error ??= $errors->first($name);
     if ($error) {
-        $description = trim($attributes->get('aria-describedby').' '.$name.'-error');
+        $description = trim($attributes->get('aria-describedby').' '.str_replace(['.', '_'], '-', $name).'-error');
         $attributes = $attributes->except('aria-describedby')->merge(['aria-invalid' => 'true', 'aria-describedby' => $description]);
     }
 @endphp

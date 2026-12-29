@@ -123,6 +123,7 @@ async function mount(container) {
 
     // Keep the textarea as the successful form control, including for fetch submissions.
     field.form.addEventListener('submit', event => {
+        if (field.matches(':disabled')) return;
         field.value = read();
         const message = field.ansletEditor.validationMessage(field.value);
         if (!message) return;
