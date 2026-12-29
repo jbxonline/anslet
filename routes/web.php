@@ -15,6 +15,7 @@ use Anslet\Http\Controllers\RealtimeController;
 use Anslet\Http\Controllers\RoleController;
 use Anslet\Http\Controllers\RoleUserController;
 use Anslet\Http\Controllers\SectionController;
+use Anslet\Http\Controllers\SettingsController;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Http\Middleware\EnsureCanViewSection;
@@ -28,6 +29,8 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
     ->name('anslet.')
     ->group(function () {
         Route::get('/', [SectionController::class, 'index'])->name('dashboard');
+        Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::get('branding', [BrandingController::class, 'edit'])->name('branding.edit');
         Route::put('branding', [BrandingController::class, 'update'])->name('branding.update');
         Route::middleware(EnsureCanManageRoles::class)->group(function () {
@@ -53,11 +56,6 @@ Route::middleware('web')
     ->prefix(Section::urlPrefix())
     ->name('anslet.')
     ->group(function () {
-        // Preserve the dashboard if a host already serves it at the section prefix.
-        if (trim(config('anslet.dashboard.path'), '/') !== trim(Section::urlPrefix(), '/')) {
-            Route::get('/', [SectionController::class, 'home'])->name('home');
-        }
-
         // The shared header also appears on public reader pages.
         Route::get('account/assets/logo/{logo}', [BrandingController::class, 'logo'])
             ->whereUuid('logo')->name('branding.logo');

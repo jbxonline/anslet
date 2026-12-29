@@ -24,6 +24,10 @@ All section types share [four audiences](../../README.md#give-readers-access). T
 
 Use the section ID for settings, content ownership and FAQ editing. Bind the section page and its article URLs by slug under `base_url`. Generate the slug from the name at creation unless the administrator supplies one. Keep existing slugs when editing other fields. Sections with FAQs, indexed articles, forum topics or channel posts retain their type so their content stays accessible.
 
+The [root redirect](../../README.md#root-redirect) uses one row in `anslet_settings`. A null section ID means the first visible section. [RootRedirect](../../src/Http/RootRedirect.php) checks the setting before Laravel matches a request to the support root. It leaves an explicit host route alone and adds the redirect only when enabled. A request flag keeps an earlier redirect from matching after an administrator disables it in a long-running worker. This keeps database reads out of application boot and the setting out of the route cache.
+
+Use `route('anslet.home')` to generate the support URL. The redirect is registered on demand, so `Route::has('anslet.home')` and `route:list` do not indicate whether it is enabled.
+
 The [role manager](roles.md) checks `role_managers` in addition to administrator access on every role request. The host can override this second check with `anslet.manage-roles`. Both checks use `DashboardAccess` to evaluate a gate or match an email or Spatie role on the active guard.
 
 The service provider selects the driver for the dashboard and facade. Spatie remains optional. Custom roles and memberships belong to Anslet, while Spatie role names and assignments belong to the host. The Spatie driver protects the configured role manager role and any additional names reserved by the host.

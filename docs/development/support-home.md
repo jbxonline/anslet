@@ -1,6 +1,6 @@
 # Support Home
 
-Run `php artisan migrate`, open the Anslet dashboard and choose **Support Home**. Use the suggested name or choose your own. The usual slug rules apply. Visiting the configured `base_url` now opens Home for readers in the chosen Home audience. Administrators can also open an empty Home and follow the setup link.
+Run `php artisan migrate`, open the Anslet dashboard and choose **Support Home**. Use the suggested name or choose your own. The usual slug rules apply. With the default [root redirect](../../README.md#root-redirect), visiting the configured `base_url` opens Home for readers in the chosen Home audience. Administrators can also open an empty Home and follow the setup link.
 
 ## What readers see
 
@@ -22,7 +22,7 @@ For example, an admin pins **Reset your password** and **Download an invoice**. 
 
 Each installation can have one Support Home, visible or hidden. Adding Home reserves position **0** and increases every other position by **1**, including hidden sections. New sections then follow the highest position. Ties retain their original order. Without Home, the usual default of **0** applies.
 
-Home's type and position are fixed. To stop using it, set its access to **Hidden**. The base URL goes to the first available section again. Changing its audience back restores it without moving anything else.
+Home's type and position are fixed. To stop using it, set its access to **Hidden**. The root redirect skips hidden sections. Changing its audience back restores it without moving anything else.
 
 Reordering on the dashboard assigns consecutive positions starting at **0**. The submitted list must include every section exactly once, with Home first if configured.
 

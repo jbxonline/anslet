@@ -7,6 +7,7 @@ use Anslet\Enums\SectionVisibility;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanViewSection;
+use Anslet\Http\RootRedirect;
 use Anslet\Models\ChannelSettings;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
@@ -29,9 +30,11 @@ class SectionController
     /** @throws AuthenticationException */
     public function home(Request $request): RedirectResponse
     {
-        $first = EnsureCanViewSection::visibleSections()->first();
-        if ($first) {
-            return to_route('anslet.sections.show', $first);
+        $sections = EnsureCanViewSection::visibleSections();
+        if ($sections->isNotEmpty()) {
+            $target = $request->attributes->get(RootRedirect::class);
+
+            return to_route('anslet.sections.show', $sections->find($target) ?? $sections->first());
         }
 
         if (! $request->user()) {

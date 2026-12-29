@@ -57,6 +57,13 @@
             </svg>
             {{ $branding->app_title }} Dashboard
         </a>
+        <a href="{{ route('anslet.settings.edit') }}" @if (request()->routeIs('anslet.settings.edit')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/>
+                <circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>
+            </svg>
+            Settings
+        </a>
         <a href="{{ route('anslet.branding.edit') }}" @if (request()->routeIs('anslet.branding.edit')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2 2.4 2.4 0 0 1 1.9-3.8H18a3 3 0 0 0 3-3c0-4.4-4-8-9-8Z"/>

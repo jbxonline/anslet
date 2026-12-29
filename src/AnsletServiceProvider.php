@@ -3,6 +3,7 @@
 namespace Anslet;
 
 use Anslet\Console\IndexKnowledgeBase;
+use Anslet\Http\RootRedirect;
 use Anslet\Models\KnowledgeBaseArticle;
 use Anslet\Roles\CustomRoleDriver;
 use Anslet\Roles\RoleDriver;
@@ -29,6 +30,7 @@ class AnsletServiceProvider extends ServiceProvider
     {
         $this->configureArticleIndex();
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        RootRedirect::register();
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'anslet');
         Blade::componentNamespace('Anslet\\View\\Components', 'anslet');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');

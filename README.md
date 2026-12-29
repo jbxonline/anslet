@@ -61,7 +61,25 @@ By default, **Profile** opens your application's `/profile` page. The back link 
 ],
 ```
 
-Only administrators see the dashboard and [Branding](#branding) links in the menu. Administrators who can [manage roles](#manage-roles) also see **Roles**. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+Only administrators see the dashboard, [Settings](#root-redirect) and [Branding](#branding) links in the menu. Administrators who can [manage roles](#manage-roles) also see **Roles**. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+
+### Root redirect
+
+Run `php artisan migrate` after upgrading. Open the avatar menu and choose **Settings**. Under **Root redirect**, choose where visitors go when they open your support root (`/anslet` by default), then click **Save changes**.
+
+- **First available section** follows dashboard order and skips sections the visitor can’t access. This is the default.
+- **A specific section** stays selected across renames, slug changes and reordering. If the visitor can’t open it, Anslet uses their first available section.
+- **Uncheck the redirect** to let your application handle the root URL. You can register your own page in `routes/web.php`. If no route matches, Laravel returns a 404. Direct section links keep working.
+
+When the redirect is enabled and no section is available, guests go to sign-in, administrators go to the dashboard and other users receive a 403 response.
+
+For example, with the redirect off, your application can serve a custom help page.
+
+```php
+Route::view('/anslet', 'support.index')->name('support.index');
+```
+
+An explicit host route at that URL takes precedence. Remove it to use Anslet’s redirect again. If you cache routes, rebuild the cache when upgrading or editing your host routes. Changing the setting itself takes effect on the next request.
 
 ### Branding
 
@@ -118,7 +136,7 @@ Run `php artisan migrate` after upgrading to enable custom icons. Under **Icon a
 
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
 
-The fixed menu lists the sections each visitor can open, excluding Hidden sections. On small screens, swipe the row below the header to see more sections. Visiting `/anslet` opens the first section the visitor can access in dashboard order. If the menu is empty, guests go to sign-in, administrators go to the dashboard and other users receive a 403 response.
+The fixed menu lists the sections each visitor can open, excluding Hidden sections. On small screens, swipe the row below the header to see more sections. By default, the [root redirect](#root-redirect) opens the first section the visitor can access in dashboard order.
 
 The collapsible [Channels](#channels) list groups conversations and app updates below the other sections. Dashboard order determines the order within each group.
 
@@ -136,7 +154,7 @@ To change the dashboard URL, edit `dashboard.path` in `config/anslet.php`. Use t
 
 ### Support Home
 
-Run `php artisan migrate` after upgrading, then choose **Support Home** on the dashboard. Adding it reserves position 0 and increases every other position by one. Setting it to **Hidden** reserves that slot and sends readers to their first available section.
+Run `php artisan migrate` after upgrading, then choose **Support Home** on the dashboard. Adding it reserves position 0 and increases every other position by one. Setting it to **Hidden** reserves that slot and excludes Home from the root redirect.
 
 [Support Home](docs/development/support-home.md) automatically shows search, section links, latest guides and published FAQs. Use its settings to change the welcome heading or feature up to three shortcuts. Readers only see items they can open. Home has its own audience. Making it public leaves the other sections’ permissions unchanged.
 
