@@ -6,7 +6,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EditorAssetController
 {
-    private const string ASSET = __DIR__.'/../../../resources/dist/editor.';
+    public const string ASSET = __DIR__.'/../../../resources/dist/editor.';
 
     public static function url(string $extension): string
     {

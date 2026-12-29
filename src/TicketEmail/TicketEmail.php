@@ -14,6 +14,8 @@ final class TicketEmail
 {
     public const string MARKER = '--- Reply above this line ---';
 
+    public const int MIN_WEBHOOK_SECRET_LENGTH = 32;
+
     public static function available(): bool
     {
         $address = config('anslet.ticket_email.reply_to');

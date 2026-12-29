@@ -27,6 +27,20 @@ php artisan migrate
 
 Laravel discovers the service provider automatically. Anslet loads its migrations directly from the package.
 
+### Check your installation
+
+After installation or an upgrade, run the following command from your Laravel application.
+
+```bash
+php artisan anslet:doctor
+```
+
+The command checks Laravel compatibility, Anslet migrations, administrator access, registered Blade layouts, knowledge base storage, the Scout engine and the bundled editor files. It also checks ticket email and live channels when enabled. A new installation warns about administrator access until you [configure an administrator](#configuration).
+
+Errors return exit code `1`. Warnings about access, layouts or optional integrations leave the exit code at `0` when there are no errors. Use `php artisan anslet:doctor --strict` to fail a deployment check on either warnings or errors.
+
+The checks leave application data unchanged. They inspect configuration, database metadata and saved layout selections. For disk storage, they check local directory permissions or request remote file metadata. They do not write test files, run migrations, sign in as a user, send email, query a search index or open a WebSocket connection. Test live delivery separately.
+
 ## Configuration
 
 By default, nobody can access the dashboard or manage roles. Configure both permissions in [`config/anslet.php`](config/anslet.php). In this example, two people can administer Anslet and only the owner can [manage roles](#manage-roles).

@@ -29,9 +29,16 @@ final class KnowledgeBaseStorage
 
     public static function scoutDriver(): string
     {
-        return self::usesDisk()
-            ? (config('anslet.knowledge-base.scout.driver') ?? config('scout.driver'))
-            : 'database';
+        if (! self::usesDisk()) {
+            return 'database';
+        }
+
+        $driver = config('anslet.knowledge-base.scout.driver') ?? config('scout.driver');
+        if (! is_string($driver) || blank($driver)) {
+            throw new LogicException('Disk storage requires an external Scout driver in anslet.knowledge-base.scout.driver.');
+        }
+
+        return $driver;
     }
 
     public static function engine(): Engine

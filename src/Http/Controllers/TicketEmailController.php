@@ -14,7 +14,7 @@ final class TicketEmailController
     public function __invoke(Request $request, ReceiveTicketReply $receiver): Response
     {
         $secret = config('anslet.ticket_email.webhook_secret');
-        if (! TicketEmail::available() || ! is_string($secret) || strlen($secret) < 32) {
+        if (! TicketEmail::available() || ! is_string($secret) || strlen($secret) < TicketEmail::MIN_WEBHOOK_SECRET_LENGTH) {
             return response('', 404);
         }
         $body = $request->getContent();

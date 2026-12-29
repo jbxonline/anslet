@@ -3,6 +3,7 @@
 namespace Anslet;
 
 use Anslet\Console\CloseInactiveTickets;
+use Anslet\Console\Doctor;
 use Anslet\Console\IndexKnowledgeBase;
 use Anslet\Http\RootRedirect;
 use Anslet\Http\SectionRoutes;
@@ -40,7 +41,7 @@ class AnsletServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([IndexKnowledgeBase::class, CloseInactiveTickets::class]);
+            $this->commands([Doctor::class, IndexKnowledgeBase::class, CloseInactiveTickets::class]);
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
                 $schedule->command('anslet:tickets:close-inactive')->everyFiveMinutes();
             });
@@ -60,7 +61,13 @@ class AnsletServiceProvider extends ServiceProvider
 
     private function configureArticleIndex(): void
     {
-        $driver = KnowledgeBaseStorage::scoutDriver();
+        try {
+            $driver = KnowledgeBaseStorage::scoutDriver();
+        } catch (LogicException) {
+            // Leave Artisan available to diagnose invalid storage or search settings.
+            return;
+        }
+
         $defaults = config("anslet.knowledge-base.scout.index_settings.$driver");
 
         if (! $defaults) {
