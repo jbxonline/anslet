@@ -116,7 +116,7 @@ Ticket messages use the shared Markdown renderer without mentions. A null author
 
 The package schedules [CloseInactiveTickets](../../src/Console/CloseInactiveTickets.php) every five minutes. The command checks for due warnings and closures by section, then checks the settings and ticket again under lock. A warning leaves the last activity time unchanged. The ticket stays open until both the inactivity period and a day after the actual warning have elapsed.
 
-[Ticket email](ticket-email.md) uses the host's Laravel mailer. Jobs are dispatched after commit with identifiers and a notice type. Delivery rechecks the section and current poster, including the host gate. Custom HTTP adapters sign a common payload. [ReceiveTicketReply](../../src/TicketEmail/ReceiveTicketReply.php) also accepts that payload directly from trusted PHP code. It verifies the tagged address, checks the current poster and deduplicates deliveries under the same section and ticket locks as web replies. A unique per-ticket message hash protects against concurrent retries.
+[Ticket email](ticket-email.md) uses the host's Laravel mailer. Jobs are dispatched after commit with identifiers and a notice type. Delivery rechecks the section and current poster, including the host gate. The Cloudflare Worker and custom HTTP adapters sign a common payload. [ReceiveTicketReply](../../src/TicketEmail/ReceiveTicketReply.php) also accepts that payload directly from trusted PHP code. It verifies the tagged address, checks the current poster and deduplicates deliveries under the same section and ticket locks as web replies. A unique per-ticket message hash protects against concurrent retries.
 
 ## Pilot integrations
 

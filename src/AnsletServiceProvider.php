@@ -48,6 +48,13 @@ class AnsletServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../config/anslet.php' => config_path('anslet.php'),
             ], 'anslet-config');
+
+            // Path repositories can also contain node_modules, local credentials and Wrangler state.
+            $worker = [];
+            foreach (['.gitignore', 'package.json', 'package-lock.json', 'worker.js', 'worker.test.js', 'wrangler.jsonc', 'README.md'] as $file) {
+                $worker[__DIR__.'/../resources/cloudflare/ticket-replies/'.$file] = base_path('cloudflare/anslet-ticket-replies/'.$file);
+            }
+            $this->publishes($worker, 'anslet-ticket-worker');
         }
     }
 

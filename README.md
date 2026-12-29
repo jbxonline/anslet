@@ -218,7 +218,7 @@ Keep the host’s Laravel scheduler running. Anslet registers `anslet:tickets:cl
 
 #### Ticket email
 
-Ticket email starts off. Follow the [ticket email installation guide](docs/development/ticket-email.md) to connect your existing Laravel mailer and choose an incoming route. The package includes a [signed webhook](docs/development/ticket-email.md#signed-webhook) and a [PHP service](docs/development/ticket-email.md#php-service).
+Ticket email starts off. Follow the [ticket email installation guide](docs/development/ticket-email.md) to connect your existing Laravel mailer and choose an incoming route. The package includes a [Cloudflare Email Worker](resources/cloudflare/ticket-replies/README.md), a [signed webhook](docs/development/ticket-email.md#signed-webhook) and a [PHP service](docs/development/ticket-email.md#php-service).
 
 Once configured, enable customer emails on each participating section and enter the acknowledgement message with your service level. Only the customer receives the acknowledgement, assignments, agent replies and one-day warning. An email reply to a closed ticket reopens it and shares the conversation with every agent in the Inbox.
 

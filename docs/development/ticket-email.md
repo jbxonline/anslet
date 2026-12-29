@@ -1,9 +1,10 @@
 # Ticket email
 
-Ticket email is optional. Choose one incoming mail integration per installation. Both support the same customer notifications and conversations.
+Ticket email is optional. Choose one incoming mail integration per installation. All three support the same customer notifications and conversations.
 
 | Integration | Use it when |
 | --- | --- |
+| [Cloudflare Email Worker](../../resources/cloudflare/ticket-replies/README.md) | Cloudflare can receive the reply domain’s mail. The package includes a deployable Worker, tests and installation instructions. |
 | [Signed webhook](#signed-webhook) | Your existing incoming mail service can submit JSON to an HTTPS endpoint, directly or through an adapter. |
 | [PHP service](#php-service) | Your Laravel application already authenticates and processes incoming mail. |
 
@@ -19,7 +20,7 @@ ANSLET_TICKET_EMAIL_REPLY_TO=support@replies.example.com
 ANSLET_TICKET_EMAIL_MAILER=cloudflare
 ANSLET_TICKET_EMAIL_FROM=help@example.com
 
-# Required for the webhook only
+# Required for the Worker or webhook only
 ANSLET_TICKET_EMAIL_WEBHOOK_SECRET=<your-generated-secret>
 ```
 
