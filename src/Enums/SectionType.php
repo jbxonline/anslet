@@ -24,6 +24,11 @@ enum SectionType: string
         return $this === self::KnowledgeBase || $this === self::Documentation;
     }
 
+    public function supportsHostLayout(): bool
+    {
+        return $this->usesArticles() || $this === self::Faq;
+    }
+
     /** @return array{icon: string, color: string} */
     public function appearance(): array
     {

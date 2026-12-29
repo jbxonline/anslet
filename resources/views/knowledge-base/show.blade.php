@@ -1,10 +1,6 @@
 @use('Anslet\Models\KnowledgeBaseSettings')
 @use('Anslet\Http\Middleware\EnsureAdmin')
-@extends('anslet::layout')
-
-@section('title', $article->title)
-
-@section('content')
+<x-anslet::reader :section="$section" :title="$article->title">
     @php($libraryUrl = route('anslet.sections.show', $section))
     @include('anslet::knowledge-base.breadcrumbs')
     @if (KnowledgeBaseSettings::canWrite($section, auth()->user()) && (EnsureAdmin::allowed(auth()->user()) || $article->created_by === (string) auth()->id()))
@@ -14,4 +10,4 @@
         </nav>
     @endif
     @include('anslet::knowledge-base.article')
-@endsection
+</x-anslet::reader>

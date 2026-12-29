@@ -1,0 +1,27 @@
+.anslet-docs {
+    display: grid;
+    grid-template-columns: clamp(220px, 26cqi, 300px) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(24px, 4cqi, 60px);
+}
+.docs-menu {
+    position: sticky;
+    top: calc(var(--offset) + 12px);
+    border: 1px solid var(--line);
+    border-radius: var(--anslet-radius, 12px);
+}
+.docs-menu nav { max-height: calc(100dvh - var(--offset) - 26px) }
+.docs-header { margin-top: 0 }
+.anslet-page { width: min(100%, 760px); min-width: 0; justify-self: center }
+.library-article { background: transparent }
+.library-article h1 { font-size: clamp(28px, 4cqi, 38px) }
+@container content (max-width: 760px) {
+    .anslet-docs { grid-template-columns: minmax(0, 1fr); gap: 20px }
+    .docs-menu { position: static }
+    .docs-menu > summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px }
+    .docs-menu nav { max-height: min(65dvh, 100dvh - var(--offset) - 56px) }
+    .docs-menu form { margin-block: 0 8px }
+    .docs-menu input { font-size: 16px }
+    .docs-tree { padding-bottom: 8px }
+    .docs-tree :is(a, summary) { padding-block: 10px }
+}

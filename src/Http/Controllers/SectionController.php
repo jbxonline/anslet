@@ -16,6 +16,7 @@ use Anslet\Models\SupportHomeSettings;
 use Anslet\Models\TicketMessage;
 use Anslet\Models\TicketSettings;
 use Anslet\Support\FontAwesome;
+use Anslet\Support\HostLayouts;
 use Anslet\Support\Realtime;
 use Anslet\Support\SupportHome;
 use Anslet\Support\TicketAssignments;
@@ -76,6 +77,7 @@ class SectionController
                 prefix: $validated['prefix'] ?? null,
                 showInNavigation: $validated['show_in_navigation'] ?? true,
                 navigation: isset($validated['navigation']) ? SectionNavigation::from($validated['navigation']) : null,
+                layout: $validated['layout'] ?? null,
             );
             $this->saveTypeSettings($settings, $section);
 
@@ -104,7 +106,7 @@ class SectionController
         return match ($section->type) {
             SectionType::SupportHome => $this->supportHome($request, $section),
             SectionType::KnowledgeBase, SectionType::Documentation => app(KnowledgeBaseController::class)->index($request, $section),
-            SectionType::Faq => EnsureAdmin::allowed($request->user())
+            SectionType::Faq => EnsureAdmin::allowed($request->user()) && ! $section->layoutComponent()
                 ? app(FaqController::class)->index($section)
                 : app(FaqController::class)->read($section),
             SectionType::Forum => app(ForumController::class)->index($request, $section),
@@ -265,7 +267,11 @@ class SectionController
         if ($type === SectionType::Channel->value && is_string($request->input('name'))) {
             $request->merge(['name' => ltrim($request->input('name'), '# ')]);
         }
-        $usesArticles = is_string($type) && SectionType::tryFrom($type)?->usesArticles();
+        $sectionType = is_string($type) ? SectionType::tryFrom($type) : null;
+        if ($sectionType?->supportsHostLayout()) {
+            $rules['layout'] = ['bail', 'nullable', 'string', Rule::in(array_keys(HostLayouts::options()))];
+        }
+        $usesArticles = $sectionType?->usesArticles();
         if ($usesArticles) {
             $rules['knowledge_base'] = [Rule::array(['author_roles'])];
             $rules['knowledge_base.author_roles'] = ['array', 'list'];
@@ -327,7 +333,12 @@ class SectionController
             'slug.alpha_dash' => 'Use letters, numbers, hyphens or underscores for the slug.',
             'prefix.regex' => 'Use letters, numbers, hyphens or underscores, with a single slash between path segments.',
             'navigation.enum' => 'Choose Full, Collapsed or Hidden.',
+            'layout.in' => 'Choose an available page layout.',
         ]);
+
+        if (! $sectionType->supportsHostLayout()) {
+            $input['layout'] = null;
+        }
 
         // Laravel converts an explicitly cleared input to null. Omission keeps the current prefix.
         if (array_key_exists('prefix', $input)) {

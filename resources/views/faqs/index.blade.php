@@ -4,7 +4,11 @@
 
 @section('content')
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-        <span aria-current="page">{{ $section->name }}</span>
+        @if ($section->layoutComponent())
+            <a href="{{ route('anslet.sections.show', $section) }}">{{ $section->name }}</a>
+        @else
+            <span aria-current="page">{{ $section->name }}</span>
+        @endif
     </nav>
     <div class="title section-title">
         <h1>FAQs <span class="count">{{ $faqs->count() }}</span></h1>

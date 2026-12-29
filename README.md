@@ -6,7 +6,7 @@
 
 Anslet adds a support dashboard to your Laravel application. Manage [private support tickets](#support-tickets), publish FAQs, host [forum discussions](#forums) and [channels](#channels), and write and search [Markdown articles](#create-a-knowledge-base).
 
-Your application handles sign-in and decides who can read each section. Anslet includes Blade views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
+Your application handles sign-in and decides who can read each section. Use [your own Blade layout](#host-layouts) for documentation, knowledge bases and FAQs. Anslet includes standalone views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
 ## Installation
 
@@ -50,6 +50,57 @@ If your user model uses the `HasRoles` trait from [Spatie Laravel Permission](ht
 
 For application-specific rules, optionally [define Laravel gates](docs/development/roles.md#optional-gate-overrides). `anslet.admin` replaces the `admins` check and `anslet.manage-roles` replaces the `role_managers` check. A denial overrides a matching configuration entry.
 
+### Host layouts
+
+You can put documentation at `/docs` with your site's header, navigation, account menu and footer. Anslet handles the contents tree, search, articles and permissions. Each Documentation, Knowledge base or FAQ section can use a different layout.
+
+**Register a layout.** Run `php artisan migrate` after upgrading. In your application's `config/anslet.php`, give each Blade component a stable key and a name for the dashboard. Start the key with a letter and use up to 64 letters, digits, hyphens or underscores. Use the component name without `x-`.
+
+```php
+'layouts' => [
+    'website' => ['name' => 'Main website', 'component' => 'layouts.website'],
+    'application' => ['name' => 'Application', 'component' => 'layouts.app'],
+],
+```
+
+Anslet passes the page title as `$title` and the reader as `$slot`. If your existing `<x-layouts.website>` accepts these, you can use it directly. Otherwise, add a small wrapper. For example, to use an existing `layouts.site` view with `@yield('title')` and `@yield('content')`, create `resources/views/components/layouts/website.blade.php`.
+
+```blade
+@props(['title'])
+@extends('layouts.site')
+
+@section('title', $title)
+@section('content')
+    {{ $slot }}
+@endsection
+```
+
+The layout can get the current section from `request()->route('section')` to highlight its navigation link. Choose a layout that works for the section's audience, including signed-out visitors on public pages.
+
+**Choose the layout.** In the dashboard, add or edit a Documentation section. Under **Section navigation**, set **Page layout** to **Main website**. To use `/docs`, set the slug to `docs`, click **Edit section prefix** and clear the prefix field. Choose the audience and save. Pass the Documentation section model to your site's navigation as `$docs` and link to its current URL.
+
+```blade
+<a href="{{ route('anslet.sections.show', $docs) }}">Documentation</a>
+```
+
+The page layout applies to the section, folders, search results and direct article links. The **Show this section in the menu** setting still controls its listing elsewhere in Anslet. The standalone menu setting only affects pages using Anslet's layout. The dashboard, management pages and editors always use Anslet's layout.
+
+Existing sections keep **Anslet (default)**. The layout selector appears only when the application has a usable component for a supported section type. If a saved key or its component disappears, readers get the standalone layout. Select **Anslet (default)** to switch back explicitly.
+
+**Match your theme.** Reader styles are scoped to `.anslet`. The reader inherits your font and colour scheme. Links and buttons use Anslet's branding unless you override them. For a sticky site header, set its height so the documentation tree stays below it.
+
+```css
+main {
+    --anslet-accent: #087567;
+    --anslet-primary: #087567;
+    --anslet-on-primary: white;
+    --anslet-radius: 8px;
+    --anslet-header-offset: 64px;
+}
+```
+
+You can also set `--anslet-background`, `--anslet-text`, `--anslet-muted` and `--anslet-border`. To target one reader type, use `.anslet[data-section="documentation"]` or replace `documentation` with `knowledge_base` or `faq`. No additional frontend build is required.
+
 ### Account menu
 
 By default, **Profile** opens your application's `/profile` page. The back link uses your app's name from `config('app.name')` and defaults to `/`. Set a path or full URL under `header` in `config/anslet.php` to change either host link.
@@ -83,7 +134,7 @@ An explicit host route at that URL takes precedence. Remove it to use Anslet’s
 
 ### Branding
 
-Run `php artisan migrate` after upgrading. As an administrator, open your avatar menu and choose **Branding**. Enter the app title and choose colours for primary buttons, links and icons in light and dark mode. Use the colour pickers or paste six-digit hex codes. **Save changes** applies the branding to the dashboard and all reader pages. The back link keeps your host application's name.
+Run `php artisan migrate` after upgrading. As an administrator, open your avatar menu and choose **Branding**. Enter the app title and choose colours for primary buttons, links and icons in light and dark mode. Use the colour pickers or paste six-digit hex codes. **Save changes** applies the branding to the dashboard and standalone reader pages. [Host layouts](#host-layouts) supply their own header and can override the reader colours. The back link keeps your host application's name.
 
 Upload a JPG, PNG or WebP logo up to 2 MB and 4096 × 4096 pixels. The logo is stored in the host database and visible to anyone with its image URL, including guests on public pages. Select **Remove logo** and save to restore the Anslet mark.
 
@@ -136,10 +187,10 @@ Run `php artisan migrate` after upgrading to enable custom icons. Under **Icon a
 
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. By default this opens at `/anslet/guides`. Click **Edit section prefix** to replace `/anslet` with a path such as `/help` or clear the field to use `/guides`. **Use default prefix** returns the section to the configured `base_url`. Anslet checks the resulting path against application routes and other sections when you save. Update any hard-coded links after a change.
 
-Run `php artisan migrate` after upgrading to enable per-section prefixes and navigation.
+Run `php artisan migrate` after upgrading to enable per-section prefixes and navigation. Under **Section navigation**, the menu settings work independently of the [page layout](#host-layouts).
 
 - **Show this section in the menu** controls the link on other pages as well as this one. Uncheck it to show the link only to administrators at 50% opacity. You can link directly from your app. Access, Support Home and the [root redirect](#root-redirect) still follow the section’s audience. Setting **Access** to **Hidden** keeps the section out of the menu for everyone and restricts it to admins.
-- **Menu on this section’s pages** controls the whole section menu. **Full** shows icons and names, **Collapsed** shows icons and **Hidden** removes the menu. Documentation defaults to Collapsed and retains its own contents tree in every mode. Other sections default to Full. On small screens, swipe the menu row below the header to see more sections.
+- **Menu on this section’s pages** controls the whole section menu. When a host layout is available, the label reads **Menu on standalone Anslet pages**. **Full** shows icons and names, **Collapsed** shows icons and **Hidden** removes the menu. Documentation defaults to Collapsed and retains its own contents tree in every mode. Other sections default to Full. On small screens, swipe the menu row below the header to see more sections.
 
 The collapsible [Channels](#channels) list groups conversations and app updates below the other sections. Dashboard order determines the order within each group.
 
@@ -334,7 +385,7 @@ Click your avatar and select **Roles** to create a role, choose a display name, 
 
 ### Display published FAQs
 
-Create an **FAQ** section named **Billing**. Open it and click **Add FAQ**. Enter a question and answer, then click **Save draft**. Back in the FAQ list, expand the question to preview the answer and click **Publish** when it's ready.
+Create an **FAQ** section named **Billing**. Open it and click **Add FAQ**. If you use a [host layout](#host-layouts), first choose **Manage FAQs** to open the admin list. Enter a question and answer, then click **Save draft**. Back in the FAQ list, expand the question to preview the answer and click **Publish** when it's ready.
 
 Retrieve the section in your controller and pass it to your view as `$section`.
 

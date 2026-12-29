@@ -1,0 +1,62 @@
+.anslet {
+    --surface: var(--anslet-background, Canvas);
+    --ink: var(--anslet-text, inherit);
+    --muted: var(--anslet-muted, color-mix(in srgb, currentColor 74%, var(--surface)));
+    --line: var(--anslet-border, color-mix(in srgb, currentColor 16%, var(--surface)));
+    --subtle: color-mix(in srgb, currentColor 3%, var(--surface));
+    --field-line: var(--line);
+    --field-focus: #8791a3;
+    --tint: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    --hover: color-mix(in srgb, var(--accent) 6%, var(--surface));
+    --pad: clamp(16px, 2.3vw, 28px);
+    --offset: var(--anslet-header-offset, 0px);
+    container: content / inline-size;
+    min-width: 0;
+    color: var(--ink);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    &, *, *::before, *::after { box-sizing: border-box }
+    :is(h1, h2, h3, p) { margin: 0 }
+    h1 { font-size: clamp(1.625rem, 4cqi, 2rem); line-height: 1.2; font-weight: 700 }
+    h2, h3 { font-size: 1.2rem; font-weight: 650 }
+    a { color: var(--accent) }
+    :focus-visible { outline: 1px solid var(--field-focus); outline-offset: 2px }
+    input:focus { --field-line: var(--field-focus); outline: none }
+    [id] { scroll-margin-top: calc(var(--offset) + 12px) }
+    .title, .section-title h1, .breadcrumbs { display: flex; align-items: center; gap: 12px }
+    .title { justify-content: space-between; flex-wrap: wrap; margin-bottom: 24px }
+    .breadcrumbs { color: var(--muted); font-size: .9em; margin-bottom: 16px }
+    .breadcrumbs a { text-decoration: none; font-weight: 600 }
+    .breadcrumbs a:hover { text-decoration: underline }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--anslet-radius, 16px) }
+    .empty { text-align: center; padding: 32px 18px }
+    .empty p { margin-top: 6px; color: var(--muted) }
+    .illustration { display: inline-block; width: min(212px, 90%); margin-bottom: 16px }
+    .count, .icon { display: grid; place-items: center; flex: none; background: var(--tint); color: var(--accent) }
+    .count { border-radius: 1em; font-size: 14px; padding: 3px 8px }
+    .icon { width: 32px; height: 32px; border-radius: var(--anslet-radius, 8px); background: color-mix(in srgb, var(--icon-color) 13%, var(--surface)) }
+    .icon svg { width: 56%; height: 56% }
+    input, button { font: inherit; color: inherit; background: var(--surface) }
+    button, .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 11px 16px;
+        border: 1px solid transparent;
+        border-radius: var(--anslet-radius, 9px);
+        background: var(--primary);
+        color: var(--anslet-on-primary, white);
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    button:hover, .button:hover { background: color-mix(in srgb, var(--primary) 88%, black) }
+    .knowledge-base .library-grid:not(:has(.card-image)) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)) }
+    .library-grid .library-card:not(:has(.card-image)) { aspect-ratio: auto }
+    .knowledge-base .library-card p { color: var(--muted) }
+    .markdown :is(ul, ol) { padding-inline-start: 1.5em; list-style: revert }
+    .markdown table { border-collapse: collapse }
+    .markdown :is(th, td) { border-bottom: 1px solid var(--line) }
+    .library-pages { align-items: center; flex-wrap: wrap }
+}

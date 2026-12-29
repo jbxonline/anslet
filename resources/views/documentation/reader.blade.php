@@ -1,19 +1,9 @@
 @use('Anslet\Http\Middleware\EnsureAdmin')
 @use('Anslet\Models\KnowledgeBaseSettings')
-@extends('anslet::layout')
-
-@section('title', $article?->title ?? $section->name)
-
-@section('styles')
-    @include('anslet::documentation.contents')
-    @include('anslet::documentation.styles')
-@endsection
-
-@section('sidebar')
-    @include('anslet::documentation.menu')
-@endsection
-
-@section('content')
+<x-anslet::reader :section="$section" :title="$article?->title ?? $section->name">
+    <x-slot:sidebar>
+        @include('anslet::documentation.menu')
+    </x-slot:sidebar>
     <div class="docs-header">
         @include('anslet::knowledge-base.breadcrumbs')
         @if (KnowledgeBaseSettings::canWrite($section, auth()->user()))
@@ -42,4 +32,4 @@
             @endif
         </div>
     @endif
-@endsection
+</x-anslet::reader>

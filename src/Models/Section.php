@@ -6,6 +6,7 @@ use Anslet\Enums\SectionNavigation;
 use Anslet\Enums\SectionType;
 use Anslet\Enums\SectionVisibility;
 use Anslet\Http\SectionRoutes;
+use Anslet\Support\HostLayouts;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,7 @@ use Throwable;
  * @property-read string $route_path
  * @property bool $show_in_navigation
  * @property SectionNavigation $navigation
+ * @property string|null $layout
  * @property string|null $icon
  * @property string|null $icon_color
  * @property SectionType $type
@@ -40,7 +42,7 @@ class Section extends Model
 
     protected $fillable = [
         'name', 'type', 'slug', 'prefix', 'position', 'visibility', 'roles', 'icon', 'icon_color',
-        'show_in_navigation', 'navigation',
+        'show_in_navigation', 'navigation', 'layout',
     ];
 
     protected function casts(): array
@@ -144,6 +146,11 @@ class Section extends Model
         return Str::finish('/'.trim(config('anslet.base_url'), '/'), '/');
     }
 
+    public function layoutComponent(): ?string
+    {
+        return $this->type->supportsHostLayout() ? HostLayouts::component($this->layout) : null;
+    }
+
     // A null prefix follows the host configuration. An empty prefix puts the section at the root.
     public function sectionPrefix(): string
     {
@@ -213,11 +220,13 @@ class Section extends Model
         ?string $prefix = null,
         bool $showInNavigation = true,
         ?SectionNavigation $navigation = null,
+        ?string $layout = null,
     ): self {
         $attributes = compact('name', 'type', 'visibility', 'roles', 'icon', 'prefix') + [
             'icon_color' => $iconColor,
             'show_in_navigation' => $showInNavigation,
             'navigation' => $navigation ?? SectionNavigation::forType($type),
+            'layout' => $type->supportsHostLayout() ? $layout : null,
         ];
 
         return DB::transaction(function () use ($attributes, $type, $slug) {

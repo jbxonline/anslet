@@ -1,0 +1,11 @@
+main {
+    --anslet-accent: #087567;
+    --anslet-header-offset: 56px;
+    --anslet-primary: #087567;
+    --anslet-on-primary: white;
+    --anslet-radius: 8px;
+    --anslet-background: white;
+    --anslet-text: #183644;
+    --anslet-muted: #475569;
+    --anslet-border: #cbd5e1;
+}

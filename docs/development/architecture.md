@@ -10,7 +10,7 @@ Target Laravel 13 and PHP 8.3 or newer for the first package. See the [installat
 | Dashboard path, access settings and optional gate overrides | Default configuration and named routes |
 | Database connection | Package migrations, sections, FAQ entries and indexed articles |
 | Storage and search infrastructure | Section author roles, Markdown editing, publication, Scout search and article views |
-| Navigation to the dashboard | Standalone Blade views with no frontend build |
+| Navigation to the dashboard and optional Blade layouts | Standalone views and readers that fit inside a host layout |
 
 Use a discoverable service provider to register configuration, routes, migrations and views. Keep host-specific role names, plan codes and model classes in the host. Applications sharing a database server need separate databases or table namespaces.
 
@@ -37,6 +37,14 @@ The [role manager](roles.md) checks `role_managers` in addition to administrator
 The service provider selects the driver for the dashboard and facade. Spatie remains optional. Custom roles and memberships belong to Anslet, while Spatie role names and assignments belong to the host. The Spatie driver protects the configured role manager role and any additional names reserved by the host.
 
 Pest feature tests boot Laravel through Orchestra Testbench. Exercise the optional role path with Spatie installed for development. Keep the runtime usable without it. Run Pint to check PHP style.
+
+## Host layouts
+
+The [layout registry](../../src/Support/HostLayouts.php) resolves stable keys in the application's [layout configuration](../../README.md#host-layouts). Only the key is saved on the section. The dashboard lists components that Blade can resolve, validates the submitted key and clears it when a section changes to an unsupported type. A null or unavailable layout uses the standalone view.
+
+Documentation, Knowledge base and FAQ reader views use the same [reader component](../../resources/views/components/reader.blade.php). It passes the title and default slot to the configured component. The documentation contents tree shares the slot with the article and responds to the available column width. Host pages load [scoped styles](../../resources/views/reader/stylesheets.blade.php) and leave the host's header, appearance and form handling alone. Section routes, access checks and publication queries stay the same.
+
+FAQ sections with a host layout show the published reader to administrators too. **Manage FAQs** leads to the existing admin-only list and writes return there. Standalone sections retain the admin list at the section URL.
 
 ## FAQ entries
 

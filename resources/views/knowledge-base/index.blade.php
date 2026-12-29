@@ -1,11 +1,7 @@
 @use('Anslet\Support\KnowledgeBaseIcon')
 @use('Anslet\Support\KnowledgeBaseStorage')
 @use('Anslet\Models\KnowledgeBaseSettings')
-@extends('anslet::layout')
-
-@section('title', $title)
-
-@section('content')
+<x-anslet::reader :section="$section" :title="$title">
     @php($libraryUrl = route('anslet.sections.show', $section))
     @include('anslet::knowledge-base.breadcrumbs')
     @if (KnowledgeBaseSettings::canWrite($section, auth()->user()))
@@ -102,4 +98,4 @@
             </nav>
         @endif
     </div>
-@endsection
+</x-anslet::reader>

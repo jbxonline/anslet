@@ -30,7 +30,7 @@
                               rows="10" :maxlength="FaqAnswer::MAX_LENGTH" aria-describedby="answer-help" />
             <p id="answer-help" class="hint">{{ $faq->is_published ? 'Saving updates the published answer immediately.' : 'This FAQ stays private until you publish it from the list.' }}</p>
             <div class="form-actions">
-                <a href="{{ route('anslet.sections.show', $section) }}">Cancel</a>
+                <a href="{{ route('anslet.faqs.index', $section) }}">Cancel</a>
                 <button type="submit">{{ $faq->exists ? 'Save changes' : 'Save draft' }}</button>
             </div>
         </form>

@@ -37,7 +37,7 @@ class FaqController
     {
         $section->faqs()->create($this->content($request));
 
-        return to_route('anslet.sections.show', $section)->with('anslet.faq', 'Draft saved.');
+        return $this->backToList($section, 'Draft saved.');
     }
 
     public function edit(Section $section, Faq $faq): View
@@ -49,7 +49,7 @@ class FaqController
     {
         $faq->update($this->content($request));
 
-        return to_route('anslet.sections.show', $section)->with('anslet.faq', 'FAQ updated.');
+        return $this->backToList($section, 'FAQ updated.');
     }
 
     public function publication(Request $request, Section $section, Faq $faq): RedirectResponse
@@ -58,8 +58,7 @@ class FaqController
         $faq->is_published = $request->boolean('published');
         $faq->save();
 
-        return to_route('anslet.sections.show', $section)
-            ->with('anslet.faq', $faq->is_published ? 'FAQ published.' : 'FAQ unpublished.');
+        return $this->backToList($section, $faq->is_published ? 'FAQ published.' : 'FAQ unpublished.');
     }
 
     public function confirmDeletion(Section $section, Faq $faq): View
@@ -71,7 +70,13 @@ class FaqController
     {
         $faq->delete();
 
-        return to_route('anslet.sections.show', $section)->with('anslet.faq', 'FAQ deleted.');
+        return $this->backToList($section, 'FAQ deleted.');
+    }
+
+    private function backToList(Section $section, string $message): RedirectResponse
+    {
+        return to_route($section->layoutComponent() ? 'anslet.faqs.index' : 'anslet.sections.show', $section)
+            ->with('anslet.faq', $message);
     }
 
     private function content(Request $request): array

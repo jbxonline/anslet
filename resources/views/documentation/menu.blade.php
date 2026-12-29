@@ -46,30 +46,35 @@
 </details>
 <script>
     (() => {
-        const menu = document.querySelector('.docs-menu');
-        const mobile = matchMedia('(max-width: 760px)');
+        const menu = document.currentScript.previousElementSibling;
+        const reader = menu.closest('.anslet');
+        const summary = menu.querySelector('summary');
+        let compact;
         const resize = () => {
-            menu.open = !mobile.matches || !!menu.querySelector('.docs-results, .error');
+            const collapsible = getComputedStyle(summary).display !== 'none';
+            if (compact === collapsible) return;
+            compact = collapsible;
+            menu.open = !compact || !!menu.querySelector('.docs-results, .error');
         };
         resize();
-        mobile.addEventListener('change', resize);
+        new ResizeObserver(resize).observe(reader || document.documentElement);
 
         menu.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && mobile.matches && menu.open) {
+            if (event.key === 'Escape' && compact && menu.open) {
                 menu.open = false;
-                menu.querySelector('summary').focus();
+                summary.focus();
             }
         });
 
         const base = menu.querySelector('form').action;
         const from = document.referrer.split('?')[0];
-        if (from !== base && !from.startsWith(base + '/')) {
+        if (!reader && from !== base && !from.startsWith(base + '/')) {
             document.documentElement.classList.add('enter-docs');
         }
 
         const active = menu.querySelector('[aria-current]');
         menu.addEventListener('toggle', () => {
-            if (menu.open) active?.scrollIntoView({ block: 'nearest' });
+            if (menu.open) active?.scrollIntoView({ block: 'nearest', container: 'nearest' });
         });
     })();
 </script>

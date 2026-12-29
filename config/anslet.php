@@ -8,6 +8,13 @@ return [
         'path' => '/anslet/dashboard',
     ],
 
+    // Blade components for Documentation, Knowledge base and FAQ reader pages.
+    // Use the component name without "x-". The component receives $title and $slot.
+    'layouts' => [
+        // 'website' => ['name' => 'Main website', 'component' => 'layouts.website'],
+        // 'application' => ['name' => 'Application', 'component' => 'layouts.app'],
+    ],
+
     // Section admins must also opt in. Only the HTTP receiver needs a webhook secret.
     'ticket_email' => [
         'enabled' => env('ANSLET_TICKET_EMAIL_ENABLED', false),

@@ -7,7 +7,8 @@ Anslet creates, edits and publishes Markdown articles through the package. The h
 1. Under **Add section**, choose **Knowledge base** for a library of cards or **Documentation** for a reading pane with a folder tree. Give the section a name and URL slug.
 2. Set **Access** for readers. [Section permissions](../../README.md#give-readers-access) and the optional host gate also apply to authors.
 3. Under **Author roles**, select the roles that can contribute. Leave every box unchecked to give only admins authoring access.
-4. Save the section. Open it from the dashboard to write the first article.
+4. If your developer has registered [host layouts](../../README.md#host-layouts), choose a **Page layout** for readers. Your site can supply the header and footer while Anslet handles search, folders and articles.
+5. Save the section. Open it from the dashboard to write the first article.
 
 Role keys use the configured [role driver](roles.md). Changing a role's name keeps its assignments. Removing membership or clearing the author role prevents further edits. A private section may have different reader and author roles. A contributor needs both permissions. Hidden sections remain admin-only.
 
