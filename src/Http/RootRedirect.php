@@ -5,11 +5,12 @@ namespace Anslet\Http;
 use Anslet\Http\Controllers\SectionController;
 use Anslet\Models\Section;
 use Anslet\Models\Settings;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Events\Routing;
 use Illuminate\Routing\Route;
+use Illuminate\Routing\RouteCollectionInterface;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\URL;
 
 final class RootRedirect extends Route
 {
@@ -34,9 +35,13 @@ final class RootRedirect extends Route
         $route = (new self('GET', $path, [SectionController::class, 'home']))
             ->middleware('web')->name(self::NAME);
 
-        // Keep URL generation independent of the request-time redirect and route cache.
-        URL::resolveMissingNamedRoutesUsing(fn ($name, $parameters, $absolute) => $name === self::NAME
-            ? URL::toRoute($route, $parameters, $absolute) : null);
+        // Laravel replaces the generator's routes when it loads the route cache.
+        // Resolve the generator first so our callback runs after Laravel's own rebind.
+        $registerUrl = static function (Application $app, RouteCollectionInterface $routes) use ($route): void {
+            $app['url']->setRoutes(new UrlRoutes($routes, $route));
+        };
+        $registerUrl(app(), app('router')->getRoutes());
+        app()->rebinding('routes', $registerUrl);
 
         // Register outside the compiled routes so toggling the redirect needs no cache rebuild.
         Event::listen(Routing::class, function (Routing $event) use ($route, $path) {

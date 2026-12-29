@@ -30,7 +30,7 @@ The menu filters accessible sections by `show_in_navigation`, keeping dimmed lin
 
 The [root redirect](../../README.md#root-redirect) uses one row in `anslet_settings`. A null section ID means the first visible section. [RootRedirect](../../src/Http/RootRedirect.php) checks the setting before Laravel matches a request to the support root. It leaves an explicit host route alone and adds the redirect only when enabled. A request flag keeps an earlier redirect from matching after an administrator disables it in a long-running worker. This keeps database reads out of application boot and the setting out of the route cache.
 
-Use `route('anslet.home')` to generate the support URL. The redirect is registered on demand, so `Route::has('anslet.home')` and `route:list` do not indicate whether it is enabled.
+Use `route('anslet.home')` to generate the support URL. [UrlRoutes](../../src/Http/UrlRoutes.php) checks Laravel’s registered routes first and supplies the support URL only when that name is missing. The host keeps its own missing-route resolver, including with cached routes. The redirect is registered on demand, so `Route::has('anslet.home')` and `route:list` do not indicate whether it is enabled.
 
 The [role manager](roles.md) checks `role_managers` in addition to administrator access on every role request. The host can override this second check with `anslet.manage-roles`. Both checks use `DashboardAccess` to evaluate a gate or match an email or Spatie role on the active guard.
 
