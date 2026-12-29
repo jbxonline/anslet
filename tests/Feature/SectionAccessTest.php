@@ -67,7 +67,7 @@ it('applies the same four audiences to the menu, entry point and direct links', 
     $this->actingAs($this->reader)->get($url)->assertForbidden();
     $this->get('/anslet')->assertForbidden();
     $this->actingAsGuest()->get($url)->assertRedirect('/sign-in');
-})->with(SectionType::cases());
+})->with(array_filter(SectionType::cases(), fn ($type) => $type !== SectionType::SupportTickets));
 
 it('allows public history and search without exposing member actions, writing reader records or listing accounts', /** @throws Throwable */ function () {
     $this->actingAs($this->admin);

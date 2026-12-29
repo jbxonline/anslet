@@ -2,6 +2,7 @@
 
 namespace Anslet;
 
+use Anslet\Console\CloseInactiveTickets;
 use Anslet\Console\IndexKnowledgeBase;
 use Anslet\Http\RootRedirect;
 use Anslet\Http\SectionRoutes;
@@ -10,6 +11,7 @@ use Anslet\Roles\CustomRoleDriver;
 use Anslet\Roles\RoleDriver;
 use Anslet\Roles\SpatieRoleDriver;
 use Anslet\Support\KnowledgeBaseStorage;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
@@ -38,7 +40,10 @@ class AnsletServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([IndexKnowledgeBase::class]);
+            $this->commands([IndexKnowledgeBase::class, CloseInactiveTickets::class]);
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                $schedule->command('anslet:tickets:close-inactive')->everyFiveMinutes();
+            });
 
             $this->publishes([
                 __DIR__.'/../config/anslet.php' => config_path('anslet.php'),

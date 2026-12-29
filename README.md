@@ -4,7 +4,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
 [![Total Downloads](https://img.shields.io/packagist/dt/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 
-Anslet adds a support dashboard to your Laravel application. Publish FAQs, host [forum discussions](#forums) and [channels](#channels), and write and search [Markdown articles](#create-a-knowledge-base) in Anslet.
+Anslet adds a support dashboard to your Laravel application. Manage [private support tickets](#support-tickets), publish FAQs, host [forum discussions](#forums) and [channels](#channels), and write and search [Markdown articles](#create-a-knowledge-base).
 
 Your application handles sign-in and decides who can read each section. Anslet includes Blade views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
@@ -163,7 +163,7 @@ Run `php artisan migrate` after upgrading, then choose **Support Home** on the d
 
 ### Give readers access
 
-Choose **Access** when adding a section or open its settings cog to change the audience. The same options apply to Support Home, FAQs, knowledge bases, documentation, forums and channels.
+Choose **Access** when adding a section or open its settings cog to change the audience. The same options apply to Support Home, FAQs, knowledge bases, documentation, forums and channels. [Support tickets](#support-tickets) have separate posting and agent roles and always keep individual conversations private.
 
 | Access | Who can read and search |
 | --- | --- |
@@ -190,11 +190,37 @@ Gate::define('anslet.read-section', fn (?User $user, Section $section) =>
 
 ### Visual and Markdown editing
 
-Article bodies, FAQ answers, forum posts, channel messages and thread replies use [Milkdown Crepe](https://milkdown.dev/docs/guide/using-crepe). Choose **Visual** to format text or **Markdown** to edit the source. Switch between them while writing. Both modes save Markdown. If JavaScript is unavailable, the form still accepts Markdown.
+Article bodies, FAQ answers, ticket messages, forum posts, channel messages and thread replies use [Milkdown Crepe](https://milkdown.dev/docs/guide/using-crepe). Choose **Visual** to format text or **Markdown** to edit the source. Switch between them while writing. Both modes save Markdown. If JavaScript is unavailable, the form still accepts Markdown.
 
-Articles and FAQs have a toolbar above the text. In forums, channels and threads, select text to open a floating toolbar. The channel composer has a smaller set of controls. Use **Markdown** for additional formatting. Character limits include the Markdown syntax.
+Articles, FAQs and tickets have a toolbar above the text. In forums, channels and threads, select text to open a floating toolbar. The channel composer has a smaller set of controls. Use **Markdown** for additional formatting. Character limits include the Markdown syntax.
 
 Anslet ships the editor with the package. Host applications need no Node.js installation, frontend build or CDN.
+
+### Support tickets
+
+Run `php artisan migrate` after upgrading. Choose **Support tickets** under **Add section**. Select at least one [role](#manage-roles) for posting and a different role for agents. Someone with both roles acts only as an agent. Dashboard admins are always agents. The optional `anslet.view-section` gate can further restrict access for other users.
+
+| Who | What they can do |
+| --- | --- |
+| Poster | Choose **New ticket**, enter a title and message, and submit. Follow the conversation in **My tickets**. Only the poster can reopen a ticket from **Closed tickets**. |
+| Agent | Open a ticket in **Inbox** to mark it read for yourself. Choose **Assign to me** to remove it from every inbox and move it to **My tickets**. You can now reply or close it. Your closed assignments stay in **Closed tickets**. |
+| Admin | Claim and handle your own tickets. See all open assignments under **Assigned tickets** and all closed conversations under **Closed tickets**. Filter either list by agent. Open a ticket to **Reassign** it or **Return to Inbox**. Only the assigned agent and poster can reply or close an assigned ticket. |
+
+New and reopened tickets go to every agent’s inbox, including their conversation history. Once claimed, only the poster, assigned agent and admins can read them. The poster can reply or close a ticket even before an agent claims it. A ticket closed before assignment remains visible to its poster and admins.
+
+**Changing agents.** Admins can also choose **Assign to agent** on an unclaimed ticket. The picker lists eligible agents and admins for that section. A transfer marks the conversation unread for the new agent. Returning a ticket to the Inbox makes the full history available to every agent again.
+
+If an agent loses access, their open tickets automatically return to the Inbox. Closed tickets keep their original assignment. Anslet checks access when you remove a role or change section settings. For changes made outside Anslet, it also checks when someone opens **Inbox** or **Assigned tickets** and during the scheduled task.
+
+**Automatic closure.** Set the inactivity period per section (default 7 days, minimum 2). Posting, replying, changing the assignment, returning a ticket to the Inbox or reopening starts a new countdown. Reading has no effect. A system message warns participants one day before closure, including for unassigned tickets.
+
+Keep the host’s Laravel scheduler running. Anslet registers `anslet:tickets:close-inactive` every five minutes. Check `php artisan schedule:list` to confirm registration. If the scheduler misses a warning, it gives the poster a full day from the delayed warning before closing the ticket.
+
+#### Ticket email
+
+Ticket email starts off. Follow the [ticket email installation guide](docs/development/ticket-email.md) to connect your existing Laravel mailer and choose an incoming route. The package includes a [signed webhook](docs/development/ticket-email.md#signed-webhook) and a [PHP service](docs/development/ticket-email.md#php-service).
+
+Once configured, enable customer emails on each participating section and enter the acknowledgement message with your service level. Only the customer receives the acknowledgement, assignments, agent replies and one-day warning. An email reply to a closed ticket reopens it and shares the conversation with every agent in the Inbox.
 
 ### Forums
 

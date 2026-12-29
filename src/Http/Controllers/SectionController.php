@@ -13,9 +13,13 @@ use Anslet\Http\SectionRoutes;
 use Anslet\Models\ChannelSettings;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
+use Anslet\Models\TicketMessage;
+use Anslet\Models\TicketSettings;
 use Anslet\Support\FontAwesome;
 use Anslet\Support\Realtime;
 use Anslet\Support\SupportHome;
+use Anslet\Support\TicketAssignments;
+use Anslet\TicketEmail\TicketEmail;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,6 +98,7 @@ class SectionController
         return response()->noContent();
     }
 
+    /** @throws Throwable */
     public function show(Request $request, Section $section): View
     {
         return match ($section->type) {
@@ -103,6 +108,7 @@ class SectionController
                 ? app(FaqController::class)->index($section)
                 : app(FaqController::class)->read($section),
             SectionType::Forum => app(ForumController::class)->index($request, $section),
+            SectionType::SupportTickets => app(TicketController::class)->index($request, $section),
             SectionType::Channel => app(ChannelController::class)->index($request, $section),
         };
     }
@@ -166,12 +172,14 @@ class SectionController
         return to_route('anslet.dashboard')->with('anslet.updated', $section->name);
     }
 
+    /** @throws Throwable */
     private function saveTypeSettings(?array $settings, Section $section, ?SectionType $previous = null): void
     {
         if ($previous !== $section->type) {
             match ($previous) {
                 SectionType::KnowledgeBase, SectionType::Documentation => $section->knowledgeBaseSettings()->delete(),
                 SectionType::Forum => $section->forumSettings()->delete(),
+                SectionType::SupportTickets => $section->ticketSettings()->delete(),
                 SectionType::Channel => $section->channelSettings()->delete(),
                 default => null,
             };
@@ -183,6 +191,18 @@ class SectionController
             $section->knowledgeBaseSettings()->updateOrCreate([], ['author_roles' => $settings['author_roles'] ?? []]);
         } elseif ($section->type === SectionType::Forum) {
             $section->forumSettings()->updateOrCreate([], ['allow_user_topics' => $settings['allow_user_topics'] ?? false]);
+        } elseif ($section->type === SectionType::SupportTickets) {
+            /** @var TicketSettings $saved */
+            $saved = $section->ticketSettings()->updateOrCreate([], $settings);
+            if ($previous === SectionType::SupportTickets) {
+                TicketAssignments::returnUnavailable($section->id);
+            }
+            if ($saved->wasChanged('inactivity_days')) {
+                // If the warning window moved into the future, warn again at the new deadline.
+                $warned = $section->tickets()->whereNull('closed_at')->whereNotNull('warned_at')
+                    ->where('last_activity_at', '>', now()->subDays($saved->inactivity_days - 1));
+                $warned->update(['warned_at' => null]);
+            }
         } elseif ($section->type === SectionType::Channel) {
             $section->channelSettings()->updateOrCreate([], $settings ?? []);
         }
@@ -253,6 +273,23 @@ class SectionController
         } elseif ($type === SectionType::Forum->value) {
             $rules['forum'] = [Rule::array(['allow_user_topics'])];
             $rules['forum.allow_user_topics'] = ['boolean'];
+        } elseif ($type === SectionType::SupportTickets->value) {
+            $fields = ['posting_roles', 'agent_roles', 'inactivity_days', 'hidden'];
+            if (TicketEmail::available()) {
+                array_push($fields, 'email_enabled', 'sla_message');
+                $rules['tickets.email_enabled'] = ['boolean'];
+                $rules['tickets.sla_message'] = [
+                    Rule::excludeIf(! $request->boolean('tickets.email_enabled')),
+                    ...TicketMessage::bodyRules('Include some text in the acknowledgement message.'),
+                ];
+            }
+            $rules['tickets'] = [Rule::array($fields)];
+            $rules['tickets.posting_roles'] = ['required', 'array', 'list'];
+            $rules['tickets.posting_roles.*'] = ['string', 'distinct'];
+            $rules['tickets.agent_roles'] = ['required', 'array', 'list'];
+            $rules['tickets.agent_roles.*'] = ['string', 'distinct'];
+            $rules['tickets.inactivity_days'] = ['required', 'integer', 'between:2,3650'];
+            $rules['tickets.hidden'] = ['boolean'];
         } elseif ($type === SectionType::Channel->value && $request->has('channel')) {
             $rules['channel'] = [Rule::array(['posting', 'posting_roles', 'publishing_key', 'allow_system', 'allow_reactions', 'allow_replies'])];
             $rules['channel.posting'] = ['required', Rule::in(array_keys(ChannelSettings::POSTING))];
@@ -275,6 +312,13 @@ class SectionController
             'type.enum' => 'Choose a section type from the list.',
             'visibility.enum' => 'Choose who can view this section.',
             'position.min' => 'Set the display position to :min or higher.',
+            'tickets.posting_roles.required' => 'Choose at least one posting role.',
+            'tickets.agent_roles.required' => 'Choose at least one agent role.',
+            'tickets.inactivity_days.required' => 'Enter the number of days before tickets close.',
+            'tickets.inactivity_days.between' => 'Choose between 2 and 3650 days.',
+            'tickets.inactivity_days.integer' => 'Enter a whole number of days.',
+            'tickets.sla_message.required' => 'Enter the response time or service level for the acknowledgement email.',
+            'tickets.sla_message.max' => 'Keep the acknowledgement message to :max characters or fewer.',
             'channel.publishing_key.regex' => 'Use lowercase letters separated by single hyphens for the publishing key.',
             'channel.publishing_key.unique' => 'This publishing key is already in use.',
             'channel.publishing_key.required' => 'Enter a publishing key.',
@@ -290,7 +334,15 @@ class SectionController
             $input['prefix'] ??= '';
         }
 
-        if (! $section) {
+        if (isset($input['tickets'])) {
+            if (array_intersect($input['tickets']['posting_roles'], $input['tickets']['agent_roles'])) {
+                throw ValidationException::withMessages(['tickets.agent_roles' => 'Choose different roles for posters and agents.']);
+            }
+            // Ticket roles are the complete audience. Never inherit a public or shared audience.
+            $input['visibility'] = $request->boolean('tickets.hidden') ? SectionVisibility::Hidden->value : SectionVisibility::Private->value;
+            $input['roles'] = [];
+            unset($input['tickets']['hidden']);
+        } elseif (! $section) {
             $input['visibility'] ??= SectionVisibility::Hidden->value;
         }
         if (! isset($input['visibility'])) {
@@ -309,10 +361,16 @@ class SectionController
                 unset($input['channel']['publishing_key']);
             }
         }
-        $posters = $input['channel']['posting_roles'] ?? [];
-        if (! empty($input['roles']) || $authors || $posters) {
+        $roleGroups = array_filter([
+            'roles' => $input['roles'] ?? [],
+            'knowledge_base.author_roles' => $authors,
+            'channel.posting_roles' => $input['channel']['posting_roles'] ?? [],
+            'tickets.posting_roles' => $input['tickets']['posting_roles'] ?? [],
+            'tickets.agent_roles' => $input['tickets']['agent_roles'] ?? [],
+        ]);
+        if ($roleGroups) {
             $available = AnsletRoles::all(countUsers: false)->map->key()->all();
-            foreach (['roles' => $input['roles'] ?? [], 'knowledge_base.author_roles' => $authors, 'channel.posting_roles' => $posters] as $field => $keys) {
+            foreach ($roleGroups as $field => $keys) {
                 if (array_diff($keys, $available)) {
                     throw ValidationException::withMessages([$field => 'Choose roles available to this application.']);
                 }
@@ -320,8 +378,8 @@ class SectionController
         }
 
         $settings = $usesArticles
-            ? ['author_roles' => $authors] : ($input['forum'] ?? $input['channel'] ?? null);
-        unset($input['knowledge_base'], $input['forum'], $input['channel']);
+            ? ['author_roles' => $authors] : ($input['forum'] ?? $input['channel'] ?? $input['tickets'] ?? null);
+        unset($input['knowledge_base'], $input['forum'], $input['channel'], $input['tickets']);
 
         return [$input, $settings];
     }

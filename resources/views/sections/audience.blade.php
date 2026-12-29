@@ -3,7 +3,7 @@
     $visibility = old('visibility', $section ? $section->visibility?->value : 'hidden');
     $selectedRoles = session()->hasOldInput('visibility') ? (array) old('roles', []) : ($section?->roles ?? []);
 @endphp
-<fieldset class="audience-settings">
+<fieldset class="audience-settings section-audience">
     <legend>Access</legend>
     @include('anslet::sections.visibility')
     <div id="visibility-help" aria-live="polite">

@@ -30,6 +30,7 @@ use Throwable;
  * @property ?SectionVisibility $visibility
  * @property list<string>|null $roles
  * @property ?ForumSettings $forumSettings
+ * @property ?TicketSettings $ticketSettings
  * @property ?KnowledgeBaseSettings $knowledgeBaseSettings
  * @property ?ChannelSettings $channelSettings
  */
@@ -91,6 +92,18 @@ class Section extends Model
         return $this->hasMany(ForumTopic::class);
     }
 
+    /** @return HasOne<TicketSettings, $this> */
+    public function ticketSettings(): HasOne
+    {
+        return $this->hasOne(TicketSettings::class);
+    }
+
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     /** @return HasMany<ChatMessage, $this> */
     public function chatMessages(): HasMany
     {
@@ -119,6 +132,7 @@ class Section extends Model
         return match ($this->type) {
             SectionType::Faq => $this->faqs()->exists(),
             SectionType::Forum => $this->topics()->exists(),
+            SectionType::SupportTickets => $this->tickets()->exists(),
             SectionType::Channel => $this->posts()->exists(),
             SectionType::KnowledgeBase, SectionType::Documentation => KnowledgeBaseArticle::query()->where('section_id', $this->id)->exists(),
             default => false,

@@ -90,7 +90,7 @@ main { container: content / inline-size }
     overflow-wrap: anywhere;
     scroll-margin: 6px;
 }
-.section-menu a.unlisted { opacity: .5 }
+.section-menu a.unlisted, .section-menu a.unlisted + .ticket-boxes { opacity: .5 }
 .section-menu a:hover { background: var(--hover) }
 .section-menu a[aria-current] { background: var(--tint); color: var(--accent); font-weight: 650 }
 .section-menu .icon { width: 28px; height: 28px }
@@ -523,6 +523,8 @@ button.danger:hover { background: #931934 }
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=documentation]:checked)) .knowledge-base-settings > legend span:last-child,
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option):is([value=knowledge_base], [value=documentation]):checked)) .knowledge-base-settings,
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=forum]:checked)) .forum-settings,
+:is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=support_tickets]:checked)) .ticket-settings,
+:is(.columns, .section-editor):has(:is([name=type], #type option)[value=support_tickets]:checked) .section-audience,
 :is(.columns, .section-editor):has(:is([name=type], #type option)[value=channel]:checked) .section-name-label,
 :is(.columns, .section-editor):not(:has(:is([name=type], #type option)[value=channel]:checked)) :is(.channel-name-label, .channel-settings),
 .channel-settings:not(:has([value=roles]:checked)) .posting-roles,
@@ -539,6 +541,13 @@ button.danger:hover { background: #931934 }
 .audience-settings input[type=checkbox] { flex: none }
 .audience-roles { margin: 14px 0 0; max-height: 206px; overflow: auto }
 .audience-roles label { padding: 6px 2px; font-weight: 450 }
+.ticket-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 0 18px; margin-block: 6px }
+.ticket-roles fieldset { padding: 6px 12px; border: 1px solid var(--field-line); border-radius: 9px }
+.ticket-roles legend { padding-inline: 4px }
+.ticket-settings label[for=inactivity-days] { display: block; margin-top: 22px }
+.ticket-email-message { margin: 16px 0 0; padding: 0; border: 0; min-width: 0 }
+.ticket-email-message .milkdown .ProseMirror { min-height: 120px }
+#inactivity-days { max-width: 140px }
 .forum-list, .topic { margin: 0 auto 48px; overflow-wrap: anywhere }
 .topic { max-width: 900px }
 .forum-list .title, .topic .title { flex-wrap: wrap; gap: 16px }
@@ -550,6 +559,42 @@ button.danger:hover { background: #931934 }
 .forum-audience { gap: 6px; margin-top: 8px }
 .forum-audience svg { flex: none }
 .section-menu .forum-alert { margin-left: auto; background: var(--accent); color: var(--surface); font-size: 12px; height: 21px; min-width: 21px }
+.ticket-boxes { display: grid; gap: 2px; margin: 0 0 6px 25px; padding-left: 8px; border-left: 1px solid var(--line) }
+.ticket-boxes a { padding: 7px 9px; gap: 8px }
+.ticket-boxes svg, .ticket-conversation svg { width: 15px; height: 15px; flex: none }
+.ticket-tabs.forum-tabs { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; justify-content: start; padding: 0 var(--pad) }
+.ticket-filter { display: flex; align-items: center; gap: 10px; padding: 16px var(--pad) }
+.ticket-filter select { flex: 1; max-width: 260px; min-width: 0; margin: 0; text-overflow: ellipsis }
+.ticket-filter label, .ticket-filter button { flex: none }
+.ticket-filter button { padding-inline: 12px }
+.ticket-conversation { padding: 4px var(--pad) }
+.ticket-assignment { padding: 15px var(--pad); background: var(--subtle); border-bottom: 1px solid var(--line); scroll-margin-top: 12px }
+.ticket-assignment > form { display: flex; align-items: start; flex-wrap: wrap; gap: 12px }
+.ticket-assignment > form > div:first-child { flex: 1 1 280px; min-width: 0 }
+.ticket-assignment select { text-overflow: ellipsis }
+.ticket-assignment .button { padding: 8px 12px; font-size: 14px }
+.ticket-assignment .hint { margin: 0 }
+@container content (min-width: 685px) {
+    .ticket-assignment > form .topic-controls { margin-top: 31px }
+}
+.ticket-row:first-child { border: 0 }
+#reply.ticket-reply { grid-template-columns: minmax(0, 1fr); gap: 14px }
+.ticket-reply button[type=submit] { justify-self: end }
+@media (min-width: 761px) {
+    .section-menu:has(.ticket-boxes [aria-current]) ~ main .ticket-tabs.forum-tabs { display: none }
+    .section-menu a[aria-current]:has(+ .ticket-boxes [aria-current]) { color: inherit; background: transparent }
+}
+@media (max-width: 760px) {
+    .ticket-boxes { display: none }
+    .ticket-filter { border-top: 1px solid var(--line) }
+}
+@media (max-width: 480px) {
+    .ticket-tabs:has(a:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr }
+    .ticket-tabs:has(a:nth-child(4)) a { justify-content: center }
+    .ticket-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px }
+    .ticket-filter label { grid-column: 1 / -1 }
+    .ticket-filter select { max-width: none }
+}
 .forum-toolbar { display: flex; align-items: center; justify-content: space-between; padding-inline: var(--pad); gap: 16px }
 .forum-tabs { display: flex; gap: 22px }
 .forum-tabs a { display: flex; gap: 6px; align-items: center; padding: 22px 0 19px; text-decoration: none; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600 }
@@ -654,6 +699,7 @@ button.danger:hover { background: #931934 }
     .topic-row .avatar { align-self: start }
     .topic-replies { grid-column: 2; min-width: 0 }
     .topic-row time { width: auto }
+    .ticket-row time { grid-column: 2 / -1; text-align: left }
     .forum-message { gap: 10px }
     .forum-message .avatar, .topic-row .avatar { width: 32px; height: 32px; font-size: 12px }
     .forum-message time { margin: 0; width: 100% }

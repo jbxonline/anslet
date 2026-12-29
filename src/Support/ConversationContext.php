@@ -2,6 +2,7 @@
 
 namespace Anslet\Support;
 
+use Anslet\Enums\SectionType;
 use Anslet\Models\Section;
 use Illuminate\Http\Request;
 
@@ -11,7 +12,7 @@ final class ConversationContext
     {
         return hash('sha256', serialize([
             $section->id, $section->type, $thread, $request->user()?->getAuthIdentifier(),
-            $section->visibility, $section->roles,
+            $section->visibility, $section->type === SectionType::SupportTickets ? $section->ticketSettings?->agent_roles : $section->roles,
         ]));
     }
 

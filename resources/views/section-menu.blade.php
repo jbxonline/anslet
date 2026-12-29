@@ -5,6 +5,7 @@
 @use('Anslet\Models\ChatReader')
 @use('Anslet\Models\ForumReader')
 @use('Anslet\Models\Section')
+@use('Anslet\Models\Ticket')
 @use('Anslet\Support\FontAwesome')
 @use('Anslet\Support\Profile')
 @use('Anslet\Support\Realtime')
@@ -24,10 +25,13 @@
         <h2>Sections</h2>
         <div class="section-links">
             @forelse ($other as $item)
+                @php
+                    $isTickets = $item->type === SectionType::SupportTickets;
+                @endphp
                 <a href="{{ route('anslet.sections.show', $item) }}"
                    @if (!$item->show_in_navigation) class="unlisted" aria-description="Hidden from navigation" @endif
                    @if ($collapsed) title="{{ $item->name }}" @endif
-                   @if ($item->is($current)) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
+                   @if ($item->is($current)) aria-current="{{ ! $isTickets && request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
                     @include('anslet::icon', ['source' => $item])
                     <span class="section-label">{{ $item->name }}</span>
                     @if ($alerts[$item->id] ?? 0)
@@ -35,6 +39,24 @@
                               aria-label="{{ $alerts[$item->id] }} followed topics with unread messages">{{ $alerts[$item->id] }}</span>
                     @endif
                 </a>
+                @if ($isTickets && !$collapsed)
+                    @php
+                        $ticketRole = EnsureCanViewSection::ticketRole($item);
+                        $counts = Ticket::unread($item, $ticketRole, (string) auth()->id());
+                    @endphp
+                    <div class="ticket-boxes" role="group" aria-label="{{ $item->name }}">
+                        @foreach ($ticketRole->boxes() as $key => $label)
+                            <a href="{{ route('anslet.sections.show', [$item, 'box' => $key]) }}"
+                               @if ($item->is($current) && ($box ?? null) === $key) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
+                                {{ FontAwesome::svg(null, ['inbox' => 'inbox', 'mine' => 'user', 'assigned' => 'users', 'closed' => 'box-archive'][$key]) }}
+                                {{ $label }}
+                                @if ($counts[$key] ?? 0)
+                                    <span class="count forum-alert" aria-label="{{ $counts[$key] }} unread {{ $counts[$key] == 1 ? 'ticket' : 'tickets' }}">{{ $counts[$key] }}</span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             @empty
                 <p>No sections available</p>
             @endforelse

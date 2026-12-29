@@ -11,6 +11,7 @@ enum SectionType: string
     case KnowledgeBase = 'knowledge_base';
     case Documentation = 'documentation';
     case Forum = 'forum';
+    case SupportTickets = 'support_tickets';
     case Channel = 'channel';
 
     public function isInteractive(): bool
@@ -32,6 +33,7 @@ enum SectionType: string
             self::KnowledgeBase => ['icon' => 'book-open', 'color' => FontAwesome::COLORS['Blue']],
             self::Documentation => ['icon' => 'file-lines', 'color' => FontAwesome::COLORS['Teal']],
             self::Forum => ['icon' => 'comments', 'color' => FontAwesome::COLORS['Orange']],
+            self::SupportTickets => ['icon' => 'ticket', 'color' => FontAwesome::COLORS['Indigo']],
             self::Channel => ['icon' => 'hashtag', 'color' => FontAwesome::COLORS['Green']],
         };
     }
@@ -44,6 +46,7 @@ enum SectionType: string
             self::KnowledgeBase => 'Knowledge base',
             self::Documentation => 'Documentation',
             self::Forum => 'Forum',
+            self::SupportTickets => 'Support tickets',
             self::Channel => 'Channel',
         };
     }

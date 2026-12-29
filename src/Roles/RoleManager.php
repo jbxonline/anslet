@@ -2,6 +2,7 @@
 
 namespace Anslet\Roles;
 
+use Anslet\Support\TicketAssignments;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -68,14 +69,23 @@ readonly class RoleManager
         return DB::transaction(function () use ($role, $validated) {
             $model = $role ? $this->resolve($role, editing: true) : null;
 
-            return $this->present($this->driver->save($model, $validated));
+            $saved = $this->present($this->driver->save($model, $validated));
+            if ($role && $saved->name !== $role->name) {
+                // A Spatie role name may also be the host's admin rule.
+                TicketAssignments::returnUnavailable();
+            }
+
+            return $saved;
         });
     }
 
     /** @throws Throwable */
     public function delete(Role $role): void
     {
-        DB::transaction(fn () => $this->driver->delete($this->resolve($role, editing: true)));
+        DB::transaction(function () use ($role) {
+            $this->driver->delete($this->resolve($role, editing: true));
+            TicketAssignments::returnUnavailable();
+        });
     }
 
     public function members(Role $role): BelongsToMany
@@ -125,6 +135,7 @@ readonly class RoleManager
                 $this->driver->assign($users, $model);
             } else {
                 $this->driver->remove($users, $model);
+                TicketAssignments::returnUnavailable(userIds: $users->map(fn ($user) => (string) $user->getAuthIdentifier())->all());
             }
         });
     }

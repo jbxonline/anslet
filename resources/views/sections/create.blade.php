@@ -6,6 +6,7 @@
     @include('anslet::sections.audience')
     @include('anslet::sections.knowledge-base-settings')
     @include('anslet::sections.forum-settings')
+    @include('anslet::sections.ticket-settings')
     @include('anslet::sections.channel-settings')
     <div class="form-actions">
         <a class="button secondary" href="{{ route('anslet.dashboard') }}">Cancel</a>

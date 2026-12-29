@@ -20,7 +20,7 @@ Group the dashboard and its form submission under the configured path. Use Larav
 
 Store each named section in `anslet_sections` with an ID, name, slug, type, position, visibility, allowed roles, optional icon and colour, and timestamps. `SectionType` defines the labels and default icons and colours. List sections by position and then ID. Keep content and workflows specific to each type out of the shared table.
 
-All section types share [four audiences](../../README.md#give-readers-access). The dashboard defaults to Hidden. A null visibility preserves the original host gate or inherited Home access for upgraded installations and legacy calls to `Section::add`. Set `visibility` explicitly when creating sections in application code. The package uses `EnsureCanViewSection` for reader pages and polls. Account routes, the mention directory and writes also require authentication.
+Shared sections offer [four audiences](../../README.md#give-readers-access) and default to Hidden. Ticket sections use Private or Hidden with separate posting and agent roles. A null visibility preserves the original host gate or inherited Home access for upgraded installations and legacy calls to `Section::add`. Set `visibility` explicitly when creating sections in application code. The package uses `EnsureCanViewSection` for reader pages and polls. Account routes, the mention directory and writes also require authentication.
 
 Use the section ID for settings, content ownership and FAQ editing. Generate a unique slug from the name at creation unless the administrator supplies one. Keep existing slugs when editing other fields. Sections with FAQs, indexed articles, forum topics or channel posts retain their type so their content stays accessible.
 
@@ -106,11 +106,17 @@ After the outer database transaction commits, a new feed entry sends one `anslet
 
 The shared conversation script starts polling independently of the [Echo bundle](../../resources/js/realtime.js). Subscription success triggers an immediate catch-up and cancels the five-second timer. Refreshes are serialised. Changes received during a fetch request another pass, and a page with more results drains immediately. Reconnects and tab visibility changes also reconcile reply and reaction counts for the latest displayed posts. Access or audience changes detected on refresh stop the subscription. Guests, missing dependencies and failed subscriptions retain polling.
 
-## Later section features
+## Support tickets
 
-Give each section separate rules for reading, posting and moderating. For example, a tester could read a release feed and start a topic in the beta forum, while only staff could publish releases. Check the rules on the server for every action. Keep paid UI packages and WebSockets optional.
+Each [ticket section](../../README.md#support-tickets) stores role keys and the inactivity period in `anslet_ticket_settings`. Dashboard admins have agent privileges across sections. [Ticket](../../src/Models/Ticket.php) scopes direct links, lists and unread counts to the section and current role. Writes lock the section, recheck access and lock the visible ticket before changing it. A null assignee and null closure time put a ticket in every agent’s inbox. Reopening clears both fields.
 
-If support tickets are added, store the requester, subject, status and chronological messages. Start with **Open** and **Resolved**. Derive whose turn it is from the last reply. Track the last message each reader has seen so staff cannot clear a customer's unread indicator.
+Ticket messages use the shared Markdown renderer without mentions. A null author identifies a system message. The last message ID on the ticket and each reader’s highest displayed message ID determine unread status. Opening older history cannot rewind the read position. Transferring a ticket resets the new agent’s read position. Returning it to the Inbox resets agent read positions and preserves the poster’s.
+
+[TicketAssignments](../../src/Support/TicketAssignments.php) checks the active role driver, administrator access and section gate both when listing agents and when applying a transfer. Role removals and section edits check open assignments immediately. Inbox visits, the admin assignment list and scheduled maintenance also catch external changes. A missing or ineligible account triggers a second check under lock before its open tickets return to the Inbox.
+
+The package schedules [CloseInactiveTickets](../../src/Console/CloseInactiveTickets.php) every five minutes. The command checks for due warnings and closures by section, then checks the settings and ticket again under lock. A warning leaves the last activity time unchanged. The ticket stays open until both the inactivity period and a day after the actual warning have elapsed.
+
+[Ticket email](ticket-email.md) uses the host's Laravel mailer. Jobs are dispatched after commit with identifiers and a notice type. Delivery rechecks the section and current poster, including the host gate. Custom HTTP adapters sign a common payload. [ReceiveTicketReply](../../src/TicketEmail/ReceiveTicketReply.php) also accepts that payload directly from trusted PHP code. It verifies the tagged address, checks the current poster and deduplicates deliveries under the same section and ticket locks as web replies. A unique per-ticket message hash protects against concurrent retries.
 
 ## Pilot integrations
 

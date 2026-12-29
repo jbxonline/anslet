@@ -19,7 +19,11 @@
             const links = new Map(Array.from(menu.querySelectorAll('a'), link => [link.href, link]));
             for (const row of body.rows) {
                 const link = links.get(row.querySelector('.section-name a')?.href);
-                if (link instanceof HTMLAnchorElement) link.parentElement.append(link);
+                if (!(link instanceof HTMLAnchorElement)) continue;
+
+                const boxes = link.nextElementSibling;
+                if (boxes?.matches('.ticket-boxes')) link.parentElement.append(link, boxes);
+                else link.parentElement.append(link);
             }
         }
 

@@ -16,6 +16,8 @@ use Anslet\Http\Controllers\RoleController;
 use Anslet\Http\Controllers\RoleUserController;
 use Anslet\Http\Controllers\SectionController;
 use Anslet\Http\Controllers\SettingsController;
+use Anslet\Http\Controllers\TicketController;
+use Anslet\Http\Controllers\TicketEmailController;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Http\Middleware\EnsureCanViewSection;
@@ -23,6 +25,10 @@ use Anslet\Http\Middleware\EnsureFaqSection;
 use Anslet\Http\Middleware\EnsureForum;
 use Anslet\Models\Section;
 use Illuminate\Support\Facades\Route;
+
+// Signed, stateless delivery. Never use the browser session for mail authentication.
+Route::post(Section::urlPrefix().'api/tickets/inbound', TicketEmailController::class)
+    ->name('anslet.tickets.inbound');
 
 Route::middleware(['web', 'auth', EnsureAdmin::class])
     ->prefix(config('anslet.dashboard.path'))
@@ -96,6 +102,14 @@ Route::middleware(['web', EnsureCanViewSection::class])
                 Route::delete('{article}', 'destroy')->middleware(EnsureAdmin::class)->name('destroy');
             });
         Route::get('mentions', [MentionController::class, 'suggestions'])->middleware('auth')->name('mentions');
+        Route::prefix('tickets')->middleware('auth')->controller(TicketController::class)
+            ->where(['ticket' => '[0-9]+'])->name('tickets.')->group(function () {
+                Route::get('create', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('{ticket}', 'show')->name('show');
+                Route::post('{ticket}/messages', 'reply')->name('reply');
+                Route::patch('{ticket}', 'update')->name('update');
+            });
         Route::get('messages', [ChannelController::class, 'messages'])->name('chat.messages');
         Route::post('messages', [ChannelController::class, 'store'])->middleware('auth')->name('chat.store');
         Route::prefix('updates')->controller(ChannelController::class)

@@ -37,14 +37,15 @@ Section deletion remains outside this milestone.
 3. Check unread counts, filtering, live delivery, threads and older messages. Revoke viewing and posting roles separately with a draft open.
 4. Enable [live channels](../../README.md#live-channels) and check typing, optional presence and recovery from a dropped WebSocket connection.
 
-## Private support proposal
+## Support tickets
 
-Decide separately whether to add **Support tickets**. A private request has a named requester and authorised staff. A chat or forum can have a group audience. Joining a group must never expose another customer's request history.
-
-If adopted, start with a subject and opening message, a shared staff inbox, replies, resolution and a per-reader unread indicator. Show the audience before submission. Keep resolved history readable. Decide whether requests can reopen, colleagues can share them, email is needed and whether help opens in context or on a dedicated page.
+1. Add a [Support tickets section](../../README.md#support-tickets) and choose posting roles, agent roles and an inactivity period.
+2. Submit a ticket and check the inbox as two agents. Claim it, reply, close and reopen. Check private history and the admin filters.
+3. Verify the scheduled warning and closure, including after a participant replies during the warning period.
+4. Optionally set up [ticket email](ticket-email.md), check the acknowledgement and send a customer reply through the configured adapter.
 
 ## Pilot
 
 Try the chosen customer journey during signup in one host application. Install the same package independently in a second host with different branding and staff rules. Run the applicable [review cases](../agents/README.md#review-cases) with invented data. Record the tested version and any gaps. Agree [how to handle support data](../compliance/README.md) before a live pilot.
 
-Leave attachments, voting, direct messages between customers, native apps and external webhooks for later review.
+Leave attachments, voting, direct messages between customers, native apps and general-purpose webhooks for later review.

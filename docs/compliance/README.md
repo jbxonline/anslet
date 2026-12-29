@@ -14,7 +14,19 @@ With [Anslet profiles](../../README.md#support-profiles), users manage their own
 
 ## Support Home and reader access
 
-Every section uses [the same four audiences](../../README.md#give-readers-access). The host can further restrict access to FAQ, Knowledge base and Documentation sections with `anslet.read-section`. The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
+Shared sections use [four audiences](../../README.md#give-readers-access). The host can further restrict access to FAQ, Knowledge base and Documentation sections with `anslet.read-section`. The menu, Support Home and direct links check the current reader's access on each request. A featured shortcut follows the same rules as its destination. Avoid sharing cached pages between readers. Use a heading suitable for everyone who can open any section.
+
+## Support ticket privacy
+
+Grant dashboard access only to people who may read all [support tickets](../../README.md#support-tickets), including closed history. Agents can read every open, unassigned conversation in their section. Claiming a ticket limits access to the poster, assignee and admins. Reopening or returning a ticket to the Inbox shares **the full history** with the section’s current agents. Closing keeps history and read positions.
+
+Reassigning a ticket gives its new agent access to earlier messages. The former agent loses access unless they have admin privileges. Losing the last qualifying agent or admin grant automatically returns open assignments to the Inbox. Closed tickets retain their assignment and still require current access.
+
+Include `anslet_tickets`, `anslet_ticket_messages` and `anslet_ticket_readers` in retention, export and deletion procedures. These tables link account identifiers to private titles, Markdown, assignment and read activity. Keep identifiers unique across the lifetime of the records. Ticket content stays out of Support Home search and group mentions.
+
+[Ticket email](../development/ticket-email.md) is opt-in at installation and section level. When enabled, ticket titles, agent names and replies can leave the application and remain in customer mailboxes. Include the delivery providers and mailbox retention in your privacy review. Require verified, individual account addresses. Treat webhook credentials, tagged reply addresses and payloads as sensitive. Avoid logging them in application monitoring, proxy logs and failed jobs.
+
+An accepted email reply from the poster reopens a closed conversation to **all** current agents. Inform customers of that behaviour. Anslet stores the extracted reply and a hash of its Message-ID for deduplication. It discards attachments and does not retain raw MIME.
 
 ## Forum visibility
 

@@ -34,10 +34,11 @@
             </div>
 
             @include('anslet::sections.navigation')
-            @include('anslet::sections.audience')
+            @includeUnless($hasContent && $section->type === SectionType::SupportTickets, 'anslet::sections.audience')
             @includeWhen($settings, 'anslet::sections.home-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type->usesArticles()), 'anslet::sections.knowledge-base-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Forum), 'anslet::sections.forum-settings')
+            @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::SupportTickets), 'anslet::sections.ticket-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Channel), 'anslet::sections.channel-settings')
             <div class="form-actions">
                 <a href="{{ route('anslet.dashboard') }}">Cancel</a>

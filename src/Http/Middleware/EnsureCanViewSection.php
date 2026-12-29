@@ -4,6 +4,7 @@ namespace Anslet\Http\Middleware;
 
 use Anslet\Enums\SectionType;
 use Anslet\Enums\SectionVisibility;
+use Anslet\Enums\TicketRole;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Models\Section;
 use Closure;
@@ -47,6 +48,9 @@ class EnsureCanViewSection
         $user = $request->user();
         $visible = ($sections ?? Section::inDisplayOrder())->reject(fn (Section $section) => $section->visibility === SectionVisibility::Hidden);
         if (! EnsureAdmin::allowed($user)) {
+            if ($user) {
+                $visible->where('type', SectionType::SupportTickets)->loadMissing('ticketSettings');
+            }
             $roles = $user && $visible->contains('visibility', SectionVisibility::Private) ? self::roleKeys($user) : [];
             $home = $visible->firstWhere('type', SectionType::SupportHome);
             $visible = $visible->filter(fn (Section $section) => self::granted($section, $user, $roles));
@@ -88,9 +92,57 @@ class EnsureCanViewSection
             || self::granted($section, $user, $user instanceof Model ? ($roles[$user->getKey()] ?? []) : []));
     }
 
+    public static function ticketRole(Section $section): ?TicketRole
+    {
+        $user = request()->user();
+        if (! $user || $section->type !== SectionType::SupportTickets) {
+            return null;
+        }
+        if (EnsureAdmin::allowed($user)) {
+            return TicketRole::Admin;
+        }
+
+        return $section->ticketSettings?->roleFor(self::roleKeys($user));
+    }
+
+    /** Mail jobs and incoming replies run without a signed-in viewer. */
+    public static function isTicketPoster(Section $section, Authenticatable $user): bool
+    {
+        if (! $user instanceof Model || $section->type !== SectionType::SupportTickets || EnsureAdmin::allowed($user)) {
+            return false;
+        }
+
+        $roles = AnsletRoles::rolesFor($user)->map->key()->all();
+
+        return $section->ticketSettings?->roleFor($roles) === TicketRole::Poster
+            && self::granted($section, $user, $roles);
+    }
+
+    /** Check other accounts without using the signed-in viewer's cached roles. */
+    public static function ticketAgents(Section $section, BaseCollection $users): BaseCollection
+    {
+        if ($section->type !== SectionType::SupportTickets) {
+            return collect();
+        }
+
+        // Only agent keys can qualify a non-admin, even if they also hold a posting role.
+        $roles = AnsletRoles::roleKeysForUsers($users, $section->ticketSettings->agent_roles);
+
+        return $users->filter(fn ($user) => EnsureAdmin::allowed($user)
+            || self::granted($section, $user, $roles[$user->getKey()] ?? []));
+    }
+
     private static function roleKeys(Authenticatable $user): array
     {
-        return $user instanceof Model && $user->exists ? AnsletRoles::rolesFor($user)->map->key()->all() : [];
+        $request = request();
+        $key = self::class.'.roles';
+        if ($request->isMethod('GET') && $request->attributes->has($key)) {
+            return $request->attributes->get($key);
+        }
+        $roles = $user instanceof Model && $user->exists ? AnsletRoles::rolesFor($user)->map->key()->all() : [];
+        $request->attributes->set($key, $roles);
+
+        return $roles;
     }
 
     private static function granted(Section $section, ?Authenticatable $user, ?array $roles = null): bool
@@ -101,6 +153,11 @@ class EnsureCanViewSection
             default => 'anslet.view-section',
         };
         $hasGate = $gate && Gate::has($gate);
+        if ($section->type === SectionType::SupportTickets) {
+            return $user && $section->visibility === SectionVisibility::Private
+                && $section->ticketSettings?->roleFor($roles ?? self::roleKeys($user))
+                && (! $hasGate || Gate::forUser($user)->allows($gate, $section));
+        }
         $allowed = match ($section->visibility) {
             SectionVisibility::Public => true,
             SectionVisibility::Registered => $user !== null,
