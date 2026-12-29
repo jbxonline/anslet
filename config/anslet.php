@@ -1,7 +1,7 @@
 <?php
 
 return [
-    // URL prefix for section pages and their articles.
+    // Support root and default URL prefix for sections without a custom prefix.
     'base_url' => '/anslet',
 
     'dashboard' => [

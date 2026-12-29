@@ -1,6 +1,5 @@
 @use('Anslet\Enums\SectionType')
 @use('Anslet\Enums\SectionVisibility')
-@use('Anslet\Http\Controllers\RealtimeController')
 @use('Anslet\Http\Middleware\EnsureAdmin')
 @use('Anslet\Http\Middleware\EnsureCanViewSection')
 @use('Anslet\Models\ChatReader')
@@ -10,16 +9,14 @@
 @use('Anslet\Support\Profile')
 @use('Anslet\Support\Realtime')
 @php
-    $current = request()->route('section');
     $isAdmin = EnsureAdmin::allowed(auth()->user());
-    $visible = EnsureCanViewSection::visibleSections($sections ?? null);
+    $visible = EnsureCanViewSection::navigationSections($sections ?? null);
     [$channels, $other] = $visible->partition(fn ($item) => $item->type === SectionType::Channel);
     $forums = $other->where('type', SectionType::Forum)->modelKeys();
     $canInteract = auth()->check() && ($forums || $channels->isNotEmpty()) && ($profile ?? Profile::forUser(auth()->user()))->canInteract();
     $alerts = $canInteract && $forums ? ForumReader::alerts($forums, (string) auth()->id()) : [];
     $unread = $canInteract && $channels->isNotEmpty() ? ChatReader::alerts($channels->modelKeys(), (string) auth()->id()) : collect();
-    // A hidden channel preview is intentionally absent from the sidebar.
-    $connection = ($realtime ?? false) || ($canInteract && $channels->isNotEmpty()) ? Realtime::options() : null;
+    $connection = $canInteract && $channels->isNotEmpty() ? Realtime::options() : null;
 @endphp
 
 <nav class="section-menu" aria-label="Sections">
@@ -28,7 +25,8 @@
         <div class="section-links">
             @forelse ($other as $item)
                 <a href="{{ route('anslet.sections.show', $item) }}"
-                   @hasSection('sidebar') title="{{ $item->name }}" @endif
+                   @if (!$item->show_in_navigation) class="unlisted" aria-description="Hidden from navigation" @endif
+                   @if ($collapsed) title="{{ $item->name }}" @endif
                    @if ($item->is($current)) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
                     @include('anslet::icon', ['source' => $item])
                     <span class="section-label">{{ $item->name }}</span>
@@ -57,6 +55,7 @@
                 <div class="channel-links">
                     @foreach ($channels as $item)
                         <a href="{{ route('anslet.sections.show', $item) }}" title="#{{ ltrim($item->name, '#') }}"
+                           @if (!$item->show_in_navigation) class="unlisted" aria-description="Hidden from navigation" @endif
                            @if ($connection) data-channel="{{ $item->id }}" @endif
                            @if ($item->is($current)) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
                             @include('anslet::icon', ['source' => $item, 'chatVisibility' => $item->visibility?->value])
@@ -83,7 +82,7 @@
                 /** @type {HTMLDetailsElement} */
                 const group = document.getElementById('channel-list');
                 const mobile = matchMedia('(max-width: 760px)');
-                const compact = () => mobile.matches || @json($__env->hasSection('sidebar'));
+                const compact = () => mobile.matches || @json($collapsed);
                 const key = 'anslet.channels.' + @js(Section::urlPrefix());
                 let expanded = true;
                 try { expanded = localStorage.getItem(key) !== 'closed'; } catch {}
@@ -122,10 +121,7 @@
             <span class="section-label">Dashboard</span>
         </a>
     @endif
-    @if ($connection)
-        <script defer src="{{ route('anslet.realtime.script', ['v' => filemtime(RealtimeController::ASSET)]) }}"
-                data-connection="{{ json_encode($connection) }}"
-                data-auth="{{ route('anslet.realtime.auth') }}" data-csrf="{{ csrf_token() }}"
-                data-unread="{{ route('anslet.realtime.unread') }}"></script>
+    @if ($connection && !($realtime ?? false))
+        @include('anslet::channel.realtime')
     @endif
 </nav>

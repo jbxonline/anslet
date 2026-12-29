@@ -21,13 +21,19 @@
             const title = document.getElementById('details-title');
             /** @type {HTMLInputElement} */
             const sectionName = document.getElementById('name');
+            const menu = document.getElementById('navigation');
+            menu.addEventListener('change', () => menu.dataset.selected = 'true');
+            const showType = type => {
+                title.textContent = type.dataset.label;
+                if (!menu.hasAttribute('data-selected')) menu.value = type.dataset.menuDefault;
+            };
             const selected = picker.querySelector('input:checked');
-            if (selected) title.textContent = selected.dataset.label;
+            if (selected) showType(selected);
 
             sectionName.addEventListener('input', () => delete sectionName.dataset.suggested);
             picker.addEventListener('change', ({ target }) => {
-                title.textContent = target.dataset.label;
-                if (target.value === 'support_home' && !sectionName.value.trim()) {
+                showType(target);
+                if (target.value === 'support_home' && (!sectionName.value.trim() || sectionName.dataset.suggested)) {
                     sectionName.value = target.dataset.label;
                     sectionName.dataset.suggested = 'true';
                 } else if (sectionName.dataset.suggested) {

@@ -134,13 +134,16 @@ Sign in as an administrator and visit `/anslet/dashboard`. Choose a type under *
 
 Run `php artisan migrate` after upgrading to enable custom icons. Under **Icon and colour**, click **Change** when adding or editing a section. Search Font Awesome Free by name or keyword, choose an icon and pick a preset or custom colour. Click **Apply**, then save the form. **Use defaults** restores the section type’s icon and colour. Each section keeps its own choices.
 
-Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. Anslet adds the configured `base_url` when building section links. For example, **Knowledge Base** gets the slug `knowledge-base` and opens at `/anslet/knowledge-base`.
+Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. By default this opens at `/anslet/guides`. Click **Edit section prefix** to replace `/anslet` with a path such as `/help` or clear the field to use `/guides`. **Use default prefix** returns the section to the configured `base_url`. Anslet checks the resulting path against application routes and other sections when you save. Update any hard-coded links after a change.
 
-The fixed menu lists the sections each visitor can open, excluding Hidden sections. On small screens, swipe the row below the header to see more sections. By default, the [root redirect](#root-redirect) opens the first section the visitor can access in dashboard order.
+Run `php artisan migrate` after upgrading to enable per-section prefixes and navigation.
+
+- **Show this section in the menu** controls the link on other pages as well as this one. Uncheck it to show the link only to administrators at 50% opacity. You can link directly from your app. Access, Support Home and the [root redirect](#root-redirect) still follow the section’s audience. Setting **Access** to **Hidden** keeps the section out of the menu for everyone and restricts it to admins.
+- **Menu on this section’s pages** controls the whole section menu. **Full** shows icons and names, **Collapsed** shows icons and **Hidden** removes the menu. Documentation defaults to Collapsed and retains its own contents tree in every mode. Other sections default to Full. On small screens, swipe the menu row below the header to see more sections.
 
 The collapsible [Channels](#channels) list groups conversations and app updates below the other sections. Dashboard order determines the order within each group.
 
-Change `base_url` in `config/anslet.php` to move the entry point and all section pages together. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` for a specific section. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
+Change `base_url` in `config/anslet.php` to move the entry point and sections using the default prefix. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` with the section model to follow its current URL. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
 
 Drag the handle beside a section to change the menu order, or focus the handle and press **↑** or **↓**. Anslet saves the order automatically. **Support Home** stays first, even when hidden.
 

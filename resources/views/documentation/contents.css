@@ -1,0 +1,74 @@
+.docs-menu {
+    --edge: 14px;
+    background: var(--subtle);
+    border-right: 1px solid var(--line);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.docs-menu > summary { display: none }
+.docs-menu nav { display: flex; flex-direction: column }
+.docs-menu form { position: relative; margin: 24px var(--edge) 16px }
+.docs-menu input {
+    display: block;
+    width: 100%;
+    color: inherit;
+    border: 1px solid var(--field-line);
+    border-radius: 9px;
+    padding: 8px 10px 8px 36px;
+}
+.docs-menu button {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    box-shadow: none;
+}
+.docs-menu button:hover { color: var(--accent); background: var(--hover) }
+.docs-tree { overflow: auto; overscroll-behavior: contain; padding: 4px var(--edge) 32px; scroll-padding: 12px }
+.docs-tree h2 { padding: 6px 10px 10px; font-size: 15px; letter-spacing: -.2px }
+.docs-tree :is(a, summary) {
+    display: block;
+    border-radius: 7px;
+    padding: 7px 10px;
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 450;
+    cursor: pointer;
+    margin-bottom: 2px;
+}
+.docs-menu summary { cursor: pointer; list-style: none; font-weight: 600 }
+.docs-menu summary::-webkit-details-marker { display: none }
+.docs-tree summary { display: flex; gap: 11px; align-items: center }
+.docs-menu summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border: solid var(--muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+.docs-menu[open] > summary::before, .docs-tree details[open] > summary::before { transform: rotate(45deg) }
+.docs-branch { container: branch / inline-size; margin: 0 0 6px 13px; border-left: 1px solid var(--line); padding-left: 8px }
+@container branch (max-width: 155px) {
+    .docs-branch { margin-left: 0; padding-left: 0; border: 0 }
+}
+.docs-tree :is(a, summary):hover { background: var(--hover); color: var(--accent) }
+.docs-tree a[aria-current] { background: var(--tint); color: var(--accent); font-weight: 600 }
+.docs-tree small { display: block; color: var(--muted); font-size: 12px }
+.docs-results { display: flex; align-items: baseline; justify-content: space-between }
+.docs-tree .library-pages { margin-top: 12px; padding: 12px 0; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px }
+.docs-tree :is(.library-pages, .docs-results) a { color: var(--accent); padding: 6px; font-weight: 600 }
+.docs-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 36px }
+.docs-header :is(.library-trail, .article-actions) { margin: 0 }
+.docs-header .article-actions { font-size: 14px }
+.docs-header .button { padding: 7px 12px }
+.library-article { border: 0; padding: 0; box-shadow: none; margin-top: 24px }
+.library-article h1 { font-size: clamp(28px, 3.3vw, 38px); letter-spacing: -.035em }
+.library-article .markdown { line-height: 1.75; text-wrap: pretty }
+.docs-header + .empty { margin-top: 50px }

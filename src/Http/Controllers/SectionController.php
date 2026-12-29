@@ -2,12 +2,14 @@
 
 namespace Anslet\Http\Controllers;
 
+use Anslet\Enums\SectionNavigation;
 use Anslet\Enums\SectionType;
 use Anslet\Enums\SectionVisibility;
 use Anslet\Facades\AnsletRoles;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Http\RootRedirect;
+use Anslet\Http\SectionRoutes;
 use Anslet\Models\ChannelSettings;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
@@ -67,6 +69,9 @@ class SectionController
                 $validated['name'], SectionType::from($validated['type']), $validated['slug'] ?? null,
                 SectionVisibility::from($validated['visibility']), $validated['roles'],
                 $validated['icon'] ?? null, $validated['icon_color'] ?? null,
+                prefix: $validated['prefix'] ?? null,
+                showInNavigation: $validated['show_in_navigation'] ?? true,
+                navigation: isset($validated['navigation']) ? SectionNavigation::from($validated['navigation']) : null,
             );
             $this->saveTypeSettings($settings, $section);
 
@@ -147,7 +152,9 @@ class SectionController
             }
 
             $previous = $section->type;
-            $section->update($validated);
+            $section->fill($validated);
+            SectionRoutes::validate($section);
+            $section->save();
             $this->saveTypeSettings($typeSettings, $section, $previous);
             if ($previous === SectionType::Channel) {
                 Realtime::changed($section->id, 'settings');
@@ -213,10 +220,13 @@ class SectionController
         $rules = [
             ...FontAwesome::rules(),
             'name' => ['required', 'string', 'max:100'],
+            'show_in_navigation' => ['sometimes', 'boolean'],
+            'navigation' => ['sometimes', 'required', Rule::enum(SectionNavigation::class)],
+            'prefix' => ['bail', 'nullable', 'string', 'max:255', 'regex:~^/?(?:[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*/?)?$~D'],
             'visibility' => ['sometimes', 'required', Rule::enum(SectionVisibility::class)],
             'roles' => ['array', 'list'],
             'roles.*' => ['string', 'distinct'],
-            'slug' => ['bail', $section ? 'required' : 'nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::notIn([Section::dashboardSlug()])],
+            'slug' => ['bail', $section ? 'required' : 'nullable', 'string', 'max:255', 'alpha_dash:ascii'],
             'type' => [$section ? 'sometimes' : 'required', 'string', Rule::enum(SectionType::class)],
         ];
 
@@ -271,8 +281,14 @@ class SectionController
             'channel.posting_roles.required' => 'Choose at least one posting role.',
             'channel.posting.in' => 'Choose who can post in this channel.',
             'slug.alpha_dash' => 'Use letters, numbers, hyphens or underscores for the slug.',
-            'slug.not_in' => 'This slug is reserved for the dashboard.',
+            'prefix.regex' => 'Use letters, numbers, hyphens or underscores, with a single slash between path segments.',
+            'navigation.enum' => 'Choose Full, Collapsed or Hidden.',
         ]);
+
+        // Laravel converts an explicitly cleared input to null. Omission keeps the current prefix.
+        if (array_key_exists('prefix', $input)) {
+            $input['prefix'] ??= '';
+        }
 
         if (! $section) {
             $input['visibility'] ??= SectionVisibility::Hidden->value;

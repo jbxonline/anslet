@@ -47,7 +47,7 @@ In Markdown, keep the generated `anslet-image:` identifier intact. The optional 
 
 ## Read documentation
 
-For example, name a Documentation section **Docs** and choose **Public** to make it available to everyone. Drag it to the desired position in the dashboard. Opening **Docs** collapses the sections menu to icons and shows a second menu with search, folders and published articles. On small screens, open **Contents** below the sections row.
+For example, name a Documentation section **Docs** and choose **Public** to make it available to everyone. Drag it to the desired position in the dashboard. Documentation defaults to a collapsed section menu. Choose **Full**, **Collapsed** or **Hidden** in the section settings. The contents tree with search, folders and published articles remains available in every mode. On small screens, open **Contents**.
 
 The reader opens the section introduction first. To choose that page, publish an article with **Use this page as the folder introduction** checked and leave the folder blank. A folder link opens its own introduction. Without an introduction, the reader opens the first published article in that branch. Articles appear alphabetically before subfolders.
 

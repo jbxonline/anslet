@@ -5,6 +5,7 @@
 @section('title', $article?->title ?? $section->name)
 
 @section('styles')
+    @include('anslet::documentation.contents')
     @include('anslet::documentation.styles')
 @endsection
 

@@ -15,7 +15,9 @@
     --danger: light-dark(#b12140, #ff91a5);
     --pad: clamp(18px, 2.3vw, 28px);
     --bar-height: 65px;
-    --menu-width: clamp(216px, 19vw, 264px);
+    --full-menu-width: clamp(216px, 19vw, 264px);
+    --menu-width: var(--full-menu-width);
+    --menu-height: 0px;
     scroll-padding-top: var(--bar-height);
 }
 * { box-sizing: border-box }
@@ -88,12 +90,13 @@ main { container: content / inline-size }
     overflow-wrap: anywhere;
     scroll-margin: 6px;
 }
+.section-menu a.unlisted { opacity: .5 }
 .section-menu a:hover { background: var(--hover) }
 .section-menu a[aria-current] { background: var(--tint); color: var(--accent); font-weight: 650 }
 .section-menu .icon { width: 28px; height: 28px }
 .section-menu hr { flex: none; margin: auto 0 10px; border: 0 solid var(--line); border-top-width: 1px }
 @media (max-width: 760px) {
-    :root { --menu-width: 0; scroll-padding-top: calc(var(--bar-height) + 64px) }
+    :root { --menu-width: 0px; --menu-height: 59px; scroll-padding-top: calc(var(--bar-height) + var(--menu-height)) }
     .section-menu {
         position: sticky;
         bottom: auto;
@@ -299,9 +302,15 @@ td.section-type { font-size: 14px; font-weight: 400; color: var(--muted) }
 .section-active input { margin: 0; width: 18px; height: 18px; accent-color: var(--accent) }
 form.panel, #add-section { align-self: start; padding: 22px var(--pad) var(--pad); scroll-margin: 12px }
 form h2 { margin-bottom: 22px }
-label[for=slug] { display: block; margin-top: 20px }
+.slug-label { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-top: 20px }
+#edit-prefix { width: auto; padding: 0; background: none; border: 0; box-shadow: none; color: var(--accent); font-size: 13px; font-weight: 500 }
+#edit-prefix:hover { text-decoration: underline }
+.section-navigation > label.section-active { margin-top: 0 }
+.section-navigation label[for=navigation] { display: block; margin-top: 16px }
 .slug-input, .handle-input { border-radius: 9px }
 .slug-input { display: flex; align-items: stretch; margin-top: 7px }
+#prefix { width: 42%; min-width: 0; margin: 0; border-radius: 9px 0 0 9px }
+#prefix:not([hidden]) + #slug-prefix { padding-inline: 8px 1px; border-radius: 0; border-left: 0 }
 #slug-prefix {
     flex: none;
     padding: 10px 0 10px 13px;
@@ -735,7 +744,7 @@ button.danger:hover { background: #931934 }
 .channel #reply button[type=submit] { font-size: 14px; padding: 9px 15px }
 .channel #composer-hints { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font-size: 12px }
 @media (max-width: 760px) {
-    .channel { margin-block: 12px; height: calc(100dvh - var(--bar-height) - 83px); --pad: 14px }
+    .channel { margin-block: 12px; height: calc(100dvh - var(--bar-height) - var(--menu-height) - 24px); --pad: 14px }
     .channel .panel-head { padding-block: 12px; gap: 9px }
     .channel h1 { font-size: 19px }
     .channel .hint { font-size: 12px }
@@ -932,5 +941,49 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
         position: fixed; top: calc(var(--bar-height) + 55px); right: 10px; left: 10px; padding: 10px;
         max-height: calc(100dvh - var(--bar-height) - 75px); overflow: auto; border-radius: 12px;
         border: 1px solid var(--line); background: var(--surface); box-shadow: 0 10px 24px #15163322;
+    }
+}
+
+:root[data-navigation=hidden] { --menu-width: 0px; --menu-height: 0px }
+[data-navigation=collapsed] .section-menu {
+    & h2, & p { display: none }
+    & a { position: relative; padding: 9px 10px }
+    & .section-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    & .forum-alert { position: absolute; right: -3px; top: -2px; font-size: 10px; height: 17px; min-width: 17px; padding: 0 4px }
+    & .channel-menu summary { justify-content: center; margin-right: 0; position: relative; height: 42px }
+    & .channel-menu summary span:not(.count) { display: none }
+    & .channel-menu summary::after { content: "#"; font-size: 20px }
+    & .channel-links .forum-alert { position: static }
+}
+@media (min-width: 761px) {
+    :root[data-navigation=collapsed] {
+        --menu-width: 72px;
+        & .section-menu { padding: 20px 12px; overflow-x: hidden }
+        & .section-menu a:focus-visible .section-label {
+            position: fixed;
+            left: calc(var(--menu-width) - 4px);
+            width: max-content;
+            height: auto;
+            max-width: 15rem;
+            clip-path: none;
+            background: var(--ink);
+            color: var(--surface);
+            padding: 6px 10px;
+            border-radius: 7px;
+        }
+        & .section-menu .channel-menu .add-channel { position: static; width: 100%; padding: 0 }
+        & .channel-links {
+            position: fixed; top: calc(var(--bar-height) + 12px); left: calc(var(--menu-width) - 3px);
+            max-height: calc(100dvh - var(--bar-height) - 24px); width: var(--full-menu-width); overflow: auto;
+            padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 10px 24px #15163322;
+        }
+    }
+}
+@media (max-width: 760px) {
+    [data-navigation=collapsed] .section-menu {
+        & a { padding-block: 7px }
+        & .channel-menu summary { margin-top: 0 }
+        & .channel-menu:has(.add-channel) summary { margin-right: 32px }
+        & .channel-menu .add-channel { position: absolute }
     }
 }

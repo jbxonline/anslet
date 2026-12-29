@@ -109,6 +109,16 @@ it('lets administrators preview a hidden channel without listing it in the sideb
     $this->postJson($this->authUrl, $this->subscription)->assertOk();
 });
 
+it('retains live delivery on a directly linked channel without a section menu', function () {
+    config(['anslet.realtime.enabled' => true]);
+    $this->channel->update(['navigation' => 'hidden', 'show_in_navigation' => false, 'prefix' => '']);
+    $this->get('/general')->assertOk()->assertDontSee('aria-label="Sections"', false)
+        ->assertSee('assets/realtime.js')->assertSee('data-live-channel=', false)
+        ->assertSee('data-poll="'.url('/general/messages').'"', false);
+    $this->postJson('/general/messages', ['message' => 'New message'])->assertNoContent();
+    $this->getJson('/general/messages?after=0')->assertOk()->assertSee('New message');
+});
+
 it('signals committed posts once and sends scoped reply and reaction changes without message content', /** @throws Throwable */ function () {
     config(['anslet.realtime.enabled' => true]);
     $calls = [];

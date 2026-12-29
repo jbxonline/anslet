@@ -2,6 +2,7 @@
     @csrf
     <h2 id="details-title">Section details</h2>
     @include('anslet::sections.fields')
+    @include('anslet::sections.navigation')
     @include('anslet::sections.audience')
     @include('anslet::sections.knowledge-base-settings')
     @include('anslet::sections.forum-settings')

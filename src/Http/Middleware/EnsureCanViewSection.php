@@ -62,6 +62,14 @@ class EnsureCanViewSection
         return $visible;
     }
 
+    /** @return Collection<int, Section> */
+    public static function navigationSections(?Collection $sections = null): Collection
+    {
+        $visible = self::visibleSections($sections);
+
+        return EnsureAdmin::allowed(request()->user()) ? $visible : $visible->where('show_in_navigation', true);
+    }
+
     /** @param BaseCollection<int|string, Authenticatable> $users */
     public static function audience(Section $section, BaseCollection $users): BaseCollection
     {

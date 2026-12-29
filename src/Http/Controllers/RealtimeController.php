@@ -59,7 +59,7 @@ class RealtimeController
     {
         abort_if(Realtime::options() === null, 404);
         abort_unless(Profile::forUser($request->user())->canInteract(), 403);
-        $ids = EnsureCanViewSection::visibleSections()->where('type', SectionType::Channel)->modelKeys();
+        $ids = EnsureCanViewSection::navigationSections()->where('type', SectionType::Channel)->modelKeys();
 
         return response()->json(ChatReader::alerts($ids, (string) $request->user()->getAuthIdentifier()))
             ->header('Cache-Control', 'private, no-store');

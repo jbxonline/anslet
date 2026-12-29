@@ -2,8 +2,10 @@
 
 namespace Anslet\Models;
 
+use Anslet\Enums\SectionNavigation;
 use Anslet\Enums\SectionType;
 use Anslet\Enums\SectionVisibility;
+use Anslet\Http\SectionRoutes;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +19,10 @@ use Throwable;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property ?string $prefix
+ * @property-read string $route_path
+ * @property bool $show_in_navigation
+ * @property SectionNavigation $navigation
  * @property string|null $icon
  * @property string|null $icon_color
  * @property SectionType $type
@@ -31,13 +37,18 @@ class Section extends Model
 {
     protected $table = 'anslet_sections';
 
-    protected $fillable = ['name', 'type', 'slug', 'position', 'visibility', 'roles', 'icon', 'icon_color'];
+    protected $fillable = [
+        'name', 'type', 'slug', 'prefix', 'position', 'visibility', 'roles', 'icon', 'icon_color',
+        'show_in_navigation', 'navigation',
+    ];
 
     protected function casts(): array
     {
         return [
             'type' => SectionType::class,
             'visibility' => SectionVisibility::class,
+            'show_in_navigation' => 'boolean',
+            'navigation' => SectionNavigation::class,
             'roles' => 'array',
         ];
     }
@@ -119,18 +130,53 @@ class Section extends Model
         return Str::finish('/'.trim(config('anslet.base_url'), '/'), '/');
     }
 
-    public static function dashboardSlug(): ?string
+    // A null prefix follows the host configuration. An empty prefix puts the section at the root.
+    public function sectionPrefix(): string
     {
-        $prefix = static::urlPrefix();
+        return $this->prefix ?? rtrim(static::urlPrefix(), '/');
+    }
+
+    public function setPrefixAttribute(?string $value): void
+    {
+        if ($value === null || trim($value, '/') === trim(static::urlPrefix(), '/')) {
+            $this->attributes['prefix'] = null;
+
+            return;
+        }
+
+        $prefix = trim($value, '/');
+        $this->attributes['prefix'] = $prefix === '' ? '' : '/'.$prefix;
+    }
+
+    public function getRoutePathAttribute(): string
+    {
+        return ltrim($this->sectionPrefix().'/'.$this->slug, '/');
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        if ($field !== 'route_path') {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        /** @var static|null $section */
+        $section = static::query()->where('slug', Str::afterLast($value, '/'))->first();
+
+        return $section?->route_path === $value ? $section : null;
+    }
+
+    public static function dashboardSlug(?string $prefix = null): ?string
+    {
+        $prefix = $prefix === null ? static::urlPrefix() : Str::finish('/'.trim($prefix, '/'), '/');
         $dashboard = '/'.trim(config('anslet.dashboard.path'), '/');
 
         return str_starts_with($dashboard, $prefix) ? Str::before(Str::after($dashboard, $prefix), '/') : null;
     }
 
-    public static function defaultSlug(string $name): string
+    public static function defaultSlug(string $name, ?string $prefix = null): string
     {
         $slug = Str::slug($name);
-        if ($slug === static::dashboardSlug()) {
+        if ($slug === static::dashboardSlug($prefix)) {
             $slug .= '-section';
         }
 
@@ -150,8 +196,17 @@ class Section extends Model
         array $roles = [],
         ?string $icon = null,
         ?string $iconColor = null,
+        ?string $prefix = null,
+        bool $showInNavigation = true,
+        ?SectionNavigation $navigation = null,
     ): self {
-        return DB::transaction(function () use ($name, $type, $slug, $visibility, $roles, $icon, $iconColor) {
+        $attributes = compact('name', 'type', 'visibility', 'roles', 'icon', 'prefix') + [
+            'icon_color' => $iconColor,
+            'show_in_navigation' => $showInNavigation,
+            'navigation' => $navigation ?? SectionNavigation::forType($type),
+        ];
+
+        return DB::transaction(function () use ($attributes, $type, $slug) {
             SupportHomeSettings::lockForSectionChange();
             $hasHome = static::hasHome();
             $position = 0;
@@ -166,8 +221,8 @@ class Section extends Model
                 $position = static::query()->max('position') + 1;
             }
 
-            $attributes = compact('name', 'type', 'position', 'visibility', 'roles', 'icon');
-            $section = static::createWithSlug($attributes + ['icon_color' => $iconColor], $slug);
+            $section = static::createWithSlug($attributes + ['position' => $position], $slug);
+            SectionRoutes::validate($section);
             if ($type === SectionType::Channel) {
                 $section->channelSettings()->create();
             }
@@ -211,7 +266,7 @@ class Section extends Model
     private static function createWithSlug(array $attributes, ?string $slug): self
     {
         $generated = blank($slug);
-        $slug = $generated ? static::defaultSlug($attributes['name']) : $slug;
+        $slug = $generated ? static::defaultSlug($attributes['name'], $attributes['prefix']) : $slug;
 
         // Let the unique index arbitrate concurrent submissions for the same slug.
         $section = static::createOrFirst(['slug' => $slug], $attributes);

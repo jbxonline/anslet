@@ -104,7 +104,7 @@
 .channel #reply .ProseMirror p { padding: 4px 0 }
 @media (max-width: 760px) {
     .anslet-editor textarea { font-size: 16px }
-    .milkdown .milkdown-top-bar { padding: 3px; top: calc(var(--bar-height) + 59px) }
+    .milkdown .milkdown-top-bar { padding: 3px; top: calc(var(--bar-height) + var(--menu-height)) }
     .milkdown .milkdown-top-bar .top-bar-divider { display: none }
 }
 .milkdown .ProseMirror .editor-image {

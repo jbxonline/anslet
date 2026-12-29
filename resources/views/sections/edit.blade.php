@@ -33,6 +33,7 @@
                 </div>
             </div>
 
+            @include('anslet::sections.navigation')
             @include('anslet::sections.audience')
             @includeWhen($settings, 'anslet::sections.home-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type->usesArticles()), 'anslet::sections.knowledge-base-settings')

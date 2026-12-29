@@ -1,7 +1,15 @@
+@use('Anslet\Enums\SectionNavigation')
 @use('Anslet\Models\Branding')
-@php($branding ??= Branding::current())
+@use('Anslet\Models\Section')
+@use('Anslet\Support\Realtime')
+@php
+    $branding ??= Branding::current();
+    $current = request()->route('section');
+    $navigation = $current instanceof Section && !request()->routeIs('anslet.sections.edit')
+        ? $current->navigation : SectionNavigation::Full;
+@endphp
 <!doctype html>
-<html lang="en">
+<html lang="en" data-navigation="{{ $navigation->value }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +35,9 @@
 </header>
 
 <a class="skip-link" href="#content">Skip to content</a>
-@include('anslet::section-menu')
+@if ($navigation !== SectionNavigation::Hidden)
+    @include('anslet::section-menu', ['collapsed' => $navigation === SectionNavigation::Collapsed])
+@endif
 @yield('sidebar')
 
 <main id="content" tabindex="-1">
@@ -35,5 +45,8 @@
         @yield('content')
     </div>
 </main>
+@if ($realtime ?? false)
+    @include('anslet::channel.realtime', ['connection' => Realtime::options()])
+@endif
 </body>
 </html>

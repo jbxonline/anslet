@@ -1,13 +1,105 @@
 <?php
 
+use Anslet\Enums\SectionNavigation;
 use Anslet\Enums\SectionType;
+use Anslet\Enums\SectionVisibility;
+use Anslet\Http\RootRedirect;
 use Anslet\Models\Section;
 use Illuminate\Foundation\Auth\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
+it('preserves existing URLs, audiences and navigation defaults on upgrade', function () {
+    $migration = require __DIR__.'/../../database/migrations/2026_12_29_000001_add_section_navigation_and_prefix.php';
+    $migration->down();
+    DB::table('anslet_sections')->insert([
+        ['name' => 'Manual', 'slug' => 'guides', 'type' => 'documentation', 'visibility' => 'public'],
+        ['name' => 'Help', 'slug' => 'faq', 'type' => 'faq', 'visibility' => 'registered'],
+    ]);
+    $migration->up();
+
+    $manual = Section::query()->where('slug', 'guides')->sole();
+    $faq = Section::query()->where('slug', 'faq')->sole();
+    expect($manual->prefix)->toBeNull()->and($faq->prefix)->toBeNull()
+        ->and($manual->show_in_navigation)->toBeTrue()->and($faq->show_in_navigation)->toBeTrue()
+        ->and($manual->navigation)->toBe(SectionNavigation::Collapsed)
+        ->and($faq->navigation)->toBe(SectionNavigation::Full);
+    $this->get('/anslet/guides')->assertOk()->assertSee('data-navigation="collapsed"', false);
+    $this->get('/anslet/faq')->assertRedirect('/sign-in');
+});
+
+it('keeps menu listings independent of section access for guests, members and admins', /** @throws Throwable */ function () {
+    $this->actingAsAdmin()->get(route('anslet.dashboard'))->assertOk()
+        ->assertSeeTextInOrder(['Section slug', 'Edit section prefix', 'Show this section in the menu', 'Full', 'Collapsed', 'Hidden']);
+
+    Section::add('Start', SectionType::SupportHome, visibility: SectionVisibility::Public);
+    foreach (['faq' => 'Answers', 'channel' => 'News'] as $type => $name) {
+        $this->post(route('anslet.sections.store'), [
+            'type' => $type, 'name' => $name, 'show_in_navigation' => 0, 'visibility' => 'public',
+        ])->assertSessionMissing('errors');
+    }
+    $section = Section::query()->where('slug', 'answers')->sole();
+    expect($section->show_in_navigation)->toBeFalse()->and($section->navigation)->toBe(SectionNavigation::Full);
+
+    $page = $this->get('/anslet/start')->assertOk()->getContent();
+    $menu = Str::betweenFirst($page, 'aria-label="Sections">', '</nav>');
+    expect(substr_count($menu, 'class="unlisted"'))->toBe(2)
+        ->and($menu)->toContain('Answers', 'News');
+
+    $this->actingAsGuest();
+    foreach ([null, (new User)->forceFill(['id' => 2, 'handle' => 'reader', 'name' => 'Reader'])] as $reader) {
+        if ($reader) {
+            $this->actingAs($reader);
+        }
+        $page = $this->get('/anslet/start')->assertOk()->assertSeeText('Answers')->getContent();
+        $menu = Str::betweenFirst($page, 'aria-label="Sections">', '</nav>');
+        expect($menu)->toContain('Start')->not->toContain('Answers', 'News', 'channel-list');
+        $this->get('/anslet/answers')->assertOk();
+        $this->get('/anslet/news')->assertOk();
+    }
+    $section->update(['visibility' => SectionVisibility::Private]);
+    $this->get('/anslet/answers')->assertForbidden();
+    $this->actingAsGuest()->get('/anslet/answers')->assertRedirect('/sign-in');
+});
+
+it('chooses the section menu layout independently of the documentation tree and dashboard', /** @throws Throwable */ function () {
+    $this->actingAsAdmin();
+    $docs = Section::add('Docs', SectionType::Documentation, visibility: SectionVisibility::Public);
+    $other = Section::add('Support', SectionType::Faq, visibility: SectionVisibility::Public);
+    $this->get('/anslet/docs')->assertOk()->assertSee('data-navigation="collapsed"', false)
+        ->assertSee('title="Support"', false)->assertSee('class="docs-menu"', false);
+    $this->get(route('anslet.sections.edit', $docs))->assertSee('value="collapsed" selected', false)
+        ->assertSee('data-navigation="full"', false);
+
+    foreach ([$docs, $other] as $section) {
+        $update = route('anslet.sections.update', $section);
+        $details = ['name' => $section->name, 'slug' => $section->slug];
+        foreach (['full', 'collapsed', 'hidden'] as $mode) {
+            $this->put($update, $details + ['navigation' => $mode])->assertSessionMissing('errors');
+            $page = $this->get(route('anslet.sections.show', $section))->assertOk()
+                ->assertSee('data-navigation="'.$mode.'"', false);
+            if ($mode === 'hidden') {
+                $page->assertDontSee('aria-label="Sections"', false);
+            } else {
+                $page->assertSee('aria-label="Sections"', false);
+            }
+            if ($section->is($docs)) {
+                $page->assertSee('class="docs-menu"', false);
+            }
+        }
+        $this->get($update.'/edit')->assertOk()->assertSee('aria-label="Sections"', false);
+        $this->put($update, $details + ['navigation' => 'invalid', 'show_in_navigation' => 'maybe'])
+            ->assertSessionHasErrors(['navigation', 'show_in_navigation']);
+        expect($section->refresh()->navigation)->toBe(SectionNavigation::Hidden)
+            ->and($section->show_in_navigation)->toBeTrue();
+    }
+    $this->actingAsGuest()->get('/anslet/docs')->assertOk()->assertDontSee('aria-label="Sections"', false)
+        ->assertSee('class="docs-menu"', false);
+});
+
 it('opens the first visible menu item in display order and follows changes on the next request', /** @throws Throwable */ function () {
-    expect(route('anslet.home'))->toBe(url('/anslet'));
+    expect(route(RootRedirect::NAME))->toBe(url('/anslet'));
     $this->get('/anslet')->assertRedirect('/sign-in');
     $this->actingAsAdmin()->get('/anslet')->assertRedirect('/anslet/dashboard');
     $this->get('/anslet/dashboard')->assertOk()->assertSeeInOrder([

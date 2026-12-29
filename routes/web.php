@@ -75,53 +75,57 @@ Route::middleware('web')
             Route::post('account/notifications/{notification}', [MentionController::class, 'open'])
                 ->whereNumber('notification')->name('notifications.open');
         });
+    });
 
-        Route::middleware(EnsureCanViewSection::class)->group(function () {
-            Route::get('{section:slug}', [SectionController::class, 'show'])->name('sections.show');
-            Route::get('{section:slug}/articles/images/{image}', [KnowledgeBaseEditorController::class, 'image'])
-                ->where('image', '[0-9a-f]{64}')->name('articles.image');
-            Route::prefix('{section:slug}/articles')->middleware('auth')->controller(KnowledgeBaseEditorController::class)
-                ->where(['article' => '[0-9a-f]{64}'])->name('articles.')->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::get('create', 'edit')->name('create');
-                    Route::post('images', 'upload')->name('upload');
-                    Route::post('/', 'save')->name('store');
-                    Route::get('{article}/edit', 'edit')->name('edit');
-                    Route::put('{article}', 'save')->name('update');
-                    Route::delete('{article}', 'destroy')->middleware(EnsureAdmin::class)->name('destroy');
+Route::middleware(['web', EnsureCanViewSection::class])
+    ->prefix('{section:route_path}')
+    ->where(['section' => preg_quote(ltrim(Section::urlPrefix(), '/'), '#').'[^/]+'])
+    ->name('anslet.')
+    ->group(function () {
+        Route::get('/', [SectionController::class, 'show'])->name('sections.show');
+        Route::get('articles/images/{image}', [KnowledgeBaseEditorController::class, 'image'])
+            ->where('image', '[0-9a-f]{64}')->name('articles.image');
+        Route::prefix('articles')->middleware('auth')->controller(KnowledgeBaseEditorController::class)
+            ->where(['article' => '[0-9a-f]{64}'])->name('articles.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('create', 'edit')->name('create');
+                Route::post('images', 'upload')->name('upload');
+                Route::post('/', 'save')->name('store');
+                Route::get('{article}/edit', 'edit')->name('edit');
+                Route::put('{article}', 'save')->name('update');
+                Route::delete('{article}', 'destroy')->middleware(EnsureAdmin::class)->name('destroy');
+            });
+        Route::get('mentions', [MentionController::class, 'suggestions'])->middleware('auth')->name('mentions');
+        Route::get('messages', [ChannelController::class, 'messages'])->name('chat.messages');
+        Route::post('messages', [ChannelController::class, 'store'])->middleware('auth')->name('chat.store');
+        Route::prefix('updates')->controller(ChannelController::class)
+            ->where(['entry' => '[0-9]+'])->name('feed.')->group(function () {
+                Route::get('/', 'updates')->name('updates');
+                Route::get('{entry}', 'index')->name('thread');
+                Route::get('{entry}/replies', 'replies')->name('replies');
+                Route::post('{entry}/replies', 'reply')->middleware('auth')->name('reply');
+                Route::post('{entry}/reactions', 'react')->middleware('auth')->name('react');
+            });
+        Route::prefix('topics')->middleware(EnsureForum::class)
+            ->where(['topic' => '[0-9]+', 'message' => '[0-9]+'])->name('topics.')->group(function () {
+                Route::get('create', [ForumController::class, 'create'])->middleware('auth')->name('create');
+                Route::post('/', [ForumController::class, 'store'])->middleware('auth')->name('store');
+                Route::get('{topic}', [ForumController::class, 'show'])->name('show');
+                Route::patch('{topic}', [ForumController::class, 'update'])->middleware(['auth', EnsureAdmin::class])->name('update');
+                Route::put('{topic}/subscription', [ForumController::class, 'subscription'])->middleware('auth')->name('subscription');
+                Route::get('{topic}/messages', [ForumController::class, 'messages'])->name('messages');
+                Route::post('{topic}/messages', [ForumController::class, 'reply'])->middleware('auth')->name('reply');
+                Route::get('reports', [ForumMessageController::class, 'reports'])->middleware(['auth', EnsureAdmin::class])->name('reports');
+                Route::prefix('{topic}/messages/{message}')->middleware('auth')->controller(ForumMessageController::class)->group(function () {
+                    Route::patch('answer', 'answer')->name('answer');
+                    Route::post('report', 'report')->name('report');
+                    Route::patch('moderation', 'moderate')->middleware(EnsureAdmin::class)->name('moderate');
                 });
-            Route::get('{section:slug}/mentions', [MentionController::class, 'suggestions'])->middleware('auth')->name('mentions');
-            Route::get('{section:slug}/messages', [ChannelController::class, 'messages'])->name('chat.messages');
-            Route::post('{section:slug}/messages', [ChannelController::class, 'store'])->middleware('auth')->name('chat.store');
-            Route::prefix('{section:slug}/updates')->controller(ChannelController::class)
-                ->where(['entry' => '[0-9]+'])->name('feed.')->group(function () {
-                    Route::get('/', 'updates')->name('updates');
-                    Route::get('{entry}', 'index')->name('thread');
-                    Route::get('{entry}/replies', 'replies')->name('replies');
-                    Route::post('{entry}/replies', 'reply')->middleware('auth')->name('reply');
-                    Route::post('{entry}/reactions', 'react')->middleware('auth')->name('react');
-                });
-            Route::prefix('{section:slug}/topics')->middleware(EnsureForum::class)
-                ->where(['topic' => '[0-9]+', 'message' => '[0-9]+'])->name('topics.')->group(function () {
-                    Route::get('create', [ForumController::class, 'create'])->middleware('auth')->name('create');
-                    Route::post('/', [ForumController::class, 'store'])->middleware('auth')->name('store');
-                    Route::get('{topic}', [ForumController::class, 'show'])->name('show');
-                    Route::patch('{topic}', [ForumController::class, 'update'])->middleware(['auth', EnsureAdmin::class])->name('update');
-                    Route::put('{topic}/subscription', [ForumController::class, 'subscription'])->middleware('auth')->name('subscription');
-                    Route::get('{topic}/messages', [ForumController::class, 'messages'])->name('messages');
-                    Route::post('{topic}/messages', [ForumController::class, 'reply'])->middleware('auth')->name('reply');
-                    Route::get('reports', [ForumMessageController::class, 'reports'])->middleware(['auth', EnsureAdmin::class])->name('reports');
-                    Route::prefix('{topic}/messages/{message}')->middleware('auth')->controller(ForumMessageController::class)->group(function () {
-                        Route::patch('answer', 'answer')->name('answer');
-                        Route::post('report', 'report')->name('report');
-                        Route::patch('moderation', 'moderate')->middleware(EnsureAdmin::class)->name('moderate');
-                    });
-                });
-            Route::get('{section:slug}/{path}', [KnowledgeBaseController::class, 'redirect'])
-                ->where('path', '.+\.(?i:md|markdown)')->name('knowledge-base.show');
-            Route::get('{section:slug}/browse/{path}', [KnowledgeBaseController::class, 'index'])
-                ->where('path', '.+')->name('knowledge-base.browse');
-            Route::get('{section:slug}/read/{path}', [KnowledgeBaseController::class, 'show'])
-                ->where('path', '.+')->name('knowledge-base.read');
-        });
+            });
+        Route::get('{path}', [KnowledgeBaseController::class, 'redirect'])
+            ->where('path', '.+\.(?i:md|markdown)')->name('knowledge-base.show');
+        Route::get('browse/{path}', [KnowledgeBaseController::class, 'index'])
+            ->where('path', '.+')->name('knowledge-base.browse');
+        Route::get('read/{path}', [KnowledgeBaseController::class, 'show'])
+            ->where('path', '.+')->name('knowledge-base.read');
     });
