@@ -3,23 +3,18 @@
 namespace Anslet\Http\Controllers;
 
 use Anslet\Http\Middleware\EnsureAdmin;
-use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\KnowledgeBaseArticle;
-use Anslet\Models\KnowledgeBaseFolder;
 use Anslet\Models\KnowledgeBaseImage;
 use Anslet\Models\KnowledgeBaseSettings;
 use Anslet\Models\Section;
-use Anslet\Support\FontAwesome;
+use Anslet\Support\ArticleEditor;
 use Anslet\Support\KnowledgeBaseImages;
 use Anslet\Support\KnowledgeBaseStorage;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
@@ -28,7 +23,7 @@ class KnowledgeBaseEditorController
 {
     public function index(Request $request, Section $section): View
     {
-        $articles = $this->editable($request, $section)->orderBy('published')->orderBy('title')->orderBy('id')
+        $articles = ArticleEditor::editable($section)->orderBy('published')->orderBy('title')->orderBy('id')
             ->simplePaginate(20, ['id', 'title', 'path', 'slug', 'published']);
 
         return view('anslet::knowledge-base.manage', [
@@ -40,7 +35,7 @@ class KnowledgeBaseEditorController
 
     public function edit(Request $request, Section $section, ?string $article = null): View
     {
-        $articles = $this->editable($request, $section);
+        $articles = ArticleEditor::editable($section);
         $page = $article ? $articles->findOrFail($article) : null;
 
         return view('anslet::knowledge-base.edit', [
@@ -55,7 +50,7 @@ class KnowledgeBaseEditorController
     /** @throws Throwable */
     public function upload(Request $request, Section $section): JsonResponse
     {
-        $this->editable($request, $section);
+        ArticleEditor::editable($section);
         $request->validate([
             'image' => ['bail', 'required', 'file', 'max:1024', 'mimetypes:image/jpeg,image/png,image/webp',
                 'dimensions:max_width=2048,max_height=2048'],
@@ -75,7 +70,7 @@ class KnowledgeBaseEditorController
                 && KnowledgeBaseSettings::canWrite($section, $user), 404);
         } elseif (! KnowledgeBaseArticle::published()->where('section_id', $section->id)->whereKey($file->article_id)->exists()) {
             abort_unless(KnowledgeBaseSettings::canWrite($section, $user)
-                && $this->editable($request, $section)->whereKey($file->article_id)->exists(), 404);
+                && ArticleEditor::editable($section)->whereKey($file->article_id)->exists(), 404);
         }
 
         return response(KnowledgeBaseStorage::readImage($file), 200, [
@@ -89,7 +84,7 @@ class KnowledgeBaseEditorController
     public function save(Request $request, Section $section, ?string $article = null): RedirectResponse|Response
     {
         try {
-            $page = $this->persist($request, $section, $article);
+            $page = ArticleEditor::save($section, $article, $request->all());
         } catch (ValidationException $exception) {
             if ($request->expectsJson() || ! KnowledgeBaseStorage::usesDisk()) {
                 throw $exception;
@@ -108,66 +103,12 @@ class KnowledgeBaseEditorController
     }
 
     /** @throws Throwable */
-    private function persist(Request $request, Section $section, ?string $article): KnowledgeBaseArticle
-    {
-        return DB::transaction(function () use ($request, $section, $article) {
-            $section = Section::query()->lockForUpdate()->findOrFail($section->id);
-            $articles = $this->editable($request, $section);
-            $page = $article ? $articles->lockForUpdate()->findOrFail($article) : null;
-            $data = $request->validate([
-                'title' => ['required', 'string', 'max:255'],
-                'markdown' => ['required', 'string', 'max:200000'],
-                'published' => ['required', 'boolean'],
-                'intro' => ['nullable', 'string', 'max:500'],
-                'category' => ['nullable', 'string', 'max:100'],
-                ...FontAwesome::rules(),
-                'tags' => ['nullable', 'string', 'max:500'],
-                'folder' => ['nullable', 'string', 'max:200', 'regex:~^[a-z0-9]+(?:[-/][a-z0-9]+)*$~D'],
-                'overview' => ['sometimes', 'boolean'],
-            ], [
-                'title.required' => 'Enter an article title.',
-                'markdown.required' => 'Write the article body before saving.',
-                'folder.regex' => 'Use lowercase words separated by hyphens or forward slashes for the folder.',
-            ]);
-
-            $page ??= $this->newArticle($request, $section, $data);
-            $wasPublished = $page->published;
-            $page->title = $data['title'];
-            $page->category = $data['category'] ?? null;
-            $page->icon = $data['icon'] ?? null;
-            $page->icon_color = $data['icon_color'] ?? null;
-            $page->tags = collect(explode(',', $data['tags'] ?? ''))->map(fn ($tag) => Str::squish($tag))
-                ->filter(fn ($tag) => $tag !== '')->unique()->values()->all();
-            $page->published = (bool) $data['published'];
-            if ($page->published) {
-                $page->publish_date ??= today();
-                KnowledgeBaseFolder::ensurePath($section->id, $page->folderPath());
-            }
-
-            KnowledgeBaseImages::sync($page, (string) $request->user()->getAuthIdentifier(), $data['markdown']);
-            KnowledgeBaseStorage::write($page, $data['markdown'], $data['intro'] ?? null);
-            $page->saveQuietly();
-            if ($page->storage_path !== null && ($page->published || $wasPublished)) {
-                DB::afterCommit(function () use ($page) {
-                    if ($page->published) {
-                        $page->searchable();
-                    } else {
-                        $page->unsearchable();
-                    }
-                });
-            }
-
-            return $page;
-        });
-    }
-
-    /** @throws Throwable */
     public function destroy(Request $request, Section $section, string $article): RedirectResponse
     {
         DB::transaction(function () use ($request, $section, $article) {
             $section = Section::query()->lockForUpdate()->findOrFail($section->id);
             abort_unless(EnsureAdmin::allowed($request->user()), 403);
-            $page = $this->editable($request, $section)->lockForUpdate()->findOrFail($article);
+            $page = ArticleEditor::editable($section)->lockForUpdate()->findOrFail($article);
             KnowledgeBaseImages::removeUnused($page);
             KnowledgeBaseStorage::retire($page);
             $page->deleteQuietly();
@@ -177,47 +118,5 @@ class KnowledgeBaseEditorController
         });
 
         return to_route('anslet.articles.index', $section)->with('anslet.article', 'Article deleted.');
-    }
-
-    /** @return Builder<KnowledgeBaseArticle> */
-    private function editable(Request $request, Section $section): Builder
-    {
-        abort_unless($section->type->usesArticles(), 404);
-        $user = $request->user();
-        abort_unless(EnsureCanViewSection::allowed($section) && KnowledgeBaseSettings::canWrite($section, $user), 403);
-
-        return KnowledgeBaseArticle::query()->where('section_id', $section->id)
-            ->when(! EnsureAdmin::allowed($user), fn ($query) => $query->where('created_by', (string) $user->getAuthIdentifier()));
-    }
-
-    /** @throws ValidationException */
-    private function newArticle(Request $request, Section $section, array $data): KnowledgeBaseArticle
-    {
-        $folder = $data['folder'] ?? '';
-        $folderId = KnowledgeBaseArticle::documentId($section->id, $folder);
-        $overview = $request->boolean('overview');
-        abort_if($overview && ! EnsureAdmin::allowed($request->user()), 403);
-
-        $slug = $overview ? null : Str::substr(Str::slug($data['title']), 0, 240);
-        if ($slug === '' || $slug === 'index') {
-            $slug = 'article';
-        }
-        $path = ($folder === '' ? '' : $folder.'/').($slug ?? 'index').'.md';
-        $id = KnowledgeBaseArticle::documentId($section->id, $path);
-        if (KnowledgeBaseArticle::query()->whereKey($id)->orWhere(fn ($query) => $query
-            ->where('folder_id', $folderId)->where('slug', $slug))->exists()) {
-            throw ValidationException::withMessages(['title' => $overview
-                ? 'This folder already has an overview.'
-                : 'An article with this URL already exists. Choose a different title or folder.']);
-        }
-
-        $user = $request->user();
-        $owner = (string) $user->getAuthIdentifier();
-        $byline = $user instanceof Model && (ctype_digit($owner) || Str::isUuid($owner) || Str::isUlid($owner));
-
-        return (new KnowledgeBaseArticle)->forceFill([
-            'id' => $id, 'section_id' => $section->id, 'folder_id' => $folderId, 'slug' => $slug,
-            'path' => $path, 'created_by' => $owner, 'author' => $byline ? $owner : null,
-        ]);
     }
 }
