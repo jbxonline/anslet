@@ -3,11 +3,13 @@
 namespace Anslet\Models;
 
 use Anslet\Enums\TicketRole;
+use Anslet\TicketEmail\Notice;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * @property int $id
@@ -90,6 +92,18 @@ class Ticket extends Model
     public function canParticipate(TicketRole $role, string $userId): bool
     {
         return $role === TicketRole::Poster ? $this->poster_id === $userId : $this->assignee_id === $userId;
+    }
+
+    /** The caller must lock the section and visible ticket first. */
+    public function reply(Section $section, TicketRole $role, string $userId, mixed $message): void
+    {
+        abort_if($this->closed_at !== null, 409);
+        abort_unless($this->canParticipate($role, $userId), 403);
+        Validator::validate(['message' => $message], ['message' => TicketMessage::bodyRules()]);
+        $this->appendMessage($message, $userId);
+        if ($role !== TicketRole::Poster) {
+            Notice::Reply->queue($this, $section->ticketSettings);
+        }
     }
 
     public static function readBy(string $userId): Closure

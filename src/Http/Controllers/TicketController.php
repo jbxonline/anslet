@@ -135,13 +135,7 @@ class TicketController
     public function reply(Request $request, Section $section, string $ticket): RedirectResponse
     {
         return $this->change($request, $section, $ticket, function (Ticket $ticket, TicketRole $role, string $userId, Section $section) use ($request) {
-            abort_if($ticket->closed_at !== null, 409);
-            abort_unless($ticket->canParticipate($role, $userId), 403);
-            $input = $request->validate(['message' => TicketMessage::bodyRules()]);
-            $ticket->appendMessage($input['message'], $userId);
-            if ($role !== TicketRole::Poster) {
-                Notice::Reply->queue($ticket, $section->ticketSettings);
-            }
+            $ticket->reply($section, $role, $userId, $request->input('message'));
         });
     }
 
