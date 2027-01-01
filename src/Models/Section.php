@@ -118,6 +118,12 @@ class Section extends Model
         return $this->hasOne(ChannelSettings::class);
     }
 
+    /** @return HasMany<IncomingWebhook, $this> */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(IncomingWebhook::class);
+    }
+
     public function hasChat(): bool
     {
         return $this->type === SectionType::Channel && ($this->channelSettings->posting !== 'nobody' || $this->chatMessages()->exists());
@@ -135,7 +141,7 @@ class Section extends Model
             SectionType::Faq => $this->faqs()->exists(),
             SectionType::Forum => $this->topics()->exists(),
             SectionType::SupportTickets => $this->tickets()->exists(),
-            SectionType::Channel => $this->posts()->exists(),
+            SectionType::Channel => $this->posts()->exists() || $this->webhooks()->exists(),
             SectionType::KnowledgeBase, SectionType::Documentation => KnowledgeBaseArticle::query()->where('section_id', $this->id)->exists(),
             default => false,
         };

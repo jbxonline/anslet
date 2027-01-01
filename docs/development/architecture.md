@@ -135,6 +135,24 @@ The latest 50 posts load first. Subsequent requests fetch posts by increasing en
 
 The [Anslet facade](../../src/Facades/Anslet.php) resolves the [publisher](../../src/SystemFeed.php) through Laravel's container. Publishing is synchronous and independent of the web session. The publisher verifies the enabled publishing key under lock. The optional event ID is unique within the channel. Reader routes scope each thread to the authorised channel. Each reaction is unique per entry, emoji and user.
 
+### Incoming webhooks
+
+[Create a URL](../../README.md#incoming-webhooks) in the dashboard. The stateless POST route is `anslet.webhooks.slack`, normally `/anslet/hooks/slack/{token}`. It follows `anslet.base_url`. The per-section prefix, slug and publishing key can change independently. Dashboard routes require the normal administrator session and CSRF protection. Section type changes require revoking any remaining webhooks as well as clearing the channel history.
+
+The [receiver](../../src/Http/Controllers/SlackWebhookController.php) looks up the SHA-256 digest of a random 32-byte token. [SystemFeed](../../src/SystemFeed.php) locks the original section, checks that it still accepts system messages and rechecks the webhook ID and digest under lock. A successful transaction records the last use and stores the sender name, icon and colour on the new feed entry. It uses the same live delivery and unread counts as other system posts. Rolling back the migration deletes the webhook credentials and sender details while preserving posts.
+
+[SlackMessage](../../src/Support/SlackMessage.php) prefers supported blocks over fallback text and includes legacy attachment titles, links, fields, actions and footers. It handles headers, sections, dividers, context, basic rich text, Markdown, image descriptions and URL buttons. Layouts and styles are approximate. Unsupported blocks are skipped. Images and callbacks are never fetched. Requests containing `thread_ts` are rejected to avoid posting a reply as a new message.
+
+| HTTP status | Plain text | Meaning |
+| --- | --- | --- |
+| 200 | `ok` | The update was saved. |
+| 400 | `invalid_payload`, `no_text`, `msg_too_long` or `too_many_attachments` | Check the JSON, supported content, 5,000-character limit after conversion and maximum of 100 attachments. |
+| 404 | `no_service` | The URL is unknown, revoked, replaced or paused. |
+| 413 | `invalid_payload` | The request body exceeds 256 KiB. |
+| 429 | `rate_limited` | Wait the number of seconds in `Retry-After`. Each webhook allows 60 requests per minute. Unknown tokens share a limit by IP address. |
+
+Use a shared Laravel cache across web servers for consistent rate limits and enforce the request size limit at the edge.
+
 ### Live delivery
 
 [Live channels](../../README.md#live-channels) are opt-in. The host supplies a Laravel broadcast connection. [Realtime](../../src/Support/Realtime.php) selects public Echo settings from the default connection at request time. The packaged client uses these settings even when the host builds assets before deployment. Only the host needs provider credentials.

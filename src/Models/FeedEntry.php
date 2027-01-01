@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property ?ChatMessage $chatMessage
  * @property string $message
  * @property ?string $event_id
+ * @property array<string, string|null>|null $webhook_sender
  * @property Carbon $created_at
  */
 class FeedEntry extends Model
@@ -26,6 +27,11 @@ class FeedEntry extends Model
     protected $table = 'anslet_feed_entries';
 
     protected $fillable = ['message', 'event_id'];
+
+    protected function casts(): array
+    {
+        return ['webhook_sender' => 'array'];
+    }
 
     protected static function booted(): void
     {

@@ -357,6 +357,8 @@ For staff announcements, choose **Admins and selected roles** and select Staff. 
 
 Members and the app share a chronological timeline. **Updates only** filters a mixed channel to app posts. **All messages** returns to the conversation. Open a thread to discuss a single post. The sidebar hides inaccessible channels, marks private channels with a lock and totals unread posts when collapsed. Opening the filtered view leaves unread member messages alone.
 
+Send updates from [Laravel application code](#publish-system-updates) or give another app a [Slack-compatible incoming webhook](#incoming-webhooks).
+
 Messages support Markdown, including lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files. Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The latest 50 posts load first. Choose **Older messages** to read back and **Latest** to return. By default, the latest page checks for posts every five seconds while visible. Hosts can [enable live channels](#live-channels). Without JavaScript, use **Send** and refresh to see replies.
 
 **Upgrading existing installations.** Run `php artisan migrate` with channel writes paused. Existing Chat and System feed sections become channels with the same IDs, URLs, audiences, history, mentions, thread links and publishing keys. Chats retain signed-in posting. Feeds retain app-only posting and their individual interaction settings. Update host code that checks `SectionType::Chat` or `SectionType::SystemFeed` to use `SectionType::Channel`. If host gates distinguish those groups, use the section ID or slug to keep the distinction. The migration blocks rollback when an older version cannot represent the current settings or history.
@@ -421,6 +423,30 @@ Anslet::alert('product-updates', "## New export tools\n\nYou can now export **mo
 Alerts and threaded replies support Markdown up to 5,000 characters. Use headings, emphasis, lists, links and code blocks. Anslet displays raw HTML as text and shows image descriptions without loading remote images. Existing messages render as Markdown on the next page load.
 
 The method saves and returns a feed entry. Each call creates a new update. For retries, pass a stable third argument such as `eventId: 'release-42'`. Reusing that ID in the same channel returns the original entry. An unknown or disabled key raises `ModelNotFoundException`. Invalid input raises `ValidationException`.
+
+### Incoming webhooks
+
+Use another app’s [Slack incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/) option to post directly to an Anslet channel. The app must accept a custom webhook URL. No Slack account, separate token or queue worker is required.
+
+1. Run `php artisan migrate` after upgrading. Make sure the sending app can reach your Anslet installation over HTTPS.
+2. As an administrator, open **Channel settings**. Check the audience, enable **Accept system messages**, enter a publishing key such as `deployments` and save. The key is for [Laravel callers](#publish-system-updates). Keep it out of the sending app.
+3. Reopen the settings and choose **Incoming webhooks**. Enter a sender name, choose an icon and colour, then select **Create webhook**.
+4. **Copy the URL now** and paste it into the app’s Slack webhook URL field. Anslet shows it once. Each URL grants permission to post to one channel. Give each app its own URL.
+5. Send a test notification and check the channel. The **Connected apps** list shows when Anslet last accepted a message from each app.
+
+To send a test notification with curl, set `ANSLET_WEBHOOK_URL` to the copied URL in your local shell.
+
+```bash
+curl --fail-with-body "$ANSLET_WEBHOOK_URL" \
+  -H 'Content-Type: application/json' \
+  --data '{"text":"*Deployment succeeded* · <https://example.test/releases/42|View release>"}'
+```
+
+A successful POST returns HTTP 200 with plain text `ok`. Each accepted POST creates a new update, including retries. Readers can use threads and reactions if the channel allows them. Webhook mentions never send notifications.
+
+**Manage access.** Select **Manage** beside an app to edit its name or icon, regenerate a lost URL or revoke the connection. A replacement immediately invalidates the old URL. Turning off **Accept system messages** pauses every webhook and Laravel alert for that channel. Turning it back on restores unrevoked URLs. Earlier posts keep their original sender details.
+
+**Compatibility.** Anslet accepts JSON and form-encoded `payload` JSON. It converts Slack text formatting, legacy attachments, common Block Kit blocks and linked buttons to Markdown. It ignores sender and channel overrides. OAuth installs, Slack bot tokens, `chat.postMessage`, Slack thread IDs and interactive callbacks are outside this integration. See the [request limits and responses](docs/development/architecture.md#incoming-webhooks) and [secret handling guidance](docs/compliance/README.md#incoming-webhooks).
 
 ### Manage roles
 

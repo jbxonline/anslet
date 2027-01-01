@@ -36,6 +36,7 @@ Section deletion remains outside this milestone.
 2. Exchange messages between two accounts. Publish with `Anslet::alert()` and retry with the same event ID. Confirm that only one update appears.
 3. Check unread counts, filtering, live delivery, threads and older messages. Revoke viewing and posting roles separately with a draft open.
 4. Enable [live channels](../../README.md#live-channels) and check typing, optional presence and recovery from a dropped WebSocket connection.
+5. Create two [incoming webhooks](../../README.md#incoming-webhooks). Test a Slack notification, regenerate one URL and revoke the other. Verify that the previous URLs stop working and earlier posts remain visible.
 
 ## Support tickets
 

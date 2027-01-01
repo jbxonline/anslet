@@ -47,6 +47,14 @@
         </label>
         <x-anslet::form-error :name="'channel.'.$option" />
         @if ($option === 'allow_system')
+            <p class="hint">
+                @if ($channel)
+                    <a href="{{ route('anslet.webhooks.index', $section) }}">Incoming webhooks</a> let other apps post Slack notifications here.
+                    {{ $channel->allow_system ? 'Turning this off pauses all webhooks.' : 'Save with system messages enabled before creating a webhook.' }}
+                @else
+                    Enable system messages to use incoming webhooks. You can add them after saving the channel.
+                @endif
+            </p>
             <div class="publishing-key">
                 <label for="publishing-key">Publishing key</label>
                 <input type="text" id="publishing-key" name="channel[publishing_key]" maxlength="255"
@@ -85,7 +93,7 @@
             presets.hidden = false;
             presets.addEventListener('click', event => {
                 const button = event.target.closest('button');
-                if (!button) return;
+                if (!(button instanceof HTMLButtonElement)) return;
                 const preset = button.dataset;
                 document.getElementById('channel-posting').value = preset.posting;
                 for (const option of ['system', 'reactions', 'replies']) {

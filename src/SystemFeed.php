@@ -5,6 +5,7 @@ namespace Anslet;
 use Anslet\Enums\SectionType;
 use Anslet\Models\ChannelSettings;
 use Anslet\Models\FeedEntry;
+use Anslet\Models\IncomingWebhook;
 use Anslet\Models\Section;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -12,6 +13,28 @@ use Throwable;
 
 class SystemFeed
 {
+    /** @throws Throwable */
+    public function fromWebhook(IncomingWebhook $webhook, string $message): FeedEntry
+    {
+        Validator::make(compact('message'), ['message' => FeedEntry::MESSAGE_RULES])->validate();
+
+        return DB::transaction(function () use ($webhook, $message) {
+            // Bind to the original section even if an admin moves its publishing key.
+            $section = Section::query()->where('type', SectionType::Channel)->lockForUpdate()->findOrFail($webhook->section_id);
+            $section->channelSettings()->where('allow_system', true)->lockForUpdate()->firstOrFail();
+            /** @var IncomingWebhook $sender */
+            $sender = $section->webhooks()->where('token_hash', $webhook->token_hash)->lockForUpdate()->findOrFail($webhook->id);
+
+            $entry = new FeedEntry(compact('message'));
+            $entry->webhook_sender = $sender->only(['name', 'icon', 'icon_color']);
+            $section->posts()->save($entry);
+            $sender->last_used_at = now();
+            $sender->save();
+
+            return $entry;
+        }, 5);
+    }
+
     /** @throws Throwable */
     public function alert(string $channel, string $message, ?string $eventId = null): FeedEntry
     {

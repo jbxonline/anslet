@@ -68,6 +68,12 @@ Choose the destination of each [alert](../../README.md#publish-system-updates) i
 
 Include `anslet_feed_entries`, `anslet_feed_replies` and `anslet_feed_reactions` in retention and deletion procedures. Entries can include a host event ID. Replies and reactions store the authenticated user's identifier. Turning off interactions preserves the records.
 
+### Incoming webhooks
+
+Treat the entire [incoming webhook URL](../../README.md#incoming-webhooks) as a secret. Anyone with it can publish as the configured sender to that channel. It provides no read access. Require HTTPS, redact the token path in access logs, error reports and monitoring, and regenerate the URL if exposed. Review the channel audience before sending sensitive operational details.
+
+`anslet_incoming_webhooks` stores the channel, sender details, token digest and timestamps. Anslet passes the new secret through the administrator’s session in encrypted form for a single display. Each accepted post stores the converted message and a copy of the sender name, icon and colour in `anslet_feed_entries`. Revoking the webhook removes the connection and keeps previous posts. Include those entries in retention and deletion procedures.
+
 ## FAQ visibility
 
 Administrators can read drafts and manage all FAQ sections. Answers are stored as Markdown. Render them with `formattedAnswer()` on host pages. The [published view](../../README.md#display-published-faqs) checks access. Hosts using the relationship directly must authorise the reader first. Keep customer details out of shared answers. When caching a host page, invalidate it after edits, unpublishing and deletion so readers see the current version.

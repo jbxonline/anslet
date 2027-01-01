@@ -5,7 +5,7 @@
 @php
     $branding ??= Branding::current();
     $current = request()->route('section');
-    $navigation = $current instanceof Section && !request()->routeIs('anslet.sections.edit')
+    $navigation = $current instanceof Section && !request()->routeIs('anslet.sections.edit', 'anslet.webhooks.*')
         ? $current->navigation : SectionNavigation::Full;
 @endphp
 <!doctype html>

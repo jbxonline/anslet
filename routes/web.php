@@ -7,6 +7,7 @@ use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\ForumController;
 use Anslet\Http\Controllers\ForumMessageController;
 use Anslet\Http\Controllers\IconAssetController;
+use Anslet\Http\Controllers\IncomingWebhookController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
 use Anslet\Http\Controllers\KnowledgeBaseEditorController;
 use Anslet\Http\Controllers\McpAuthorizationController;
@@ -19,6 +20,7 @@ use Anslet\Http\Controllers\RoleController;
 use Anslet\Http\Controllers\RoleUserController;
 use Anslet\Http\Controllers\SectionController;
 use Anslet\Http\Controllers\SettingsController;
+use Anslet\Http\Controllers\SlackWebhookController;
 use Anslet\Http\Controllers\TicketController;
 use Anslet\Http\Controllers\TicketEmailController;
 use Anslet\Http\Middleware\AuthenticateMcp;
@@ -55,6 +57,10 @@ Route::middleware(EnsureMcpEnabled::class)->group(function () {
 Route::post(Section::urlPrefix().'api/tickets/inbound', TicketEmailController::class)
     ->name('anslet.tickets.inbound');
 
+// The secret in the URL is the only credential. No browser session or CSRF middleware.
+Route::post(Section::urlPrefix().'hooks/slack/{token}', SlackWebhookController::class)
+    ->where('token', '[a-f0-9]{64}')->name('anslet.webhooks.slack');
+
 Route::middleware(['web', 'auth', EnsureAdmin::class])
     ->prefix(config('anslet.dashboard.path'))
     ->name('anslet.')
@@ -72,6 +78,11 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
         });
         Route::put('sections/order', [SectionController::class, 'reorder'])->name('sections.reorder');
         Route::resource('sections', SectionController::class)->only('store', 'edit', 'update');
+
+        Route::prefix('sections/{section}')->scopeBindings()->group(function () {
+            Route::resource('webhooks', IncomingWebhookController::class)->except('show', 'create');
+            Route::post('webhooks/{webhook}/regenerate', [IncomingWebhookController::class, 'regenerate'])->name('webhooks.regenerate');
+        });
 
         Route::get('sections/{section}/knowledge-base/{path?}', [KnowledgeBaseController::class, 'redirect'])
             ->where('path', '.+')->name('knowledge-base.index');

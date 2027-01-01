@@ -23,6 +23,7 @@ Anslet is a business support platform for SaaS teams, distributed as a Laravel p
 | Send ticket updates and receive customer replies | [Ticket email](development/ticket-email.md) |
 | Enable live messages, typing and presence on Laravel Cloud | [Live channels](../README.md#live-channels) |
 | Send application alerts to a channel | [System updates](../README.md#publish-system-updates) |
+| Receive notifications from apps that support Slack webhooks | [Incoming webhooks](../README.md#incoming-webhooks) |
 | Publish guides and choose article storage | [Knowledge bases and documentation](development/knowledge-base.md) |
 | Style dropdowns and show form errors | [Style guide](styleguide/README.md) |
 | Decide who can see support data | [Access and privacy](compliance/README.md) |
