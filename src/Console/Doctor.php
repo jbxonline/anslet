@@ -4,6 +4,8 @@ namespace Anslet\Console;
 
 use Anslet\Http\Controllers\EditorAssetController;
 use Anslet\Http\Controllers\RealtimeController;
+use Anslet\Mcp\OAuth\Endpoint;
+use Anslet\Models\McpConnection;
 use Anslet\Models\Section;
 use Anslet\Roles\RoleUsers;
 use Anslet\Support\HostLayouts;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Mcp\Server\McpServiceProvider;
 use Spatie\Permission\Traits\HasRoles;
 use Throwable;
 
@@ -73,6 +76,14 @@ class Doctor extends Command
         $this->check('Editor assets', 'available',
             'Reinstall the package with resources/dist/editor.js and editor.css, or run npm run build in a source checkout.',
             fn () => $this->assetAvailable(EditorAssetController::ASSET.'js') && $this->assetAvailable(EditorAssetController::ASSET.'css'));
+
+        if (config('anslet.mcp.enabled') === true) {
+            $this->check('Agent connections', 'configured',
+                'Check the HTTPS APP_URL, Laravel MCP discovery, the default guard and its user provider, then run php artisan migrate.',
+                fn () => app()->getProvider(McpServiceProvider::class) && McpConnection::provider()
+                    && Endpoint::allows(config('app.url')) && Schema::hasTable('anslet_mcp_clients')
+                    && Schema::hasColumns('anslet_mcp_connections', ['client_id', 'refresh_hash', 'access_expires_at']), warning: true);
+        }
 
         if (config('anslet.ticket_email.enabled')) {
             $this->check('Ticket email', 'configured',

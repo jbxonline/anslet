@@ -8,6 +8,8 @@ use Anslet\Console\IndexKnowledgeBase;
 use Anslet\Http\RootRedirect;
 use Anslet\Http\SectionRoutes;
 use Anslet\Models\KnowledgeBaseArticle;
+use Anslet\Models\McpClient;
+use Anslet\Models\McpConnection;
 use Anslet\Roles\CustomRoleDriver;
 use Anslet\Roles\RoleDriver;
 use Anslet\Roles\SpatieRoleDriver;
@@ -44,6 +46,9 @@ class AnsletServiceProvider extends ServiceProvider
             $this->commands([Doctor::class, IndexKnowledgeBase::class, CloseInactiveTickets::class]);
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
                 $schedule->command('anslet:tickets:close-inactive')->everyFiveMinutes();
+                if (config('anslet.mcp.enabled') === true) {
+                    $schedule->command('model:prune', ['--model' => [McpConnection::class, McpClient::class]])->daily();
+                }
             });
 
             $this->publishes([

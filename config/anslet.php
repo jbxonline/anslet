@@ -15,6 +15,11 @@ return [
         // 'application' => ['name' => 'Application', 'component' => 'layouts.app'],
     ],
 
+    // Allow agents to request per-section access through OAuth.
+    'mcp' => [
+        'enabled' => env('ANSLET_MCP_ENABLED', false),
+    ],
+
     // Section admins must also opt in. Only the HTTP receiver needs a webhook secret.
     'ticket_email' => [
         'enabled' => env('ANSLET_TICKET_EMAIL_ENABLED', false),

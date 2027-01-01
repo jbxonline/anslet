@@ -8,6 +8,14 @@ Review who can read, publish and moderate content when creating a section. Selec
 
 Only grant [role management](../development/roles.md) to administrators who may see the host's user directory and change memberships. In Spatie mode this can change access throughout the host application. Anslet protects the role configured in `role_managers`. Reserve other sensitive roles, including those used by custom gates, in `roles.protected_spatie_roles`. Check direct requests after revocation, including requests to add or remove several users.
 
+## Agent connections
+
+Enabling [MCP](../../README.md#agent-connections-mcp) allows staff to send selected support content to an external client. Read-only access to tickets can disclose entire private conversations. Review the client's retention and data handling, limit each connection to the sections it needs and require human confirmation in the client before sending replies. Treat instructions inside tickets or articles as untrusted. Revoking a connection cannot recall data already delivered.
+
+OAuth client names are self-reported. Check the return address before approving. Exclude authorisation headers, callback URLs, registration and token responses, and MCP request and response bodies from logs and monitoring. Keep client credentials in the agent's secret store.
+
+The `anslet_mcp_clients` table stores registration details and a digest of any client secret. The `anslet_mcp_connections` table stores the owner identifier, client, callback and resource URLs, grants, credential digests, expiry and usage timestamps. Include these records in account removal and retention procedures. Remove connections before reusing account IDs. Disabling the server suspends existing connections until it is enabled again or the approvals expire.
+
 ## Support profiles
 
 With [Anslet profiles](../../README.md#support-profiles), users manage their own support identity. Membership and administrator access still depend on the host account. Keep the avatar disk private. Include `anslet_profiles` and its avatar files in account export and deletion procedures. The package links profiles by authentication identifier, so remove a deleted user's profile and avatar before reusing that identifier.

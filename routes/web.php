@@ -9,6 +9,9 @@ use Anslet\Http\Controllers\ForumMessageController;
 use Anslet\Http\Controllers\IconAssetController;
 use Anslet\Http\Controllers\KnowledgeBaseController;
 use Anslet\Http\Controllers\KnowledgeBaseEditorController;
+use Anslet\Http\Controllers\McpAuthorizationController;
+use Anslet\Http\Controllers\McpConnectionController;
+use Anslet\Http\Controllers\McpOAuthController;
 use Anslet\Http\Controllers\MentionController;
 use Anslet\Http\Controllers\ProfileController;
 use Anslet\Http\Controllers\RealtimeController;
@@ -18,13 +21,35 @@ use Anslet\Http\Controllers\SectionController;
 use Anslet\Http\Controllers\SettingsController;
 use Anslet\Http\Controllers\TicketController;
 use Anslet\Http\Controllers\TicketEmailController;
+use Anslet\Http\Middleware\AuthenticateMcp;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Http\Middleware\EnsureFaqSection;
 use Anslet\Http\Middleware\EnsureForum;
+use Anslet\Http\Middleware\EnsureMcpEnabled;
+use Anslet\Mcp\AnsletServer;
 use Anslet\Models\Section;
 use Illuminate\Support\Facades\Route;
+use Laravel\Mcp\Facades\Mcp;
+use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
+
+Route::middleware(EnsureMcpEnabled::class)->group(function () {
+    $path = Section::urlPrefix().'api/mcp';
+    Mcp::web($path, AnsletServer::class)
+        ->withoutMiddleware(AddWwwAuthenticateHeader::class)
+        ->middleware([AuthenticateMcp::class, 'throttle:120,1,anslet-mcp'])->name('anslet.mcp');
+
+    // Keep discovery specific to this resource so the host can run its own OAuth server too.
+    Route::get('/.well-known/oauth-protected-resource'.$path, [McpOAuthController::class, 'resource'])->name('anslet.mcp.resource');
+    Route::get('/.well-known/oauth-authorization-server'.$path, [McpOAuthController::class, 'metadata'])->name('anslet.mcp.metadata');
+    Route::post($path.'/register', [McpOAuthController::class, 'register'])->middleware('throttle:10,1,anslet-register')->name('anslet.mcp.register');
+    Route::post($path.'/token', [McpOAuthController::class, 'token'])->middleware('throttle:60,1,anslet-token')->name('anslet.mcp.token');
+    Route::middleware(['web', 'auth'])->group(function () use ($path) {
+        Route::get($path.'/authorize', [McpAuthorizationController::class, 'show'])->name('anslet.mcp.authorize');
+        Route::post($path.'/authorize', [McpAuthorizationController::class, 'decide'])->name('anslet.mcp.decide');
+    });
+});
 
 // Signed, stateless delivery. Never use the browser session for mail authentication.
 Route::post(Section::urlPrefix().'api/tickets/inbound', TicketEmailController::class)
@@ -67,6 +92,9 @@ Route::middleware('web')
             ->whereUuid('logo')->name('branding.logo');
 
         Route::middleware('auth')->group(function () {
+            Route::get('account/agents', [McpConnectionController::class, 'index'])->name('agents.index');
+            Route::delete('account/agents/{connection}', [McpConnectionController::class, 'destroy'])
+                ->whereNumber('connection')->name('agents.destroy');
             Route::get('account/assets/realtime.js', [RealtimeController::class, 'script'])->name('realtime.script');
             Route::post('account/realtime/auth', [RealtimeController::class, 'authorize'])->name('realtime.auth');
             Route::get('account/realtime/unread', [RealtimeController::class, 'unread'])->name('realtime.unread');

@@ -35,7 +35,7 @@ After installation or an upgrade, run the following command from your Laravel ap
 php artisan anslet:doctor
 ```
 
-The command checks Laravel compatibility, Anslet migrations, administrator access, registered Blade layouts, knowledge base storage, the Scout engine and the bundled editor files. It also checks ticket email and live channels when enabled. A new installation warns about administrator access until you [configure an administrator](#configuration).
+The command checks Laravel compatibility, Anslet migrations, administrator access, registered Blade layouts, knowledge base storage, the Scout engine and the bundled editor files. It also checks agent connections, ticket email and live channels when enabled. A new installation warns about administrator access until you [configure an administrator](#configuration).
 
 Errors return exit code `1`. Warnings about access, layouts or optional integrations leave the exit code at `0` when there are no errors. Use `php artisan anslet:doctor --strict` to fail a deployment check on either warnings or errors.
 
@@ -127,6 +127,39 @@ By default, **Profile** opens your application's `/profile` page. The back link 
 ```
 
 Only administrators see the dashboard, [Settings](#root-redirect) and [Branding](#branding) links in the menu. Administrators who can [manage roles](#manage-roles) also see **Roles**. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+
+### Agent connections (MCP)
+
+Anslet includes an optional [Laravel MCP](https://laravel.com/docs/13.x/mcp) server. Agents connect using Streamable HTTP and [OAuth](https://modelcontextprotocol.io/specification/latest/basic/authorization). Use a client that supports dynamic client registration and PKCE with S256. The agent handles registration and credentials automatically.
+
+**Enable the server**
+
+Set `ANSLET_MCP_ENABLED=true` and set `APP_URL` to the host's public HTTPS origin. Run `php artisan migrate`, refresh cached configuration and routes, then run `php artisan anslet:doctor`. Forward the original scheme, host and `Authorization` header through any proxy. The host's login flow should return the user to Laravel's intended URL. Local development can use HTTP on localhost or a loopback IP.
+
+**Connect an agent**
+
+1. In the agent, add a remote MCP server and choose OAuth. Enter the server URL, by default `https://your-app.example/anslet/api/mcp`. It follows `base_url`. You can find it in Anslet under your avatar → **Agent connections**.
+2. Sign in to Anslet when the agent opens your browser. Check the account and return address. Anyone can register an agent name. Choose **Deny** if you don't recognise the request.
+3. Choose a lifetime of 7, 30 or 90 days and select access for each section. Every section starts at **No access**. For example, a support assistant can read the product manual and respond to tickets in Billing while having no access to a second inbox.
+4. Choose **Allow access** to return to the agent. Ask it to call `list-sections` to check the connection.
+
+| Access in a section | What the agent can do |
+| --- | --- |
+| Read only | Read published articles or FAQs. In a ticket section, read conversations you can see as staff, including the shared inbox and eligible closed history. Reading leaves unread counts alone. |
+| Write articles | Also read, create and edit drafts you manage in a knowledge base or documentation section. Authors manage their own drafts. Admins manage all drafts. Review and publish in Anslet. |
+| Respond to tickets | Also send customer-visible replies as you on open tickets assigned to you. [Ticket email](docs/development/ticket-email.md) applies. Claim or transfer tickets in Anslet. |
+
+In **Agent connections**, review what you shared, when each connection was last used and when it expires. **Revoke** stops further requests and token refreshes. To change permissions, revoke the connection and reconnect from the agent. [Review how support data is shared](docs/compliance/README.md#agent-connections) before connecting a third party.
+
+**Who can connect.** Administrators, article authors and ticket agents qualify by default when they have a supported section. A customer who can only post tickets cannot connect. To choose a different group, such as your application's moderators, define `anslet.connect-mcp` in your service provider. This replaces the eligibility check for everyone, including administrators. Section access, authorship and ticket rules still apply on every request.
+
+```php
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('anslet.connect-mcp', fn ($user) => $user->can('moderate-support'));
+```
+
+Use an ability defined by your application. The [integration guide](docs/development/architecture.md#agent-connections) covers authentication, tools and stale edits.
 
 ### Root redirect
 

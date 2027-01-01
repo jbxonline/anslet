@@ -38,6 +38,37 @@ The service provider selects the driver for the dashboard and facade. Spatie rem
 
 Pest feature tests boot Laravel through Orchestra Testbench. Exercise the optional role path with Spatie installed for development. Keep the runtime usable without it. Run Pint to check PHP style.
 
+## Agent connections
+
+The [connection page](../../README.md#agent-connections-mcp) and approval form use the host's authenticated web session and CSRF protection. The separate `anslet.mcp` route runs [AnsletServer](../../src/Mcp/AnsletServer.php) over Streamable HTTP. Laravel MCP handles protocol negotiation, origin validation and tool discovery. The server runs inside the Laravel application.
+
+**Discovery and consent**
+
+1. The unauthenticated MCP response advertises the protected resource metadata URL in `WWW-Authenticate`. Both the resource and issuer are the full MCP endpoint URL. Serve `/.well-known/oauth-protected-resource/anslet/api/mcp` and `/.well-known/oauth-authorization-server/anslet/api/mcp` through Laravel, substituting the configured Anslet prefix. These paths leave the host's root discovery documents alone.
+2. The agent registers at `/register` under the MCP endpoint. Anslet accepts HTTPS and local loopback callbacks, and supports public clients, `client_secret_basic` and `client_secret_post`. Following [RFC 7591](https://www.rfc-editor.org/rfc/rfc7591#section-2), omitted methods default to `client_secret_basic` and omitted grants to `authorization_code` alone. The registration endpoint allows 10 requests per minute. Anslet does not fetch client metadata documents.
+3. The agent opens `/authorize` in the browser with the resource URL, registered callback and S256 challenge. The host should return users to the intended URL after login. Anslet binds the request to the session and account for 10 minutes and checks the selected section permissions again on submission. The OAuth scope `mcp:use` lets the agent request a connection. The user's choices determine all section grants.
+4. [The OAuth server](../../src/Mcp/OAuth/Server.php) uses League's authorization code and refresh grants. The agent exchanges the single-use code within five minutes at `/token` using the original resource URL, callback and PKCE verifier. The endpoint accepts form data and allows 60 requests per minute. Agents that register for refresh tokens must include the same resource on refresh.
+5. Access tokens last up to an hour. Each refresh replaces both credentials under a database lock. Reuse of a spent refresh token revokes the connection. Refresh cannot extend the original approval. Changing `APP_KEY` invalidates codes and refresh tokens. Already issued access tokens can last until expiry or revocation. Changing the resource URL requires reconnecting.
+
+Run the Laravel scheduler to prune expired approvals, unredeemed codes past expiry and registrations older than 30 days with no connections. Expiry checks work independently of the scheduler.
+
+**Tool access**
+
+[AuthenticateMcp](../../src/Http/Middleware/AuthenticateMcp.php) looks up a token digest, checks expiry and reloads the owner by ID through the default guard's user provider. Use a guard with `getProvider()` and `forgetUser()`, such as Laravel's session guard. The guard, provider name, user class and exact account ID must still match. The middleware sets the owner for this request and restores the previous principal afterward. The endpoint limits authenticated accounts to 120 requests per minute.
+
+[SectionAccess](../../src/Mcp/SectionAccess.php) intersects the saved grants with the current account's permissions. An explicit `anslet.connect-mcp` gate can admit readers or exclude staff, including suspended accounts. Apply host restrictions that normally run only during browser sign-in here as well. The gate cannot make a ticket poster an agent or a reader an author. A section added later receives no access. If a role returns before expiry, the original grants can become active again.
+
+| Tool | Behaviour |
+| --- | --- |
+| `list-sections` | Returns eligible section IDs, URLs and effective grants. Pass `section_id` to every other tool. |
+| `list-articles`, `get-article` | Filter by title or fetch one article by `article_id`. Published pages return text. Editable drafts include Markdown and a revision for write connections. |
+| `save-article-draft` | Supply `title`, `markdown` and an optional new article `folder`. For edits, pass `article_id` and `revision` from `get-article`. The full title and body replace the draft, preserving its other fields. |
+| `list-faqs` | Returns published questions and sanitised answers. |
+| `list-tickets`, `get-ticket` | Choose `mine` (default), `inbox`, `closed` or the admin-only `assigned` box. Fetch a conversation by `ticket_id`. Pass `next_before_id` as `before_id` for earlier messages. |
+| `reply-to-ticket` | Supply `ticket_id`, `message` and the `revision` from the most recent page of `get-ticket`. The revision covers the audience and last message. |
+
+Paged lists return `next_page` for the next `page`. A changed draft, new message or changed ticket audience invalidates the previous revision. Fetch the item again and review changes before retrying. Both writes recheck permissions under lock. The tools cannot publish or delete articles, change ticket assignments, manage users or roles, or access forums and channels.
+
 ## Host layouts
 
 The [layout registry](../../src/Support/HostLayouts.php) resolves stable keys in the application's [layout configuration](../../README.md#host-layouts). Only the key is saved on the section. The dashboard lists components that Blade can resolve, validates the submitted key and clears it when a section changes to an unsupported type. A null or unavailable layout uses the standalone view.

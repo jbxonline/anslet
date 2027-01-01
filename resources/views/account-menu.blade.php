@@ -1,5 +1,6 @@
 @use('Anslet\Http\Middleware\EnsureAdmin')
 @use('Anslet\Http\Middleware\EnsureCanManageRoles')
+@use('Anslet\Mcp\SectionAccess')
 @use('Anslet\Support\Profile')
 @php
     $profile ??= Profile::forUser($user);
@@ -50,6 +51,14 @@
             @endforeach
         </div>
     </fieldset>
+    @if (SectionAccess::showMenu())
+        <a href="{{ route('anslet.agents.index') }}" @if (request()->routeIs('anslet.agents.*')) aria-current="page" @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 7V3m8 4V3M5 7h14v4a7 7 0 0 1-14 0zM12 18v3"/>
+            </svg>
+            Agent connections
+        </a>
+    @endif
     @if (EnsureAdmin::allowed($user))
         <a href="{{ route('anslet.dashboard') }}" @if (request()->routeIs('anslet.dashboard')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true">
