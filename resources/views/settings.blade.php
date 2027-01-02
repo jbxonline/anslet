@@ -10,9 +10,7 @@
 @section('content')
     @php($target = old('root_redirect_section_id', $settings->root_redirect_section_id))
     <div class="section-editor">
-        <div class="title">
-            <h1>Settings</h1>
-        </div>
+        @include('anslet::settings-header')
         @if ($root === null)
             <section class="panel empty">
                 <h2>Root redirect</h2>

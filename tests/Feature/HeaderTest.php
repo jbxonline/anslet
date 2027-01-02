@@ -11,7 +11,11 @@ use Illuminate\Support\Str;
 
 pest()->use(WithCustomPath::class);
 
-it('shows the signed-in account, theme choices and host links in the avatar menu', function () {
+beforeEach(function () {
+    config(['anslet.profile.driver' => 'host']);
+});
+
+it('shows the signed-in account, personal settings, display modes and host links in the avatar menu', function () {
     config(['app.name' => 'Example & Co', 'anslet.admins.emails' => ['sam@example.test']]);
     $user = new GenericUser([
         'id' => 1, 'name' => 'Sam Jones', 'email' => 'sam@example.test', 'avatar_url' => '/avatars/sam.jpg',
@@ -22,7 +26,8 @@ it('shows the signed-in account, theme choices and host links in the avatar menu
         ->assertSee('src="/avatars/sam.jpg"', false)
         ->assertSeeInOrder([
             'id="account-menu"', 'Sam Jones', 'sam@example.test', 'href="'.url('/profile').'"', 'Profile',
-            'Theme', 'Light', 'Dark', 'System', 'href="'.url('/ops/support').'"', 'Anslet Dashboard',
+            'href="'.route('anslet.personal.edit').'"', 'Settings', 'Display mode', 'Light', 'Dark', 'System',
+            'href="'.url('/ops/support').'"', 'Anslet Dashboard',
             'href="'.url('/').'"', 'Back to Example &amp; Co',
         ], false);
 

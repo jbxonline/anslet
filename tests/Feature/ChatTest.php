@@ -16,6 +16,7 @@ use Spatie\Permission\Models\Role;
 pest()->use(WithCustomPath::class);
 
 beforeEach(function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->loadLaravelMigrations();
     Schema::table('users', fn (Blueprint $table) => $table->string('handle')->nullable());
     config(['auth.providers.users.model' => User::class, 'anslet.admins.emails' => ['admin@example.test']]);
@@ -26,7 +27,7 @@ beforeEach(function () {
         'name' => 'Lee <Tester>', 'handle' => 'lee', 'email' => 'member@example.test', 'password' => 'unused',
     ]);
     $this->actingAs($this->admin);
-    $this->details = ['name' => 'General', 'slug' => 'general', 'type' => 'channel'];
+    $this->channelDetails = ['name' => 'General', 'slug' => 'general', 'type' => 'channel'];
     $this->channel = '/customer/help/general';
     $this->messages = $this->channel.'/messages';
 });
@@ -42,7 +43,7 @@ function addChat(array $settings = ['visibility' => 'public'], string $name = 'G
 it('defaults new channels to admins only and keeps the host gate for unconfigured chats', /** @throws Throwable */ function () {
     $this->get(route('anslet.dashboard'))->assertOk()->assertSeeText('Who can view this section?')
         ->assertSee('name="visibility"', false);
-    $this->post(route('anslet.sections.store'), $this->details)->assertSessionMissing('errors');
+    $this->post(route('anslet.sections.store'), $this->channelDetails)->assertSessionMissing('errors');
     $section = Section::query()->sole();
     expect($section->visibility->value)->toBe('hidden')->and($section->roles)->toBe([]);
     $this->get($this->channel)->assertSeeText('Admins only');
@@ -69,7 +70,7 @@ it('lets signed-in users exchange messages only in their chosen public channel',
     $this->get($this->channel)->assertOk()->assertSeeText('Public channel')->assertSeeText('No messages yet')
         ->assertSee('action="'.url($this->messages).'"', false)->assertDontSee('Channel settings');
     $this->get(route('anslet.sections.edit', $section))->assertForbidden();
-    $this->put(route('anslet.sections.update', $section), $this->details)->assertForbidden();
+    $this->put(route('anslet.sections.update', $section), $this->channelDetails)->assertForbidden();
     $body = "Hello <script>alert(1)</script>\nSecond line";
     $this->post($this->messages, ['message' => $body, 'user_id' => $this->admin->getKey(), 'section_id' => $other->id])
         ->assertRedirect($this->channel.'#reply');
@@ -166,7 +167,7 @@ it('checks the current Spatie guard and membership for private channels', functi
     (require __DIR__.'/../../vendor/spatie/laravel-permission/database/migrations/create_permission_tables.php.stub')->up();
     $role = Role::create(['name' => 'testers']);
     $other = Role::create(['name' => 'testers', 'guard_name' => 'api']);
-    $this->post(route('anslet.sections.store'), $this->details + [
+    $this->post(route('anslet.sections.store'), $this->channelDetails + [
         'visibility' => 'private', 'roles' => ['spatie-'.$other->id],
     ])->assertSessionHasErrors('roles');
     addChat(['visibility' => 'private', 'roles' => ['spatie-'.$role->id]]);
@@ -199,24 +200,24 @@ it('applies the host veto on public channel polls without evaluating unrelated s
 
 it('rejects invalid settings atomically, clears old settings on conversion and protects message history', function () {
     $store = route('anslet.sections.store');
-    $this->post($store, $this->details + ['visibility' => 'host', 'roles' => 'all'])
+    $this->post($store, $this->channelDetails + ['visibility' => 'host', 'roles' => 'all'])
         ->assertSessionHasErrors(['visibility', 'roles']);
     $this->assertDatabaseCount('anslet_sections', 0);
     $section = addChat();
     $update = route('anslet.sections.update', $section);
-    $this->put($update, ['name' => 'Changed', 'visibility' => 'private', 'roles' => ['custom-999']] + $this->details)
+    $this->put($update, ['name' => 'Changed', 'visibility' => 'private', 'roles' => ['custom-999']] + $this->channelDetails)
         ->assertSessionHasErrors('roles');
     expect($section->refresh()->name)->toBe('General')->and($section->visibility->value)->toBe('public');
-    $this->put($update, ['type' => 'forum'] + $this->details)->assertSessionMissing('errors');
+    $this->put($update, ['type' => 'forum'] + $this->channelDetails)->assertSessionMissing('errors');
     expect($section->refresh()->type)->toBe(SectionType::Forum);
     $this->getJson($this->messages.'?after=0')->assertNotFound();
     $this->postJson($this->messages, ['message' => 'Wrong type'])->assertNotFound();
-    $this->put($update, $this->details + ['visibility' => 'private'])->assertSessionMissing('errors');
+    $this->put($update, $this->channelDetails + ['visibility' => 'private'])->assertSessionMissing('errors');
     $context = $this->get($this->channel)->assertOk()->viewData('context');
     $this->postJson($this->messages, ['message' => 'Saved', 'context' => $context])->assertNoContent();
-    $this->put($update, ['type' => 'faq'] + $this->details)->assertSessionHasErrors('type');
+    $this->put($update, ['type' => 'faq'] + $this->channelDetails)->assertSessionHasErrors('type');
     $this->get(route('anslet.sections.edit', $section))->assertSee('name="type" disabled', false)->assertSee('visibility');
-    $this->put($update, $this->details + ['visibility' => 'public'])->assertSessionMissing('errors');
+    $this->put($update, $this->channelDetails + ['visibility' => 'public'])->assertSessionMissing('errors');
     $this->getJson($this->messages.'?after=0&context='.$context)->assertConflict();
     $this->postJson($this->messages, ['message' => 'Private draft', 'context' => $context])->assertConflict();
     $this->actingAs($this->member)->get($this->channel)->assertSeeText('Saved');

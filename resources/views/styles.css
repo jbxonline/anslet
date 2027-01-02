@@ -1,12 +1,45 @@
-:root {
-    color-scheme: light dark;
+/* Each miniature uses the same palette as the full page, independent of the current choice. */
+[data-theme] {
+    --font: system-ui, sans-serif;
     --ink: light-dark(#1c2034, #f1f2f8);
     --muted: light-dark(#62697e, #b0b6cd);
     --line: light-dark(#e1e4ec, #33384b);
-    --field-line: light-dark(#d7dbe6, #474d65);
-    --field-focus: #8791a3;
     --surface: light-dark(white, #1a1d2b);
     --subtle: light-dark(#fafbfe, #222637);
+    --navigation-surface: light-dark(#f6f7fb, #10121c);
+}
+[data-theme=ocean] { --navigation-surface: light-dark(#d5eaff, #102e49) }
+[data-theme=lilac] { --navigation-surface: light-dark(#e8dffa, #302345) }
+:is([data-theme=ocean], [data-theme=lilac]) .section-menu { --muted: light-dark(#535b70, #b0b6cd) }
+[data-theme=grove] {
+    --navigation-surface: light-dark(#cde9dc, #11372e);
+    --surface: light-dark(#f3faf6, #15251f);
+    --ink: light-dark(#193d32, #e0f5e9);
+    --muted: light-dark(#48665b, #a4c5b7);
+    --line: light-dark(#cfdfd6, #324e42);
+    --subtle: light-dark(#eaf4ee, #20352e);
+}
+[data-theme=rose] {
+    --navigation-surface: light-dark(#f8dce6, #432239);
+    --surface: light-dark(#fff7f9, #291d27);
+    --ink: light-dark(#482439, #ffe5ee);
+    --muted: light-dark(#775469, #d5afc6);
+    --line: light-dark(#ecd6de, #57374b);
+    --subtle: light-dark(#fceff4, #362532);
+}
+[data-theme=paper] {
+    --navigation-surface: light-dark(#efe1c5, #392d21);
+    --surface: light-dark(#fffaf0, #26221c);
+    --ink: light-dark(#402f20, #f9eedc);
+    --muted: light-dark(#6f5d47, #cabfae);
+    --line: light-dark(#e7d9bf, #514334);
+    --subtle: light-dark(#faf2e2, #302921);
+    --font: Georgia, 'Times New Roman', serif;
+}
+:root {
+    color-scheme: light dark;
+    --field-line: light-dark(#d7dbe6, #474d65);
+    --field-focus: #8791a3;
     --primary: light-dark(var(--primary-light), var(--primary-dark));
     --accent: light-dark(var(--accent-light), var(--accent-dark));
     --icon-color: var(--accent);
@@ -26,7 +59,7 @@ body {
     margin: 0;
     background: light-dark(#f6f7fb, #10121c);
     color: var(--ink);
-    font: 15px/1.5 system-ui, sans-serif;
+    font: 15px/1.5 var(--font);
     -webkit-font-smoothing: antialiased;
 }
 main { container: content / inline-size }
@@ -45,7 +78,7 @@ main { container: content / inline-size }
     justify-content: space-between;
     height: var(--bar-height);
     padding: 12px var(--gutter);
-    background: var(--surface);
+    background: var(--navigation-surface);
     border-bottom: 1px solid var(--line);
 }
 @media (max-width: 639px) {
@@ -507,6 +540,8 @@ button.danger:hover { background: #931934 }
 .forum-tabs { display: flex; gap: 22px }
 .forum-tabs a { display: flex; gap: 6px; align-items: center; padding: 22px 0 19px; text-decoration: none; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600 }
 .forum-tabs a:hover, .forum-tabs a[aria-current] { color: var(--accent); border-color: currentColor }
+.settings-tabs.forum-tabs { justify-content: start; gap: 24px; margin: 0; padding-inline: var(--pad); border-bottom: 1px solid var(--line) }
+.settings-tabs a { padding-block: 14px 11px }
 .forum-search-field { flex: 0 1 290px; min-width: 0 }
 .forum-search { display: flex; align-items: center; border: 1px solid var(--field-line); border-radius: 9px; background: var(--surface) }
 .forum-search:focus-within { border-color: var(--field-focus) }

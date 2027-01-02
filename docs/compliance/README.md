@@ -16,6 +16,10 @@ OAuth client names are self-reported. Check the return address before approving.
 
 The `anslet_mcp_clients` table stores registration details and a digest of any client secret. The `anslet_mcp_connections` table stores the owner identifier, client, callback and resource URLs, grants, credential digests, expiry and usage timestamps. Include these records in account removal and retention procedures. Remove connections before reusing account IDs. Disabling the server suspends existing connections until it is enabled again or the approvals expire.
 
+## Personal settings
+
+Include `anslet_user_settings` in account export and deletion procedures for both profile drivers. Each row stores the host authentication identifier and the user's [theme](../../README.md#personal-themes). Delete the row before reusing an identifier.
+
 ## Support profiles
 
 With [Anslet profiles](../../README.md#support-profiles), users manage their own support identity. Membership and administrator access still depend on the host account. Keep the avatar disk private. Include `anslet_profiles` and its avatar files in account export and deletion procedures. The package links profiles by authentication identifier, so remove a deleted user's profile and avatar before reusing that identifier.

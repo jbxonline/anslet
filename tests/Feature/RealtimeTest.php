@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Gate;
 use Pusher\Pusher;
 
 beforeEach(/** @throws Throwable */ function () {
+    config(['anslet.profile.driver' => 'host']);
     config([
         'broadcasting.default' => 'cloud',
         'broadcasting.connections.cloud' => [

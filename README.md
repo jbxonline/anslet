@@ -117,7 +117,7 @@ You can also set `--anslet-background`, `--anslet-text`, `--anslet-muted` and `-
 
 ### Account menu
 
-By default, **Profile** opens your application's `/profile` page. The back link uses your app's name from `config('app.name')` and defaults to `/`. Set a path or full URL under `header` in `config/anslet.php` to change either host link.
+With host-managed profiles, **Profile** opens your application's `/profile` page by default. With [Anslet profiles](#support-profiles), users edit their support identity in **Settings** and the separate Profile link is hidden. The back link uses your app's name from `config('app.name')` and defaults to `/`. Set a path or full URL under `header` in `config/anslet.php` to change either host link.
 
 ```php
 'header' => [
@@ -126,7 +126,17 @@ By default, **Profile** opens your application's `/profile` page. The back link 
 ],
 ```
 
-Only administrators see the dashboard, [Settings](#root-redirect) and [Branding](#branding) links in the menu. Administrators who can [manage roles](#manage-roles) also see **Roles**. Users can choose Light, Dark or System. System follows the device setting. If your app uses Flux on the same origin, both menus share the saved preference.
+Every signed-in user can open [Settings](#personal-themes). Only administrators see the **App settings** tab, the dashboard and [Branding](#branding). Administrators who can [manage roles](#manage-roles) also see **Roles**.
+
+**Display mode** controls Light, Dark or System in this browser. System follows the device setting. If your app uses Flux on the same origin, both menus share the display mode.
+
+### Personal themes
+
+Run `php artisan migrate` after upgrading and refresh cached routes. Open **Settings** from the avatar menu. Under **Your theme**, select a card to preview it, then choose **Save theme**. Choose **Default** to restore the original appearance.
+
+Ocean and Lilac change the header and navigation backgrounds. Grove and Rose also change the main panel and text colours. Paper uses warm colours and a serif font. Each theme works in light and dark mode.
+
+The theme follows your signed-in account across browsers. It applies to pages using the Anslet layout. Other accounts, guest views, [host layouts](#host-layouts) and shared branding stay unchanged.
 
 ### Agent connections (MCP)
 
@@ -163,7 +173,7 @@ Use an ability defined by your application. The [integration guide](docs/develop
 
 ### Root redirect
 
-Run `php artisan migrate` after upgrading. Open the avatar menu and choose **Settings**. Under **Root redirect**, choose where visitors go when they open your support root (`/anslet` by default), then click **Save changes**.
+Run `php artisan migrate` after upgrading. As an administrator, open the avatar menu and choose **Settings → App settings**. Under **Root redirect**, choose where visitors go when they open your support root (`/anslet` by default), then click **Save changes**.
 
 - **First available section** follows dashboard order and skips sections the visitor can’t access. This is the default.
 - **A specific section** stays selected across renames, slug changes and reordering. If the visitor can’t open it, Anslet uses their first available section.
@@ -187,7 +197,7 @@ Upload a JPG, PNG or WebP logo up to 2 MB and 4096 × 4096 pixels. The logo is s
 
 ### Support profiles
 
-If your app has no profile editor or you want a separate support identity, run `php artisan migrate` and add these settings to `config/anslet.php`.
+New installations use **Anslet** profiles by default. Run `php artisan migrate` to create the profile table. These are the defaults in `config/anslet.php`.
 
 ```php
 'profile' => [
@@ -197,9 +207,13 @@ If your app has no profile editor or you want a separate support identity, run `
 ],
 ```
 
-**Anslet** gives every signed-in user a **Profile** page at `/anslet/account/profile` under your configured `base_url`. It stores the display name and unique handle in `anslet_profiles` and uploads avatars to `anslet/avatars` on a private Laravel disk. Handles accept up to 30 ASCII letters, digits or underscores. Anslet stores `@Sam_42` as `sam_42`. Users can replace or remove their avatar. The menu and [article bylines](docs/development/knowledge-base.md#configure-authors) use the separate identity. Editing it leaves the host account unchanged.
+**Anslet** shows **Support profile** above **Your theme** in Personal settings. Enter a display name and a unique handle, optionally upload or remove an avatar, then choose **Save profile**. Profile and theme changes save independently. Older links to `/anslet/account/profile` redirect to `/anslet/account/settings` under the configured `base_url`.
 
-**Host** is the default. Your app handles editing and handle uniqueness at `header.profile_url`. Anslet reads `name` and `handle` from the signed-in user and detects the avatar URL. Map other attributes, accessors or relationships under `profile.host` as needed.
+Anslet stores the display name and handle in `anslet_profiles` and avatars in `anslet/avatars` on a private Laravel disk. Handles accept up to 30 ASCII letters, digits or underscores. Anslet stores `@Sam_42` as `sam_42`. The menu, conversations and [article bylines](docs/development/knowledge-base.md#configure-authors) use the separate identity. Switching drivers leaves both sets of profile data in place. Anslet never copies the host's details into a support profile.
+
+**Upgrading an existing site.** Anslet respects an explicit `profile.driver` and keeps existing field mappings. Sites with `profile.host` mappings and no explicit driver continue to use host profiles. If you relied on the old default without configuring a driver or any mappings, set `profile.driver` to `host` before upgrading to keep using your site's profiles.
+
+With **Host** profiles, your app handles editing and handle uniqueness at `header.profile_url`. Anslet reads `name` and `handle` from the signed-in user and detects the avatar URL. Map other attributes, accessors or relationships under `profile.host` as needed.
 
 ```php
 'profile' => [
@@ -212,7 +226,7 @@ If your app has no profile editor or you want a separate support identity, run `
 ],
 ```
 
-In both modes, signed-in users who lack a display name or handle see a prompt when they visit a forum or a channel that allows or contains member messages. **Go to profile** follows the same destination as the account menu. Saving in Anslet returns the user to the section. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
+In both modes, signed-in users who lack a display name or handle see a prompt when they visit a forum or a channel that allows or contains member messages. **Open personal settings** takes users to the Anslet editor and saving returns them to the section. With host profiles, **Go to profile** opens the configured site profile page. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
 
 To further restrict [forums](#forums) and [channels](#channels), define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums and channels stay admin-only.
 

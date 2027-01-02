@@ -20,6 +20,7 @@ pest()->use(WithCustomPath::class);
 const TEST_FORUM_DETAILS = ['name' => 'Feedback', 'slug' => 'feedback', 'type' => 'forum'];
 
 beforeEach(function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->loadLaravelMigrations();
     Schema::table('users', fn (Blueprint $table) => $table->string('handle')->nullable());
     config(['auth.providers.users.model' => User::class, 'anslet.admins.emails' => ['admin@example.test']]);
@@ -32,7 +33,7 @@ beforeEach(function () {
     $this->actingAs($this->admin);
     $this->forum = '/customer/help/feedback';
     $this->topics = $this->forum.'/topics';
-    $this->opening = ['title' => 'How do you use tags?', 'message' => 'Looking for ideas.'];
+    $this->openingPost = ['title' => 'How do you use tags?', 'message' => 'Looking for ideas.'];
 });
 
 function addForum(array $settings = ['visibility' => 'public', 'forum' => ['allow_user_topics' => 1]]): Section
@@ -47,14 +48,14 @@ it('opens public forums to guests and signed-in users, honours a host veto and k
     $section = addForum();
     Section::add('Staff only', SectionType::Channel);
     $this->actingAsGuest()->get($this->forum)->assertOk()->assertDontSeeText('New topic');
-    $this->postJson($this->topics, $this->opening)->assertUnauthorized();
+    $this->postJson($this->topics, $this->openingPost)->assertUnauthorized();
     $this->actingAs($this->member)->get('/customer/help')->assertRedirect($this->forum);
     $this->get($this->forum)->assertOk()->assertSeeText('Public forum')->assertSeeText('New topic')
         ->assertDontSeeText('Staff only')->assertDontSeeText('Anslet Dashboard');
     $this->get(route('anslet.sections.edit', $section))->assertForbidden();
     Gate::define('anslet.view-section', fn () => false);
     $this->get($this->forum)->assertForbidden();
-    $this->post($this->topics, $this->opening)->assertForbidden();
+    $this->post($this->topics, $this->openingPost)->assertForbidden();
     $this->actingAs($this->admin)->get($this->forum)->assertOk();
 });
 
@@ -73,7 +74,7 @@ it('restricts private forums, navigation, shortcuts, history and polling to curr
     $this->put(route('anslet.sections.update', $home), [
         'name' => 'Start', 'slug' => 'start', 'shortcuts' => ['section:'.$section->id],
     ])->assertSessionMissing('errors');
-    $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost)->assertSessionMissing('errors');
     $url = $this->topics.'/'.ForumTopic::query()->sole()->id;
     AnsletRoles::assign($this->member, $other);
     $this->actingAs($this->member)->get($this->forum)->assertForbidden();
@@ -88,7 +89,7 @@ it('restricts private forums, navigation, shortcuts, history and polling to curr
     foreach ([$this->forum, $this->topics.'/create', $url, $url.'/messages?after=0'] as $path) {
         $this->get($path)->assertForbidden()->assertDontSee('Looking for ideas.');
     }
-    $this->post($this->topics, $this->opening)->assertForbidden();
+    $this->post($this->topics, $this->openingPost)->assertForbidden();
     $this->post($url.'/messages', ['message' => 'Too late'])->assertForbidden();
     $this->assertDatabaseCount('anslet_forum_messages', 1);
 });
@@ -97,7 +98,7 @@ it('checks only the current forum on each chat poll and still respects the host 
     $section = addForum();
     Section::add('Other forum', SectionType::Forum);
     Section::add('Other chat', SectionType::Channel);
-    $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost)->assertSessionMissing('errors');
     $messages = route('anslet.topics.messages', [$section, ForumTopic::query()->sole()]);
     $checked = [];
     Gate::define('anslet.view-section', function ($user, Section $section) use (&$checked) {
@@ -151,7 +152,7 @@ it('saves audience changes atomically, limits empty private forums to admins and
     $this->actingAs($this->member)->get($this->forum)->assertForbidden();
     $this->actingAs($this->admin)->put($url, ['type' => 'faq'] + TEST_FORUM_DETAILS)->assertSessionMissing('errors');
     $this->assertDatabaseCount('anslet_forum_settings', 0);
-    $this->post($this->topics, $this->opening)->assertNotFound();
+    $this->post($this->topics, $this->openingPost)->assertNotFound();
     $this->put($url, TEST_FORUM_DETAILS + ['visibility' => 'public'])->assertSessionMissing('errors');
     $this->actingAs($this->member)->get($this->forum)->assertOk();
 });
@@ -170,7 +171,7 @@ it('starts a topic with its first message, escapes authors and messages and orde
     expect($first->user_id)->toBe((string) $this->member->getKey());
     $url = route('anslet.topics.show', [$section, $topic]);
     $this->get($url)->assertOk()->assertSee('Welcome <script>')->assertSee('<b>First</b>')->assertDontSee('<b>First</b>', false);
-    $this->actingAs($this->admin)->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $this->actingAs($this->admin)->post($this->topics, $this->openingPost)->assertSessionMissing('errors');
     $this->get($this->forum)->assertOk()->assertSeeTextInOrder(['How do you use tags?', 'Welcome <script>', 'Morgan Lee']);
     $this->post($url.'/messages', ['message' => 'Second reply', 'user_id' => $this->member->getKey()])->assertRedirect($url.'#reply');
     $this->member->forceFill(['name' => 'Morgan <Support>'])->save();
@@ -188,17 +189,17 @@ it('keeps creation and moderation permissions separate from replying', function 
     $section = addForum();
     $this->actingAs($this->member)->get($this->topics.'/create')->assertOk();
     foreach (['is_read_only', 'is_archived'] as $flag) {
-        $this->post($this->topics, $this->opening + [$flag => 1])->assertForbidden();
+        $this->post($this->topics, $this->openingPost + [$flag => 1])->assertForbidden();
     }
     $this->actingAs($this->admin)->put(route('anslet.sections.update', $section), TEST_FORUM_DETAILS + [
         'visibility' => 'public', 'forum' => ['allow_user_topics' => '0'],
     ])->assertSessionMissing('errors');
     $this->get($this->topics.'/create')->assertOk()->assertSeeText('Read-only')->assertSeeText('Archive topic');
-    $this->post($this->topics, $this->opening)->assertRedirect($this->topics.'/1');
+    $this->post($this->topics, $this->openingPost)->assertRedirect($this->topics.'/1');
     $url = $this->topics.'/1';
     $this->actingAs($this->member)->get($this->forum)->assertDontSeeText('New topic');
     $this->get($this->topics.'/create')->assertForbidden();
-    $this->post($this->topics, $this->opening)->assertForbidden();
+    $this->post($this->topics, $this->openingPost)->assertForbidden();
     $this->get($url)->assertOk()->assertDontSeeText('Archive topic')->assertDontSeeText('Make read-only');
     $this->patch($url, ['is_archived' => 1])->assertForbidden();
     $this->patch($url, ['is_read_only' => 1])->assertForbidden();
@@ -208,7 +209,7 @@ it('keeps creation and moderation permissions separate from replying', function 
 
 it('keeps read-only and archived history accessible and restores the previous reply policy', function () {
     $section = addForum();
-    $this->post($this->topics, $this->opening + ['is_read_only' => 1])->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost + ['is_read_only' => 1])->assertSessionMissing('errors');
     $url = $this->topics.'/'.ForumTopic::query()->sole()->id;
     $this->get($this->forum)->assertSeeText('Read-only');
     $this->get($url)->assertSeeText('Allow replies')->assertDontSee('id="reply"', false);
@@ -219,8 +220,8 @@ it('keeps read-only and archived history accessible and restores the previous re
     $this->get($url)->assertSeeText('Restore topic');
     $this->put(route('anslet.sections.update', $section), ['type' => 'channel'] + TEST_FORUM_DETAILS)->assertSessionHasErrors('type');
     $this->get(route('anslet.sections.edit', $section))->assertSee('name="type" disabled', false);
-    $this->actingAs($this->member)->get($this->forum)->assertDontSeeText($this->opening['title']);
-    $this->get($this->forum.'?archived=1')->assertSeeText($this->opening['title']);
+    $this->actingAs($this->member)->get($this->forum)->assertDontSeeText($this->openingPost['title']);
+    $this->get($this->forum.'?archived=1')->assertSeeText($this->openingPost['title']);
     $this->get($url)->assertSeeText('This topic is archived.')->assertSeeText('Looking for ideas.');
     $this->actingAs($this->admin)->patch($url, ['is_archived' => 0])->assertRedirect($url);
     $this->get($url)->assertSeeText('This topic is read-only.');
@@ -241,7 +242,7 @@ it('keeps read-only and archived history accessible and restores the previous re
 
 it('scopes every topic action to an active forum and prevents bypassing profile setup', /** @throws Throwable */ function () {
     $section = addForum();
-    $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost)->assertSessionMissing('errors');
     $topic = ForumTopic::query()->sole();
     $url = $this->topics.'/'.$topic->id;
     foreach ([SectionType::Forum, SectionType::Channel] as $type) {
@@ -258,7 +259,7 @@ it('scopes every topic action to an active forum and prevents bypassing profile 
     $this->get($this->topics.'/create')->assertRedirect($this->forum);
     $this->getJson($url.'/messages?after=0')->assertForbidden();
     $this->post($url.'/messages', ['message' => 'Hidden'])->assertForbidden();
-    $this->post($this->topics, $this->opening)->assertForbidden();
+    $this->post($this->topics, $this->openingPost)->assertForbidden();
     $this->patch($url, ['is_archived' => 1])->assertForbidden();
     $this->put(route('anslet.profile.update'), ['display_name' => 'Support', 'handle' => 'help'])->assertSessionMissing('errors');
     config(['anslet.profile.required' => false]);
@@ -267,7 +268,7 @@ it('scopes every topic action to an active forum and prevents bypassing profile 
     $this->get($url)->assertForbidden();
     $this->post($url.'/messages', ['message' => 'Hidden'])->assertForbidden();
     $this->patch($url, ['is_archived' => 1])->assertForbidden();
-    $this->post($this->topics, $this->opening)->assertForbidden();
+    $this->post($this->topics, $this->openingPost)->assertForbidden();
     $this->actingAs($this->admin)->get($url)->assertOk();
     $this->assertDatabaseCount('anslet_forum_messages', 1);
 });
@@ -284,7 +285,7 @@ it('rejects invalid titles, messages and moderation flags without partial writes
         $this->get($this->topics.'/create')->assertOk()->assertSee('aria-invalid="true"', false);
     }
     $this->assertDatabaseCount('anslet_forum_topics', 0);
-    $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost)->assertSessionMissing('errors');
     $url = $this->topics.'/'.ForumTopic::query()->sole()->id;
     $this->patch($url, ['is_archived' => 'true'])->assertSessionHasErrors('is_archived');
     $this->postJson($url.'/messages', ['message' => ' '])->assertUnprocessable();
@@ -295,7 +296,7 @@ it('rejects invalid titles, messages and moderation flags without partial writes
 
 it('opens at the latest messages and pages backwards without shifting when replies arrive', function () {
     addForum();
-    $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost)->assertSessionMissing('errors');
     $topic = ForumTopic::query()->sole();
     $topic->messages()->createMany(collect(range(1, 50))->map(fn ($i) => [
         'user_id' => $this->admin->getKey(), 'body' => "Reply #$i.",
@@ -312,7 +313,7 @@ it('opens at the latest messages and pages backwards without shifting when repli
 
 it('keeps follow preferences and unread progress per reader, including polling and old pages', function () {
     addForum();
-    $this->post($this->topics, $this->opening);
+    $this->post($this->topics, $this->openingPost);
     $topic = ForumTopic::query()->sole();
     $url = $this->topics.'/'.$topic->id;
     $follow = $url.'/subscription';
@@ -345,11 +346,11 @@ it('keeps follow preferences and unread progress per reader, including polling a
 
 it('pins active topics ahead of new activity and restricts both pin controls to admins', function () {
     addForum();
-    $this->post($this->topics, $this->opening + ['is_pinned' => 1])->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost + ['is_pinned' => 1])->assertSessionMissing('errors');
     $topic = ForumTopic::query()->sole();
     $url = $this->topics.'/'.$topic->id;
     $this->get($url)->assertSeeText('Unpin topic');
-    $this->actingAs($this->member)->post($this->topics, $this->opening + ['is_pinned' => true])->assertForbidden();
+    $this->actingAs($this->member)->post($this->topics, $this->openingPost + ['is_pinned' => true])->assertForbidden();
     $this->patch($url, ['is_pinned' => 0])->assertForbidden();
     $this->post($this->topics, ['title' => 'More recent', 'message' => 'Hello'])->assertSessionMissing('errors');
     $this->get($this->forum)->assertSeeTextInOrder(['Pinned', $topic->title, 'More recent']);
@@ -365,7 +366,7 @@ it('pins active topics ahead of new activity and restricts both pin controls to 
 
 it('lets the starter and admins select, replace and remove one visible reply as the answer', function () {
     addForum();
-    $this->actingAs($this->member)->post($this->topics, $this->opening);
+    $this->actingAs($this->member)->post($this->topics, $this->openingPost);
     $topic = ForumTopic::query()->sole();
     $url = $this->topics.'/'.$topic->id;
     $answers = $url.'/messages/';
@@ -392,7 +393,7 @@ it('lets the starter and admins select, replace and remove one visible reply as 
 
 it('keeps reports private, prevents duplicates, and removes hidden answers from all member views', function () {
     addForum();
-    $this->post($this->topics, $this->opening);
+    $this->post($this->topics, $this->openingPost);
     $topic = ForumTopic::query()->sole();
     $url = $this->topics.'/'.$topic->id;
     $reports = $this->topics.'/reports';
@@ -440,7 +441,7 @@ it('keeps reports private, prevents duplicates, and removes hidden answers from 
 
 it('searches titles and visible messages literally in the selected list and opens an older match', function () {
     $section = addForum();
-    $this->post($this->topics, $this->opening);
+    $this->post($this->topics, $this->openingPost);
     /** @var ForumTopic $topic */
     $topic = $section->topics()->sole();
     $url = $this->topics.'/'.$topic->id;
@@ -465,7 +466,7 @@ it('scopes subscriptions, search, reports and all message actions after a role i
     $role = AnsletRoles::create(['display_name' => 'Reviewers']);
     AnsletRoles::assign($this->member, $role);
     $section = addForum(['visibility' => 'private', 'roles' => [$role->key()]]);
-    $this->post($this->topics, $this->opening);
+    $this->post($this->topics, $this->openingPost);
     /** @var ForumTopic $topic */
     $topic = $section->topics()->sole();
     $url = $this->topics.'/'.$topic->id;
@@ -529,12 +530,12 @@ it('keeps the search phrase and list when paging and excludes a hidden opening m
 
 it('stops old topic and reply drafts when a registered forum becomes public', function () {
     $section = addForum(['visibility' => 'registered', 'forum' => ['allow_user_topics' => 1]]);
-    $this->post($this->topics, $this->opening)->assertSessionMissing('errors');
+    $this->post($this->topics, $this->openingPost)->assertSessionMissing('errors');
     $url = $this->topics.'/'.ForumTopic::query()->sole()->id;
     $new = $this->actingAs($this->member)->get($this->topics.'/create')->assertOk()->viewData('context');
     $reply = $this->get($url)->assertOk()->viewData('context');
     $section->update(['visibility' => 'public']);
-    $this->postJson($this->topics, $this->opening + ['context' => $new])->assertConflict();
+    $this->postJson($this->topics, $this->openingPost + ['context' => $new])->assertConflict();
     $this->getJson($url.'/messages?after=0&context='.$reply)->assertConflict();
     $this->postJson($url.'/messages', ['message' => 'Old draft', 'context' => $reply])->assertConflict();
     $this->assertDatabaseCount('anslet_forum_messages', 1);

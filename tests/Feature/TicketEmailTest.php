@@ -77,6 +77,7 @@ it('gates the section control and prevents a crafted opt-in while infrastructure
 });
 
 it('delivers the receipt, assignment, reassignment, agent response and warning to the poster only', function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->createMailTicket();
     expect($this->sent)->toHaveCount(1);
     $receipt = $this->sentEmail(0);

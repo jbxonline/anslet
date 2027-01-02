@@ -13,20 +13,16 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class ProfileController
 {
-    public function edit(Request $request): View
+    public function edit(Request $request): RedirectResponse
     {
         abort_unless(Profile::usesAnslet(), 404);
 
-        return view('anslet::profile', [
-            'profile' => Profile::forUser($request->user()),
-            'sectionId' => $request->integer('section'),
-        ]);
+        return to_route('anslet.personal.edit', ['section' => $request->integer('section') ?: null]);
     }
 
     /** @throws Throwable */
@@ -76,7 +72,7 @@ class ProfileController
             }
         }
 
-        return to_route('anslet.profile.edit')->with('anslet.profile.saved', true);
+        return to_route('anslet.personal.edit')->with('anslet.profile.saved', true);
     }
 
     public function avatar(Request $request): StreamedResponse

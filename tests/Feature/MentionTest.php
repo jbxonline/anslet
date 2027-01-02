@@ -20,6 +20,7 @@ use Spatie\Permission\Models\Role;
 pest()->use(WithCustomPath::class);
 
 beforeEach(/** @throws Throwable */ function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->loadLaravelMigrations();
     Schema::table('users', fn (Blueprint $table) => $table->string('handle')->nullable());
     config(['auth.providers.users.model' => User::class, 'anslet.admins.emails' => ['alex@example.test']]);

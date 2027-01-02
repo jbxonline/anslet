@@ -23,6 +23,12 @@ class AnsletServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Some sites configured their own field mappings while 'host' was the default.
+        $config = $this->app['config'];
+        if (! $config->has('anslet.profile.driver') && $config->get('anslet.profile.host')) {
+            $config->set('anslet.profile.driver', 'host');
+        }
+
         $this->replaceConfigRecursivelyFrom(__DIR__.'/../config/anslet.php', 'anslet');
 
         $this->app->bind(RoleDriver::class, fn () => match (config('anslet.roles.driver')) {

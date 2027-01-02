@@ -21,7 +21,7 @@
         @else
             <a class="button secondary" href="{{ url(config('anslet.header.back_url')) }}">Back to {{ config('app.name') }}</a>
         @endif
-        <a class="button" href="{{ Profile::editUrl($section) }}" autofocus>Go to profile</a>
+        <a class="button" href="{{ Profile::editUrl($section) }}" autofocus>{{ Profile::usesAnslet() ? 'Open personal settings' : 'Go to profile' }}</a>
     </div>
 </dialog>
 <script>

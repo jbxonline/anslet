@@ -70,6 +70,7 @@ it('applies the same four audiences to the menu, entry point and direct links', 
 })->with(array_filter(SectionType::cases(), fn ($type) => $type !== SectionType::SupportTickets));
 
 it('allows public history and search without exposing member actions, writing reader records or listing accounts', /** @throws Throwable */ function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->actingAs($this->admin);
     $store = route('anslet.sections.store');
     $this->post($store, ['name' => 'Forum', 'type' => 'forum', 'visibility' => 'public', 'forum' => ['allow_user_topics' => 1]]);

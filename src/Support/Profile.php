@@ -86,7 +86,7 @@ final readonly class Profile
     public static function editUrl(?Section $section = null): string
     {
         return self::usesAnslet()
-            ? route('anslet.profile.edit', ['section' => $section?->id])
+            ? route('anslet.personal.edit', ['section' => $section?->id])
             : url(config('anslet.header.profile_url'));
     }
 

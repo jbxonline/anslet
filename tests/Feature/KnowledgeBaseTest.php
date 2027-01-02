@@ -28,7 +28,7 @@ use Spatie\Permission\Models\Role;
 pest()->use(WithCustomPath::class);
 
 beforeEach(/** @throws Throwable */ function () {
-    $this->section = Section::add('Getting started', SectionType::KnowledgeBase);
+    $this->knowledgeBase = Section::add('Getting started', SectionType::KnowledgeBase);
     $this->index = '/customer/help/getting-started';
     $this->manage = $this->index.'/articles';
     $this->guide = ['title' => 'Welcome', 'markdown' => 'Start **here** today.', 'published' => 1];
@@ -90,7 +90,7 @@ it('protects search and article requests after access is revoked and rejects oth
     $this->get($otherUrl.'/intro.md')->assertNotFound();
     $this->get(route('anslet.sections.show', $other).'/browse/team')->assertNotFound();
     $this->get(route('anslet.sections.show', $other).'/read/intro')->assertNotFound();
-    $this->section->forceFill(['visibility' => 'hidden'])->save();
+    $this->knowledgeBase->forceFill(['visibility' => 'hidden'])->save();
     $this->get($this->index)->assertOk();
     $this->get($this->index.'/intro.md')->assertNotFound();
     $this->get($this->index.'/browse/team')->assertNotFound();
@@ -127,14 +127,15 @@ it('creates and edits article sections in the dashboard with independent reader 
 })->with([SectionType::KnowledgeBase, SectionType::Documentation]);
 
 it('restricts authoring to readers with live author roles and to their own articles', /** @throws Throwable */ function (SectionType $type) {
+    config(['anslet.profile.driver' => 'host']);
     $this->loadLaravelMigrations();
     config(['auth.providers.users.model' => User::class, 'anslet.admins.emails' => ['admin@example.test']]);
     foreach (['admin', 'sam', 'jo'] as $name) {
         $users[$name] = User::query()->forceCreate(['name' => ucfirst($name), 'email' => $name.'@example.test', 'password' => 'unused']);
     }
     $writers = AnsletRoles::create(['display_name' => 'Writers']);
-    $this->section->update(['type' => $type, 'visibility' => 'public']);
-    $this->section->knowledgeBaseSettings()->create(['author_roles' => [$writers->key()]]);
+    $this->knowledgeBase->update(['type' => $type, 'visibility' => 'public']);
+    $this->knowledgeBase->knowledgeBaseSettings()->create(['author_roles' => [$writers->key()]]);
     $this->get($this->index)->assertOk()->assertDontSee('New article');
     $this->get($this->manage)->assertRedirect('/sign-in');
     $this->postJson($this->manage, $this->guide)->assertUnauthorized();
@@ -165,16 +166,16 @@ it('restricts authoring to readers with live author roles and to their own artic
     $this->actingAs($users['jo'])->get($this->index.'/read/welcome')->assertOk()->assertDontSee('Edit article')->assertDontSee('sam@example.test');
     $this->actingAs($users['sam'])->delete($url)->assertForbidden();
 
-    $this->section->update(['visibility' => 'private', 'roles' => []]);
+    $this->knowledgeBase->update(['visibility' => 'private', 'roles' => []]);
     $this->put($url, $this->guide)->assertForbidden();
-    $this->section->update(['roles' => [$writers->key()]]);
+    $this->knowledgeBase->update(['roles' => [$writers->key()]]);
     $this->get($url.'/edit')->assertOk();
     Gate::define('anslet.read-section', fn () => false);
     $this->post($this->manage, $this->guide)->assertForbidden();
     Gate::define('anslet.read-section', fn () => true);
-    $this->section->update(['visibility' => 'hidden']);
+    $this->knowledgeBase->update(['visibility' => 'hidden']);
     $this->get($url.'/edit')->assertForbidden();
-    $this->section->update(['visibility' => 'public']);
+    $this->knowledgeBase->update(['visibility' => 'public']);
     AnsletRoles::remove($users['sam'], $writers);
     $this->put($url, $this->guide)->assertForbidden();
     $this->actingAs($users['admin'])->get($this->manage)->assertSee('All articles')->assertSee('Welcome');
@@ -191,8 +192,8 @@ it('uses current Spatie membership and driver for author permissions', function 
     (require __DIR__.'/../../vendor/spatie/laravel-permission/database/migrations/create_permission_tables.php.stub')->up();
     $role = Role::create(['name' => 'writers']);
     $user = SpatieUser::query()->forceCreate(['name' => 'Sam', 'email' => 'sam@example.test', 'password' => 'unused']);
-    $this->section->update(['visibility' => 'registered']);
-    $this->section->knowledgeBaseSettings()->create(['author_roles' => ['spatie-'.$role->id]]);
+    $this->knowledgeBase->update(['visibility' => 'registered']);
+    $this->knowledgeBase->knowledgeBaseSettings()->create(['author_roles' => ['spatie-'.$role->id]]);
     $user->assignRole($role);
     $this->actingAs($user)->post($this->manage, $this->guide)->assertSessionMissing('errors')->assertRedirect();
     $user->removeRole($role);
@@ -226,7 +227,7 @@ it('uses database storage and database Scout even when the host or package reque
 });
 
 it('keeps all article text on the private disk and sends only published content to the external engine', /** @throws Throwable */ function (SectionType $type) {
-    $this->section->update(['type' => $type]);
+    $this->knowledgeBase->update(['type' => $type]);
     $engine = articleSearchEngine();
     $files = Storage::disk('manuals');
     $this->actingAsAdmin()->post($this->manage, ['published' => 0] + $this->guide)->assertSessionMissing('errors');
@@ -242,7 +243,7 @@ it('keeps all article text on the private disk and sends only published content 
         $entry = $models->sole();
         expect($entry->toSearchableArray()['body'])->toBe('Start here today.')
             ->and($entry->toSearchableArray())->not->toHaveKeys(['author', 'storage_path', 'created_by', 'markdown'])
-            ->and($entry->scoutMetadata()['section_id'])->toBe($this->section->id);
+            ->and($entry->scoutMetadata()['section_id'])->toBe($this->knowledgeBase->id);
 
         return true;
     });
@@ -250,9 +251,9 @@ it('keeps all article text on the private disk and sends only published content 
     expect($files->exists($path))->toBeFalse();
     $this->get($this->index)->assertOk()->assertSeeText('Start here today.');
     $this->get($this->index.'/read/welcome')->assertOk()->assertSee('<strong>here</strong>', false);
-    $this->section->update(['slug' => 'new-url']);
+    $this->knowledgeBase->update(['slug' => 'new-url']);
     $this->get('/customer/help/new-url/read/welcome')->assertOk()->assertSee('Start');
-    $this->section->update(['slug' => 'getting-started']);
+    $this->knowledgeBase->update(['slug' => 'getting-started']);
     $engine->shouldReceive('delete')->once()->withArgs(fn ($models) => $models->sole()->id === $article->id);
     $this->put($url, ['published' => 0, 'markdown' => 'Private revision'] + $this->guide)->assertRedirect($this->manage);
     $this->get($this->index.'/read/welcome')->assertNotFound();
@@ -329,7 +330,7 @@ it('honours the host queue and removes the disk file on administrator deletion',
 });
 
 it('keeps drafts, future pages and inaccessible sections out of browsing, search, shortcuts and direct links', /** @throws Throwable */ function () {
-    $this->section->update(['visibility' => 'public']);
+    $this->knowledgeBase->update(['visibility' => 'public']);
     Section::add('Start', SectionType::SupportHome, visibility: SectionVisibility::Public);
     $other = Section::add('Staff', SectionType::KnowledgeBase, visibility: SectionVisibility::Hidden);
     $this->actingAsAdmin()->post($this->manage, ['published' => 0, 'folder' => 'secret'] + $this->guide)->assertSessionMissing('errors');
@@ -352,7 +353,7 @@ it('keeps drafts, future pages and inaccessible sections out of browsing, search
     }
     $engine = articleSearchEngine();
     $hits = KnowledgeBaseArticle::query()->pluck('id')->all();
-    $engine->shouldReceive('paginate')->once()->withArgs(fn ($builder) => $builder->wheres[0]['value'] === $this->section->id)->andReturn($hits);
+    $engine->shouldReceive('paginate')->once()->withArgs(fn ($builder) => $builder->wheres[0]['value'] === $this->knowledgeBase->id)->andReturn($hits);
     $engine->shouldReceive('map')->once()->andReturnUsing(fn ($builder, $ids, $model) => $model->getScoutModelsByIds($builder, $ids));
     $engine->shouldReceive('getTotalCount')->andReturn(count($hits));
     $engine->shouldReceive('mapIdsFrom')->andReturn(collect($hits));
@@ -361,7 +362,7 @@ it('keeps drafts, future pages and inaccessible sections out of browsing, search
 });
 
 it('renders an overview, nested links and safe Markdown without exposing draft overviews', function () {
-    $this->section->update(['visibility' => 'public']);
+    $this->knowledgeBase->update(['visibility' => 'public']);
     $this->actingAsAdmin()->post($this->manage, ['folder' => 'team'] + $this->guide);
     $this->post($this->manage, ['folder' => 'team', 'overview' => 1, 'title' => 'Team basics',
         'markdown' => '[Start now](welcome.md#start) <script>alert(1)</script> [Bad](javascript:alert(1))',
@@ -381,7 +382,7 @@ it('rejects bad submissions and prevents duplicate URLs and type changes even fo
     $this->post($this->manage, ['published' => 0] + $this->guide)->assertSessionMissing('errors');
     $this->post($this->manage, $this->guide)->assertSessionHasErrors('title');
     $this->assertDatabaseCount('anslet_knowledge_base_articles', 1);
-    $this->put(route('anslet.sections.update', $this->section), ['type' => 'faq', 'name' => 'Guides', 'slug' => 'guides'])
+    $this->put(route('anslet.sections.update', $this->knowledgeBase), ['type' => 'faq', 'name' => 'Guides', 'slug' => 'guides'])
         ->assertSessionHasErrors('type');
 });
 
@@ -396,15 +397,16 @@ it('paginates matching articles and preserves the search query', function () {
 });
 
 it('preserves a legacy snapshot on upgrade without trusting its byline for ownership', /** @throws Throwable */ function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->loadLaravelMigrations();
     config(['auth.providers.users.model' => User::class]);
     $user = User::query()->forceCreate(['name' => 'Sam', 'email' => 'sam@example.test', 'password' => 'unused']);
     $writers = AnsletRoles::create(['display_name' => 'Writers']);
     AnsletRoles::assign($user, $writers);
-    $this->section->update(['visibility' => 'public']);
+    $this->knowledgeBase->update(['visibility' => 'public']);
     $migration = require __DIR__.'/../../database/migrations/2026_12_27_000014_manage_knowledge_base_content.php';
     $migration->down();
-    $sectionId = $this->section->id;
+    $sectionId = $this->knowledgeBase->id;
     $folderId = KnowledgeBaseArticle::documentId($sectionId, '');
     $id = KnowledgeBaseArticle::documentId($sectionId, 'Before.markdown');
     $image = KnowledgeBaseArticle::documentId($sectionId, 'img/summary.png');
@@ -419,7 +421,7 @@ it('preserves a legacy snapshot on upgrade without trusting its byline for owner
         'inline_images' => json_encode(['img/summary.png' => $image]),
     ]);
     $migration->up();
-    $this->section->knowledgeBaseSettings()->create(['author_roles' => [$writers->key()]]);
+    $this->knowledgeBase->knowledgeBaseSettings()->create(['author_roles' => [$writers->key()]]);
     $this->artisan('anslet:knowledge-base:index')->assertSuccessful();
     $this->get($this->index)->assertOk()->assertSeeText('Custom summary');
     $this->get($this->index.'/Before.markdown')->assertRedirect($this->index.'/read/before');
@@ -470,7 +472,7 @@ function articleImageFile(): File
 }
 
 it('serves uploaded images only to eligible readers and persists proportional widths', /** @throws Throwable */ function (SectionType $type) {
-    $this->section->update(['type' => $type, 'visibility' => 'public']);
+    $this->knowledgeBase->update(['type' => $type, 'visibility' => 'public']);
     $url = $this->manage.'/images';
     $this->postJson($url)->assertUnauthorized();
     $this->actingAsAdmin()->get($this->manage.'/create')->assertSee('data-upload-url=', false)->assertSee('image-file');
@@ -522,13 +524,13 @@ it('checks image type, size, dimensions and managed references on the server', /
 it('isolates pending files by author and section and expires abandoned uploads', /** @throws Throwable */ function () {
     $this->loadLaravelMigrations();
     config(['auth.providers.users.model' => User::class]);
-    $this->section->update(['visibility' => 'public']);
+    $this->knowledgeBase->update(['visibility' => 'public']);
     $other = Section::add('Other', SectionType::Documentation);
     $writer = User::query()->forceCreate(['id' => 2, 'name' => 'Jo', 'email' => 'jo@example.test', 'password' => 'unused']);
     $url = $this->manage.'/images';
     $this->actingAs($writer)->postJson($url, ['image' => articleImageFile()])->assertForbidden();
     $role = AnsletRoles::create(['display_name' => 'Writers']);
-    $this->section->knowledgeBaseSettings()->create(['author_roles' => [$role->key()]]);
+    $this->knowledgeBase->knowledgeBaseSettings()->create(['author_roles' => [$role->key()]]);
     AnsletRoles::assign($writer, $role);
     $src = $this->postJson($url, ['image' => articleImageFile()])->assertCreated()->json('src');
     $id = KnowledgeBaseImage::query()->sole()->id;
@@ -573,6 +575,6 @@ it('keeps pending uploads on the private disk and preserves them when moving bac
     Storage::disk('manuals')->assertMissing($path);
     $this->post($this->manage, ['markdown' => "![]($src)"] + $this->guide)->assertSessionMissing('errors');
     $this->get($url.'/'.$file->id)->assertContent(articleImageFile()->get());
-    $this->section->update(['visibility' => 'hidden']);
+    $this->knowledgeBase->update(['visibility' => 'hidden']);
     $this->actingAsGuest()->getJson($url.'/'.$file->id)->assertUnauthorized();
 });

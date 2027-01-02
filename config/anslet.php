@@ -43,8 +43,8 @@ return [
     ],
 
     'profile' => [
-        // 'host' uses header.profile_url. 'anslet' keeps a separate support profile.
-        'driver' => 'host',
+        // Use 'host' to keep the site's own profile fields and editor at header.profile_url.
+        'driver' => 'anslet',
 
         // When false, users can dismiss the forum and channel setup prompt.
         'required' => true,

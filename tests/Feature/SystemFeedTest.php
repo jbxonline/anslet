@@ -24,6 +24,7 @@ const TEST_FEED_DETAILS = ['name' => 'Release notes', 'slug' => 'news', 'type' =
 const TEST_FEED_SETTINGS = ['posting' => 'nobody', 'allow_system' => 1, 'publishing_key' => 'product-updates', 'allow_reactions' => 1, 'allow_replies' => 1];
 
 beforeEach(function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->loadLaravelMigrations();
     Schema::table('users', fn (Blueprint $table) => $table->string('handle')->nullable());
     config(['auth.providers.users.model' => User::class, 'anslet.admins.emails' => ['admin@example.test']]);

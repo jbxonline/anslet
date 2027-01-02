@@ -6,6 +6,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
+beforeEach(function () {
+    config(['anslet.profile.driver' => 'host']);
+});
+
 it('uses an available avatar URL and skips incomplete user references', function () {
     $this->loadLaravelMigrations();
     config(['auth.providers.users.model' => User::class]);

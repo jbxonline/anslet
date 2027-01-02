@@ -24,18 +24,27 @@
             @endif
         </div>
     </div>
-    <a href="{{ Profile::editUrl() }}" @if (request()->routeIs('anslet.profile.edit')) aria-current="page" @endif>
+    @unless (Profile::usesAnslet())
+        <a href="{{ Profile::editUrl() }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1Z"/>
+            </svg>
+            Profile
+        </a>
+    @endunless
+    <a href="{{ route('anslet.personal.edit') }}" @if (request()->routeIs('anslet.personal.edit', 'anslet.settings.edit')) aria-current="page" @endif>
         <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1Z"/>
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/>
+            <circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>
         </svg>
-        Profile
+        Settings
     </a>
     <fieldset class="theme">
-        <legend>Theme</legend>
+        <legend>Display mode on this device</legend>
         <div>
             @foreach (['light', 'dark', 'system'] as $theme)
                 <label>
-                    <input type="radio" name="theme" value="{{ $theme }}" @checked($theme === 'system')>
+                    <input type="radio" name="appearance" value="{{ $theme }}" @checked($theme === 'system')>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         @if ($theme === 'light')
                             <circle cx="12" cy="12" r="4"/>
@@ -65,13 +74,6 @@
                 <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
             </svg>
             {{ $branding->app_title }} Dashboard
-        </a>
-        <a href="{{ route('anslet.settings.edit') }}" @if (request()->routeIs('anslet.settings.edit')) aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/>
-                <circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>
-            </svg>
-            Settings
         </a>
         <a href="{{ route('anslet.branding.edit') }}" @if (request()->routeIs('anslet.branding.edit')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true">

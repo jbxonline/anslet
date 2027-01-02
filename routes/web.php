@@ -14,6 +14,7 @@ use Anslet\Http\Controllers\McpAuthorizationController;
 use Anslet\Http\Controllers\McpConnectionController;
 use Anslet\Http\Controllers\McpOAuthController;
 use Anslet\Http\Controllers\MentionController;
+use Anslet\Http\Controllers\PersonalSettingsController;
 use Anslet\Http\Controllers\ProfileController;
 use Anslet\Http\Controllers\RealtimeController;
 use Anslet\Http\Controllers\RoleController;
@@ -113,6 +114,8 @@ Route::middleware('web')
                 ->where('asset', 'catalog\.json|(?:solid|brands)\.woff2')->name('icons');
             Route::get('account/assets/editor.{extension}', EditorAssetController::class)
                 ->whereIn('extension', ['js', 'css'])->name('editor');
+            Route::get('account/settings', [PersonalSettingsController::class, 'edit'])->name('personal.edit');
+            Route::put('account/settings', [PersonalSettingsController::class, 'update'])->name('personal.update');
             Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
             Route::put('account/profile', [ProfileController::class, 'update'])->name('profile.update');
             Route::get('account/profile/avatar', [ProfileController::class, 'avatar'])->name('profile.avatar');

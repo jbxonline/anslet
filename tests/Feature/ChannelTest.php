@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
+    config(['anslet.profile.driver' => 'host']);
     $this->loadLaravelMigrations();
     Schema::table('users', fn (Blueprint $table) => $table->string('handle')->nullable());
     config(['auth.providers.users.model' => User::class, 'anslet.admins.emails' => ['admin@example.test']]);

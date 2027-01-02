@@ -1,15 +1,17 @@
 @use('Anslet\Enums\SectionNavigation')
 @use('Anslet\Models\Branding')
 @use('Anslet\Models\Section')
+@use('Anslet\Models\UserSettings')
 @use('Anslet\Support\Realtime')
 @php
     $branding ??= Branding::current();
+    $userTheme ??= UserSettings::themeFor(auth()->user());
     $current = request()->route('section');
     $navigation = $current instanceof Section && !request()->routeIs('anslet.sections.edit', 'anslet.webhooks.*')
         ? $current->navigation : SectionNavigation::Full;
 @endphp
 <!doctype html>
-<html lang="en" data-navigation="{{ $navigation->value }}">
+<html lang="en" data-navigation="{{ $navigation->value }}" data-theme="{{ $userTheme }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
