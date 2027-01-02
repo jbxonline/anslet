@@ -24,7 +24,7 @@
         const reconnecting = 'Checking for new messages again shortly…';
         let timer, pending, stopped = false, postingRevoked = false;
         let live = false, queued = false, retry = false;
-        const activeChannel = conversation.closest('[data-live-channel]');
+        const activeChannel = conversation.closest('[data-live-channel], [data-direct-layout]');
         const changed = new Set();
         let recount = false;
 
@@ -118,13 +118,16 @@
                 } else if (html) {
                     log.querySelector('.empty')?.remove();
                     log.insertAdjacentHTML('beforeend', html);
+                    if (conversation.dataset.direct) document.dispatchEvent(new CustomEvent('anslet:direct', { detail: conversation.dataset.direct }));
                     if (jump && !follow) jump.hidden = false;
                 }
                 if (follow) log.scrollTop = log.scrollHeight;
                 if (form && canPost === false) {
                     postingRevoked = true;
                     send.disabled = true;
-                    status.textContent = 'Your posting access changed. Reload to see the latest channel settings.';
+                    status.textContent = conversation.dataset.direct
+                        ? 'Replies are closed. Reload to see the latest settings.'
+                        : 'Your posting access changed. Reload to see the latest channel settings.';
                 }
                 if (open === false) stop('Replies are closed. Reload to see the latest topic settings.');
                 if (status.textContent === reconnecting) status.textContent = '';

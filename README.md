@@ -4,7 +4,7 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
 [![Total Downloads](https://img.shields.io/packagist/dt/jbxonline/anslet.svg?style=flat-square)](https://packagist.org/packages/jbxonline/anslet)
 
-Anslet adds a support dashboard to your Laravel application. Manage [private support tickets](#support-tickets), publish FAQs, host [forum discussions](#forums) and [channels](#channels), and write and search [Markdown articles](#create-a-knowledge-base).
+Anslet adds a support dashboard to your Laravel application. Manage [private support tickets](#support-tickets), publish FAQs, host [forum discussions](#forums) and [channels](#channels), exchange [direct messages](#direct-messages), and write and search [Markdown articles](#create-a-knowledge-base).
 
 Your application handles sign-in and decides who can read each section. Use [your own Blade layout](#host-layouts) for documentation, knowledge bases and FAQs. Anslet includes standalone views and [Laravel Scout](https://laravel.com/php/docs/13.x/scout), so you can get started without a frontend build or a separate search service.
 
@@ -271,7 +271,7 @@ Run `php artisan migrate` after upgrading. Each existing section starts with its
 
 Direct links, Support Home and the [root redirect](#root-redirect) still follow the section’s audience. Setting **Access** to **Hidden** keeps the section out of both menus and restricts it to admins.
 
-In the full sidebar, select **Sections** or **[Channels](#channels)** to collapse or expand that group. The sidebar remembers each choice and shows the unread total on a collapsed group. Sections and channels follow dashboard order.
+In the full sidebar, select **Sections**, **[Channels](#channels)** or **[Direct Messages](#direct-messages)** to collapse or expand that group. The sidebar remembers each choice and shows the unread total on a collapsed group. Sections and channels follow dashboard order. Direct messages show the most recent conversation first.
 
 Change `base_url` in `config/anslet.php` to move the entry point and sections using the default prefix. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` with the section model to follow its current URL. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
 
@@ -320,7 +320,7 @@ Gate::define('anslet.read-section', fn (?User $user, Section $section) =>
 
 ### Visual and Markdown editing
 
-In channels, threads, forums and tickets, type Markdown directly into the visual editor. Try `**bold**`, `_italic_`, `~~strikethrough~~`, ``` `code` ``` or `[a link](https://example.com)`. The formatting appears as you finish each shortcut. Select text to open the floating toolbar. Tickets have a toolbar above the text.
+In channels, direct messages, threads, forums and tickets, type Markdown directly into the visual editor. Try `**bold**`, `_italic_`, `~~strikethrough~~`, ``` `code` ``` or `[a link](https://example.com)`. The formatting appears as you finish each shortcut. Select text to open the floating toolbar. Tickets have a toolbar above the text.
 
 To start a list or quote, type `*`, `1.` or `>` followed by a space at the start of a line. **Shift + Enter** continues the list or quote. Press **Shift + Enter** again on the empty line to return to normal text.
 
@@ -391,7 +391,7 @@ For staff announcements, choose **Admins and selected roles** and select Staff. 
 
 Members and the app share a chronological timeline. **Updates only** filters a mixed channel to app posts. **All messages** returns to the conversation. Open a thread to discuss a single post. The sidebar hides inaccessible channels, marks private channels with a lock and totals unread posts when collapsed. Opening the filtered view leaves unread member messages alone.
 
-On desktop and the web, **Reply in thread** opens replies to the right of the main chat in channels. Drag the divider or focus it and use the left and right arrow keys to resize the panes. Anslet remembers the split on this device. Narrow windows show just the thread. Close it to return to the original message.
+On desktop and the web, **Reply in thread** opens replies to the right of the main chat in channels and direct messages. Drag the divider or focus it and use the left and right arrow keys to resize the panes. Anslet remembers the split on this device. Narrow windows show just the thread. Close it to return to the original message.
 
 Send updates from [Laravel application code](#publish-system-updates) or give another app a [Slack-compatible incoming webhook](#incoming-webhooks).
 
@@ -399,9 +399,23 @@ Messages support Markdown, including lists, block quotes, links and fenced code 
 
 **Upgrading existing installations.** Run `php artisan migrate` with channel writes paused. Existing Chat and System feed sections become channels with the same IDs, URLs, audiences, history, mentions, thread links and publishing keys. Chats retain signed-in posting. Feeds retain app-only posting and their individual interaction settings. Update host code that checks `SectionType::Chat` or `SectionType::SystemFeed` to use `SectionType::Channel`. If host gates distinguish those groups, use the section ID or slug to keep the distinction. The migration blocks rollback when an older version cannot represent the current settings or history.
 
+### Direct Messages
+
+Run `php artisan migrate` after upgrading. Choose **Direct Messages** under **Add section** on the dashboard. Set **Access** to **Registered users** or choose **Private** and select roles. New sections start **Hidden**. Both people must be signed in to use the section and meet its access rules, including the optional `anslet.view-section` gate. Only participants can read their conversation, even when someone else is an administrator.
+
+Open **Direct Messages** below **Channels** and search by display name or handle. Select a person to open the conversation. The menu uses [support profiles](#support-profiles) and shows initials when a photo is unavailable. With optional profiles, each person still needs a name or handle.
+
+**Days to keep people in the menu** defaults to 30 days and accepts 1 to 3,650. Sending or receiving a message moves that person to the top and restarts the period. Reading messages leaves the period unchanged. Search for someone to reopen older history. Changing this setting only affects the menu.
+
+Choose **Reply in thread** under a message to keep follow-up replies together. A reply moves the conversation to the top of the menu and counts as unread until you open its thread. Use **Unread replies** to jump to the first unread thread, including one on an older page. The menu shows counts beside each person and a total when collapsed.
+
+Choose **Add reaction** on a message or reply to search emoji, browse categories or choose a skin tone. **All variations** includes mixed skin tones. Select a reaction again to remove yours. The palette loads from the host application when you open it. **Allow emoji reactions** and **Allow replies in threads** are independent section settings, both on by default. Turning either off leaves existing reactions or threads visible.
+
+Direct messages use the same [live connection](#live-channels) as channels. When enabled, messages, replies, reactions and menu counts update immediately. Typing indicators appear only in the conversation or thread you have open. Without a live connection, the visible conversation checks for changes every five seconds. The menu also checks for recent contacts and unread counts every 30 seconds. Direct messages stay out of channels, mentions and Support Home search.
+
 ### Live channels
 
-Enable WebSockets to deliver channel messages, app updates, thread replies, reaction counts and unread badges to signed-in readers. Anslet includes Laravel Echo and its browser dependencies. Hosts can use the existing Laravel broadcast connection without a frontend build, a separate queue worker or a new migration.
+Enable WebSockets to deliver channel messages, direct messages, app updates, thread replies, reaction counts and unread badges to signed-in readers. Anslet includes Laravel Echo and its browser dependencies. Hosts can use the existing Laravel broadcast connection without a frontend build or a separate queue worker.
 
 #### Laravel Cloud
 
@@ -423,10 +437,10 @@ The `realtime` block in [config/anslet.php](config/anslet.php) reads these envir
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `ANSLET_REALTIME_ENABLED` | `false` | Use the host's default broadcaster. Set to `false` to return to polling without changing other host features. |
-| `ANSLET_REALTIME_TYPING` | `true` | Show who is typing in the current channel or thread. The indicator clears on send or after three seconds without a signal. |
+| `ANSLET_REALTIME_TYPING` | `true` | Show who is typing in the current channel, direct conversation or thread. The indicator clears on send or after three seconds without a signal. |
 | `ANSLET_REALTIME_PRESENCE` | `false` | Show the number of connected readers in the channel. Expand the count to see their support names. |
 
-Typing and presence only apply when live channels are enabled. Typing signals are throttled and contain no draft text. The dots stay still when the reader prefers reduced motion. Presence includes connected readers viewing the latest timeline or an open thread, including the current reader. Opening another page with the channel in the sidebar does not announce presence.
+Typing and presence only apply when live channels are enabled. Typing signals are throttled and contain no draft text. The dots stay still when the reader prefers reduced motion. Presence is limited to channels and includes connected readers viewing the latest timeline or an open thread, including the current reader. Opening another page with the channel in the sidebar does not announce presence.
 
 Anslet also recognises Laravel's standard Pusher Channels and Ably connections. Install the corresponding PHP SDK in the host. Enable client events for Pusher typing indicators and the Pusher protocol adapter for Ably. See [Laravel broadcasting](https://laravel.com/php/docs/broadcasting).
 

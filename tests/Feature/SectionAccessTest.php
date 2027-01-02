@@ -24,19 +24,25 @@ beforeEach(function () {
     ]);
 });
 
-it('applies the same four audiences to the menu, entry point and direct links', /** @throws Throwable */ function (SectionType $type) {
+it('applies each supported audience to the menu, entry point and direct links', /** @throws Throwable */ function (SectionType $type) {
     $team = AnsletRoles::create(['display_name' => 'Team']);
     $details = ['name' => 'Support', 'slug' => 'support', 'type' => $type->value];
     $url = '/anslet/support';
     $this->actingAs($this->admin)->get('/anslet/dashboard')->assertOk()
         ->assertSeeInOrder(['Who can view this section?', 'Public', 'Registered users', 'Private', 'Hidden'])
         ->assertSee('value="hidden" selected', false)->assertDontSee('name="is_active"', false);
-    $this->post(route('anslet.sections.store'), $details + ['visibility' => 'public'])->assertSessionMissing('errors');
+    if ($type === SectionType::DirectMessages) {
+        $this->post(route('anslet.sections.store'), $details + ['visibility' => 'public'])->assertSessionHasErrors('visibility');
+        $this->post(route('anslet.sections.store'), $details + ['visibility' => 'registered'])->assertSessionMissing('errors');
+        $this->actingAsGuest()->get('/anslet')->assertRedirect('/sign-in');
+    } else {
+        $this->post(route('anslet.sections.store'), $details + ['visibility' => 'public'])->assertSessionMissing('errors');
+        $this->actingAsGuest()->get('/anslet')->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('aria-label="Sections"', false)->assertSeeText('Sign in')
+            ->assertDontSee('href="'.route('anslet.dashboard').'"', false)->assertDontSee('name="message"', false);
+    }
     $section = Section::query()->sole();
     $edit = route('anslet.sections.update', $section);
-    $this->actingAsGuest()->get('/anslet')->assertRedirect($url);
-    $this->get($url)->assertOk()->assertSee('aria-label="Sections"', false)->assertSeeText('Sign in')
-        ->assertDontSee('href="'.route('anslet.dashboard').'"', false)->assertDontSee('name="message"', false);
     $this->get('/anslet/dashboard')->assertRedirect('/sign-in');
     $this->actingAs($this->admin)->put($edit, $details + ['visibility' => 'registered'])->assertSessionMissing('errors');
     $this->actingAsGuest()->get($url)->assertRedirect('/sign-in');

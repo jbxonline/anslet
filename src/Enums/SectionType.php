@@ -13,10 +13,11 @@ enum SectionType: string
     case Forum = 'forum';
     case SupportTickets = 'support_tickets';
     case Channel = 'channel';
+    case DirectMessages = 'direct_messages';
 
     public function isInteractive(): bool
     {
-        return $this === self::Forum || $this === self::Channel;
+        return $this === self::Forum || $this === self::Channel || $this === self::DirectMessages;
     }
 
     public function usesArticles(): bool
@@ -40,6 +41,7 @@ enum SectionType: string
             self::Forum => ['icon' => 'comments', 'color' => FontAwesome::COLORS['Orange']],
             self::SupportTickets => ['icon' => 'ticket', 'color' => FontAwesome::COLORS['Indigo']],
             self::Channel => ['icon' => 'hashtag', 'color' => FontAwesome::COLORS['Green']],
+            self::DirectMessages => ['icon' => 'message', 'color' => FontAwesome::COLORS['Blue']],
         };
     }
 
@@ -53,6 +55,7 @@ enum SectionType: string
             self::Forum => 'Forum',
             self::SupportTickets => 'Support tickets',
             self::Channel => 'Channel',
+            self::DirectMessages => 'Direct Messages',
         };
     }
 }

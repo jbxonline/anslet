@@ -33,7 +33,7 @@
             sectionName.addEventListener('input', () => delete sectionName.dataset.suggested);
             picker.addEventListener('change', ({ target }) => {
                 showType(target);
-                if (['support_home', 'support_tickets'].includes(target.value) && (!sectionName.value.trim() || sectionName.dataset.suggested)) {
+                if (['support_home', 'support_tickets', 'direct_messages'].includes(target.value) && (!sectionName.value.trim() || sectionName.dataset.suggested)) {
                     sectionName.value = target.dataset.label;
                     sectionName.dataset.suggested = 'true';
                 } else if (sectionName.dataset.suggested) {

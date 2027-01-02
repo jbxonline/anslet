@@ -37,7 +37,7 @@ return [
         'webhook_secret' => env('ANSLET_TICKET_EMAIL_WEBHOOK_SECRET'),
     ],
 
-    // Use the host's default Laravel broadcast connection for signed-in channel readers.
+    // Use the host's default Laravel broadcast connection for channels and direct messages.
     'realtime' => [
         'enabled' => env('ANSLET_REALTIME_ENABLED', false),
         'typing' => env('ANSLET_REALTIME_TYPING', true),

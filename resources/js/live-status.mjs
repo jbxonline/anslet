@@ -30,6 +30,8 @@ export function onlineMembers(channel, presence) {
 
 export function typingIndicator(channel, indicator, thread, connected) {
     const me = JSON.parse(indicator.dataset.member);
+    const peer = indicator.dataset.peer;
+    const sender = peer ? { id: me.id } : me;
     const writers = new Map();
     const document = indicator.ownerDocument;
     const form = document.getElementById('reply');
@@ -46,24 +48,26 @@ export function typingIndicator(channel, indicator, thread, connected) {
 
     channel.listenForWhisper('typing', data => {
         // Client events are untrusted. They never supply HTML or message content.
-        if (!connected() || data?.thread !== thread || data.id === me.id || typeof data.id !== 'string' || data.id.length > 64
-            || typeof data.name !== 'string' || !data.name.trim()) return;
-        clearTimeout(writers.get(data.id)?.timeout);
+        if (!connected() || data?.thread !== thread || data.id === me.id || typeof data.id !== 'string' || data.id.length > 64) return;
+        const name = peer || data.name;
+        if (typeof name !== 'string' || !name.trim()) return;
+        const id = peer ? 'peer' : data.id;
+        clearTimeout(writers.get(id)?.timeout);
         if (data.active === true) {
             const timeout = setTimeout(() => {
-                writers.delete(data.id);
+                writers.delete(id);
                 render();
             }, 3000);
-            writers.set(data.id, { name: data.name.slice(0, 80), timeout });
+            writers.set(id, { name: name.slice(0, 80), timeout });
         } else {
-            writers.delete(data.id);
+            writers.delete(id);
         }
         render();
     });
 
     function finish() {
         clearTimeout(idle);
-        if (lastSent && connected()) channel.whisper('typing', { ...me, thread, active: false });
+        if (lastSent && connected()) channel.whisper('typing', { ...sender, thread, active: false });
         lastSent = 0;
     }
 
@@ -75,7 +79,7 @@ export function typingIndicator(channel, indicator, thread, connected) {
         clearTimeout(idle);
         idle = setTimeout(() => { lastSent = 0; }, 3000);
         if (lastSent && Date.now() - lastSent < 1500) return;
-        channel.whisper('typing', { ...me, thread, active: true });
+        channel.whisper('typing', { ...sender, thread, active: true });
         lastSent = Date.now();
     });
     form?.addEventListener('submit', finish);

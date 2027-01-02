@@ -63,6 +63,30 @@ final class Realtime
         ];
     }
 
+    /** A conversation is scoped to two accounts. An inbox belongs to just one. */
+    public static function direct(int $sectionId, string $user, ?string $peer = null): string
+    {
+        $members = $peer === null ? [$user] : [$user, $peer];
+        sort($members, SORT_STRING);
+        $prefix = 'anslet.'.($peer === null ? 'inbox' : 'direct').'.'.$sectionId.'.';
+
+        return $prefix.substr(hash_hmac('sha256', $prefix.serialize($members), config('app.key')), 0, 48);
+    }
+
+    public static function directChanged(int $sectionId, string $user, ?string $peer, string $kind, ?int $entry = null): void
+    {
+        if (! self::options()) {
+            return;
+        }
+
+        $channels = [new PrivateChannel(self::direct($sectionId, $user, $peer))];
+        if ($peer !== null && $kind !== 'reaction') {
+            $channels[] = new PrivateChannel(self::direct($sectionId, $user));
+            $channels[] = new PrivateChannel(self::direct($sectionId, $peer));
+        }
+        self::signal($channels, $kind, $entry);
+    }
+
     /** Signal a change. Each subscriber reads the actual content with their own permissions. */
     public static function changed(int $sectionId, string $kind, ?int $entry = null): void
     {
@@ -74,7 +98,11 @@ final class Realtime
         if ($kind === 'post') {
             $channels[] = new PrivateChannel("anslet.unread.$sectionId");
         }
+        self::signal($channels, $kind, $entry);
+    }
 
+    private static function signal(array $channels, string $kind, ?int $entry): void
+    {
         DB::afterCommit(function () use ($channels, $kind, $entry) {
             // A provider outage must never turn a committed send into an apparent failure.
             rescue(fn () => Broadcast::connection()->broadcast($channels, 'anslet.changed', ['kind' => $kind, 'entry' => $entry]));

@@ -7,14 +7,16 @@
 @use('Anslet\Models\Section')
 @use('Anslet\Models\Ticket')
 @use('Anslet\Support\FontAwesome')
+@use('Anslet\Support\MemberDirectory')
 @use('Anslet\Support\Profile')
 @use('Anslet\Support\Realtime')
 @php
     $isAdmin = EnsureAdmin::allowed(auth()->user());
     $visible = EnsureCanViewSection::navigationSections($sections ?? null);
-    [$channels, $other] = $visible->partition(fn ($item) => $item->type === SectionType::Channel);
+    [$direct, $other] = $visible->partition(fn ($item) => $item->type === SectionType::DirectMessages);
+    [$channels, $other] = $other->partition(fn ($item) => $item->type === SectionType::Channel);
     $forums = $other->where('type', SectionType::Forum)->modelKeys();
-    if (auth()->check() && ($forums || $channels->isNotEmpty())) {
+    if (auth()->check() && ($forums || $channels->isNotEmpty() || $direct->isNotEmpty())) {
         $profile ??= Profile::forUser(auth()->user());
     }
     $canInteract = auth()->check() && isset($profile) && $profile->canInteract();
@@ -30,7 +32,7 @@
         }
     }
     $unread = $canInteract && $channels->isNotEmpty() ? ChatReader::alerts($channels->modelKeys(), (string) auth()->id()) : collect();
-    $connection = $canInteract && $channels->isNotEmpty() ? Realtime::options() : null;
+    $connection = $canInteract && ($channels->isNotEmpty() || ($direct->isNotEmpty() && $profile->canDirectMessage())) ? Realtime::options() : null;
 @endphp
 
 <nav id="section-menu" class="section-menu" aria-label="Sections">
@@ -106,6 +108,21 @@
             @endif
         </div>
     @endif
+    @foreach ($direct as $dm)
+        @php($contacts = $profile->canDirectMessage() ? MemberDirectory::contacts($dm) : null)
+        <div @class(['channel-menu', 'direct-menu', 'unlisted' => !$desktop && !$dm->show_in_navigation])>
+            <details id="direct-list-{{ $dm->id }}" data-key="anslet.direct.{{ Section::urlPrefix() }}{{ $dm->id }}">
+                <x-anslet::menu-summary :label="$dm->name" :count="$contacts ? $contacts['counts']->sum() : 0" />
+                <div class="channel-links">
+                    @if ($contacts)
+                        @include('anslet::direct.search', ['section' => $dm] + $contacts)
+                    @else
+                        <a href="{{ Profile::editUrl($dm) }}">Complete your profile</a>
+                    @endif
+                </div>
+            </details>
+        </div>
+    @endforeach
     <script>
         (() => {
             const mobile = matchMedia('(max-width: 760px)');

@@ -3,6 +3,7 @@
 use Anslet\Http\Controllers\BrandingController;
 use Anslet\Http\Controllers\ChannelController;
 use Anslet\Http\Controllers\DesktopController;
+use Anslet\Http\Controllers\DirectMessageController;
 use Anslet\Http\Controllers\EditorAssetController;
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\ForumController;
@@ -126,6 +127,7 @@ Route::middleware(['web', DesktopSession::class])
             Route::delete('account/agents/{connection}', [McpConnectionController::class, 'destroy'])
                 ->whereNumber('connection')->name('agents.destroy');
             Route::get('account/assets/realtime.js', [RealtimeController::class, 'script'])->name('realtime.script');
+            Route::get('account/assets/emoji.json', [DirectMessageController::class, 'emoji'])->name('direct.emoji');
             Route::post('account/realtime/auth', [RealtimeController::class, 'authorize'])->name('realtime.auth');
             Route::get('account/realtime/unread', [RealtimeController::class, 'unread'])->name('realtime.unread');
             Route::get('account/assets/icons/{asset}', IconAssetController::class)
@@ -165,6 +167,15 @@ Route::middleware(['web', DesktopSession::class, EnsureCanViewSection::class])
                 Route::delete('{article}', 'destroy')->middleware(EnsureAdmin::class)->name('destroy');
             });
         Route::get('mentions', [MentionController::class, 'suggestions'])->middleware('auth')->name('mentions');
+        Route::prefix('direct')->middleware('auth')->controller(DirectMessageController::class)
+            ->name('direct.')->group(function () {
+                Route::get('/', 'contacts')->name('contacts');
+                Route::get('{member}', 'show')->name('show');
+                Route::get('{member}/avatar', 'avatar')->name('avatar');
+                Route::get('{member}/messages', 'messages')->name('messages');
+                Route::post('{member}/messages', 'store')->name('store');
+                Route::post('{member}/messages/{message}/reactions', 'react')->whereNumber('message')->name('react');
+            });
         Route::prefix('tickets')->middleware('auth')->controller(TicketController::class)
             ->where(['ticket' => '[0-9]+'])->name('tickets.')->group(function () {
                 Route::get('create', 'create')->name('create');

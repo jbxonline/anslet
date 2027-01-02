@@ -175,6 +175,14 @@ After the outer database transaction commits, a new feed entry sends one `anslet
 
 The shared conversation script starts polling independently of the [Echo bundle](../../resources/js/realtime.js). Subscription success triggers an immediate catch-up and cancels the five-second timer. Refreshes are serialised. Changes received during a fetch request another pass, and a page with more results drains immediately. Reconnects and tab visibility changes also reconcile reply and reaction counts for the latest displayed posts. Access or audience changes detected on refresh stop the subscription. Guests, missing dependencies and failed subscriptions retain polling.
 
+## Direct messages
+
+[Direct messages](../../README.md#direct-messages) use the section audience and host gate for both accounts. [MemberDirectory](../../src/Support/MemberDirectory.php) resolves eligible contacts for search, history, avatars, writes and subscriptions. Every message query is scoped to the section and the signed-in participant. A thread can only start on a top-level message in that conversation. The conversation fingerprint binds each draft to its contact and optional parent ID.
+
+The latest page and earlier history use the shared conversation script and cursor pagination. Reading a page marks incoming messages through the last loaded ID in that timeline. Replies keep their own read times until the corresponding thread is opened. The sidebar aggregates unread messages and replies for recent contacts. [DirectReactions](../../src/Support/DirectReactions.php) validates emoji against the same local palette served to the picker. Run `npm run build` to regenerate the palette and asset licences after updating `emojibase-data`.
+
+The [live connection](#live-delivery) uses one private conversation per pair and a private inbox per account in each section. Both names include a keyed digest of the participants. After commit, messages and replies signal the conversation and both inboxes. Reactions signal the conversation alone. Read events update the reader’s other tabs through their own inbox. Clients fetch the actual content and counts under the current account’s permissions.
+
 ## Support tickets
 
 Each [ticket section](../../README.md#support-tickets) stores role keys and the inactivity period in `anslet_ticket_settings`. Dashboard admins have agent privileges across sections. [Ticket](../../src/Models/Ticket.php) scopes direct links, lists and unread counts to the section and current role. Writes lock the section, recheck access and lock the visible ticket before changing it. A null assignee and null closure time put a ticket in every agent’s inbox. Reopening clears both fields.

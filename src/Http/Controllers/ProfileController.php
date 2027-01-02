@@ -79,7 +79,12 @@ class ProfileController
     {
         abort_unless(Profile::usesAnslet(), 404);
 
-        $path = ProfileRecord::query()->find((string) $request->user()->getAuthIdentifier())?->avatar_path;
+        return self::photo((string) $request->user()->getAuthIdentifier());
+    }
+
+    public static function photo(string $id): StreamedResponse
+    {
+        $path = ProfileRecord::query()->find($id)?->avatar_path;
         $disk = Storage::disk(config('anslet.profile.avatar_disk'));
         abort_unless($path && $disk->exists($path), 404);
 

@@ -117,6 +117,7 @@ class SectionController
             SectionType::Forum => app(ForumController::class)->index($request, $section),
             SectionType::SupportTickets => app(TicketController::class)->index($request, $section),
             SectionType::Channel => app(ChannelController::class)->index($request, $section),
+            SectionType::DirectMessages => app(DirectMessageController::class)->index($request, $section),
         };
     }
 
@@ -188,6 +189,7 @@ class SectionController
                 SectionType::Forum => $section->forumSettings()->delete(),
                 SectionType::SupportTickets => $section->ticketSettings()->delete(),
                 SectionType::Channel => $section->channelSettings()->delete(),
+                SectionType::DirectMessages => $section->directMessageSettings()->delete(),
                 default => null,
             };
         } elseif ($settings === null) {
@@ -212,6 +214,8 @@ class SectionController
             }
         } elseif ($section->type === SectionType::Channel) {
             $section->channelSettings()->updateOrCreate([], $settings ?? []);
+        } elseif ($section->type === SectionType::DirectMessages) {
+            $section->directMessageSettings()->updateOrCreate([], $settings ?? []);
         }
     }
 
@@ -285,6 +289,12 @@ class SectionController
         } elseif ($type === SectionType::Forum->value) {
             $rules['forum'] = [Rule::array(['allow_user_topics'])];
             $rules['forum.allow_user_topics'] = ['boolean'];
+        } elseif ($type === SectionType::DirectMessages->value) {
+            $rules['visibility'][] = Rule::notIn([SectionVisibility::Public->value]);
+            $rules['direct_messages'] = [Rule::array(['recent_days', 'allow_reactions', 'allow_replies'])];
+            $rules['direct_messages.recent_days'] = ['sometimes', 'required', 'integer', 'between:1,3650'];
+            $rules['direct_messages.allow_reactions'] = ['boolean'];
+            $rules['direct_messages.allow_replies'] = ['boolean'];
         } elseif ($type === SectionType::SupportTickets->value) {
             $fields = ['posting_roles', 'agent_roles', 'inactivity_days', 'hidden'];
             if (TicketEmail::available()) {
@@ -323,6 +333,8 @@ class SectionController
             'type.required' => 'Choose a section type.',
             'type.enum' => 'Choose a section type from the list.',
             'visibility.enum' => 'Choose who can view this section.',
+            'visibility.not_in' => 'Direct messages require sign-in. Choose Registered users, Private or Hidden.',
+            'direct_messages.recent_days.*' => 'Enter a whole number of days between 1 and 3650.',
             'position.min' => 'Set the display position to :min or higher.',
             'tickets.posting_roles.required' => 'Choose at least one posting role.',
             'tickets.agent_roles.required' => 'Choose at least one agent role.',
@@ -351,6 +363,9 @@ class SectionController
             $input['prefix'] ??= '';
         }
 
+        if ($sectionType === SectionType::DirectMessages && ! isset($input['visibility']) && $section?->visibility === SectionVisibility::Public) {
+            $input['visibility'] = SectionVisibility::Hidden->value;
+        }
         if (isset($input['tickets'])) {
             if (array_intersect($input['tickets']['posting_roles'], $input['tickets']['agent_roles'])) {
                 throw ValidationException::withMessages(['tickets.agent_roles' => 'Choose different roles for posters and agents.']);
@@ -395,8 +410,8 @@ class SectionController
         }
 
         $settings = $usesArticles
-            ? ['author_roles' => $authors] : ($input['forum'] ?? $input['channel'] ?? $input['tickets'] ?? null);
-        unset($input['knowledge_base'], $input['forum'], $input['channel'], $input['tickets']);
+            ? ['author_roles' => $authors] : ($input['forum'] ?? $input['channel'] ?? $input['tickets'] ?? $input['direct_messages'] ?? null);
+        unset($input['knowledge_base'], $input['forum'], $input['channel'], $input['tickets'], $input['direct_messages']);
 
         return [$input, $settings];
     }

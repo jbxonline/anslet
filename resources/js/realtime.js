@@ -6,17 +6,21 @@ import { onlineMembers, typingIndicator } from './live-status.mjs';
 const config = document.currentScript.dataset;
 if (window.fetch && window.WebSocket) {
     const connection = JSON.parse(config.connection);
+    const layout = document.querySelector('[data-live-channel], [data-live-direct]');
     const echo = new Echo(Object.assign(connection, {
         Pusher,
         enabledTransports: ['ws', 'wss'],
         withoutInterceptors: true,
         authEndpoint: config.auth,
         csrfToken: config.csrf,
-        auth: { headers: { Accept: 'application/json' } },
+        auth: {
+            headers: { Accept: 'application/json' },
+            params: layout?.getAttribute('data-live-direct') ? { member: layout.getAttribute('data-member') } : {},
+        },
     }));
 
-    const layout = document.querySelector('[data-live-channel]');
     const unread = channelMenu(echo, layout?.getAttribute('data-live-channel'));
+    directMenus(echo, layout);
     if (layout) conversation(echo, layout, unread);
 
     window.addEventListener('pagehide', () => echo.disconnect());
@@ -91,9 +95,27 @@ function channelMenu(echo, active) {
     return refresh;
 }
 
+function directMenus(echo, layout) {
+    const timeline = layout?.querySelector('#conversation[data-direct]');
+    const inboxes = new Map();
+    for (const menu of document.querySelectorAll('.direct-search[data-inbox]')) {
+        inboxes.set(menu.getAttribute('data-inbox'), menu.getAttribute('data-section'));
+    }
+    for (const [name, section] of inboxes) {
+        const refresh = () => document.dispatchEvent(new CustomEvent('anslet:direct', { detail: section }));
+        subscribe(echo.private(name)).subscribed(refresh).listen('.anslet.changed', detail => {
+            refresh();
+            // Another tab opened a thread. Only the reader's inbox receives this event.
+            if (detail.kind === 'read' && detail.entry && timeline?.dataset.direct === section && !layout.dataset.thread) {
+                timeline.dispatchEvent(new CustomEvent('anslet:changed', { detail }));
+            }
+        });
+    }
+}
+
 function conversation(echo, layout, unread) {
     const log = layout.querySelector('#conversation');
-    const name = 'anslet.channel.' + layout.dataset.liveChannel;
+    const name = layout.dataset.liveDirect || 'anslet.channel.' + layout.dataset.liveChannel;
     const channel = subscribe(echo.private(name));
     const status = layout.querySelector('.live-status');
     const typing = layout.querySelector('.typing');
@@ -119,7 +141,7 @@ function conversation(echo, layout, unread) {
         if (state !== 'connected' && connected) setConnected(false);
     });
 
-    log.addEventListener('anslet:refreshed', unread);
+    if (!layout.dataset.liveDirect) log.addEventListener('anslet:refreshed', unread);
     log.addEventListener('anslet:stop', () => {
         unbind();
         setConnected(false);

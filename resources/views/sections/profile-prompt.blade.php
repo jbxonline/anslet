@@ -1,5 +1,7 @@
 @use('Anslet\Support\Profile')
+@use('Anslet\Enums\SectionType')
 @php
+    $optional = $section->type === SectionType::DirectMessages ? $profile->canDirectMessage() : $profile->canInteract();
     $missing = match (true) {
         filled($profile->handle) => 'a display name',
         filled($profile->displayName) => 'a handle',
@@ -9,14 +11,16 @@
 <dialog id="profile-prompt" open aria-labelledby="profile-title" aria-describedby="profile-description">
     <h2 id="profile-title">Complete your profile</h2>
     <p id="profile-description">
-        @if ($profile->canInteract())
+        @if ($optional)
             Add {{ $missing }} so others can recognise you in {{ $section->name }}.
+        @elseif ($profile->canInteract())
+            Add a display name or a handle so people can find you in {{ $section->name }}.
         @else
             You need {{ $missing }} to participate in {{ $section->name }}.
         @endif
     </p>
     <div class="prompt-actions">
-        @if ($profile->canInteract())
+        @if ($optional)
             <form method="dialog"><button class="button secondary">Not now</button></form>
         @else
             <a class="button secondary" href="{{ url(config('anslet.header.back_url')) }}">Back to {{ config('app.name') }}</a>
@@ -30,7 +34,7 @@
         const prompt = document.getElementById('profile-prompt');
         if (!prompt.showModal) return;
         prompt.close();
-        @if (! $profile->canInteract())
+        @if (! $optional)
             prompt.addEventListener('cancel', event => event.preventDefault());
         @endif
         prompt.showModal();

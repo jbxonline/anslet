@@ -8,6 +8,7 @@
     "devDependencies": {
         "@milkdown/crepe": "7.28.0",
         "@milkdown/kit": "7.28.0",
+        "emojibase-data": "18.0.0",
         "esbuild": "0.28.2",
         "laravel-echo": "2.3.3",
         "pusher-js": "8.5.0"

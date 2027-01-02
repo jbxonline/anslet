@@ -54,6 +54,14 @@ Following a topic records the subscription and last read message ID. Access chec
 
 Each pending report includes the reporter’s authentication identifier and an optional reason. Only administrators can review the queue. Hiding the message or dismissing its reports clears those records. A hidden message remains in storage for admin review and restoration. Its text is excluded from member views and forum search. Hiding an opening message leaves the topic title visible. Rolling back the activity and moderation migration removes the hidden flags, so review hidden content before downgrading.
 
+## Direct messages
+
+Include `anslet_direct_messages` and `anslet_direct_reactions` in account export, retention and deletion procedures. Messages store the section, both host account identifiers, Markdown, timestamps, read time and the parent message ID for replies. Reactions store the message ID, reacting account ID and hex-encoded emoji. Deleting a parent message also deletes its replies and their reactions. Avoid reusing account identifiers. The recent contact window in `anslet_direct_message_settings` controls menu visibility only. Expired conversations remain in the database.
+
+Members can search the section’s current audience by support name or handle and see eligible members’ avatars. Both participants must retain access to open or continue a conversation. Admins have no additional access to another pair’s messages through Anslet. Direct messages use authenticated HTTP requests and stay out of channel broadcasts and mention notifications.
+
+When live updates are enabled, each pair shares a private subscription and each account has a private inbox subscription per section. The broadcaster receives opaque subscription names containing the section ID, the kind of change and, where relevant, a message ID. Only the reader’s inbox receives read signals. Clients retrieve message text, reactions and counts over authenticated HTTP. Typing signals include a pseudonymous member ID, thread ID and typing state. The other participant’s name comes from the local page. Direct messages do not use presence or transmit draft text.
+
 ## Channel visibility
 
 Every reader of a [channel](../../README.md#channels) can read its full history. Making a channel public or adding another role opens earlier messages to the new audience. Keep individual support requests and credentials out of shared channels. Removing access blocks further reads and posts. It cannot recall messages already delivered.

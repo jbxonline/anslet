@@ -12,6 +12,7 @@
         <p class="hint audience-hidden">Only admins can open this section from the dashboard. It stays out of navigation and Support Home.</p>
         <p class="hint audience-legacy">Choose an audience to replace the previous access rules.</p>
         <p class="hint audience-private">Admins and anyone with at least one selected role can read this section and its history.</p>
+        <p class="hint direct-message-settings">Members with access can find and message one another. Only the two participants can read a conversation.</p>
         @if (Gate::has('anslet.read-section') || Gate::has('anslet.view-section'))
             <p class="hint">Your application’s access rules also apply.</p>
         @endif

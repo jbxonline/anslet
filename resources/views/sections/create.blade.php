@@ -8,6 +8,7 @@
     @include('anslet::sections.forum-settings')
     @include('anslet::sections.ticket-settings')
     @include('anslet::sections.channel-settings')
+    @include('anslet::sections.direct-message-settings')
     <div class="form-actions">
         <a class="button secondary" href="{{ route('anslet.dashboard') }}">Cancel</a>
         <button type="submit">Save</button>

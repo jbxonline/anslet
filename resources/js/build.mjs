@@ -1,6 +1,19 @@
 import { build } from 'esbuild';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
+// The picker and the server validate against the same fully qualified emoji sequences.
+const emojiData = JSON.parse(readFileSync('node_modules/emojibase-data/en/data.json'));
+const aliases = JSON.parse(readFileSync('node_modules/emojibase-data/en/shortcodes/emojibase.json'));
+const palette = {};
+for (const base of emojiData.filter(item => item.group != null).sort((a, b) => a.order - b.order)) {
+    const keywords = [...new Set([...(base.tags || []), ...[aliases[base.hexcode]].flat()])].join(' ');
+    palette[base.emoji] = [base.label, base.group, keywords, base.skins?.length ? 0 : null];
+    for (const skin of base.skins || []) {
+        palette[skin.emoji] = [skin.label, base.group, keywords, Array.isArray(skin.tone) ? -1 : skin.tone];
+    }
+}
+writeFileSync('resources/dist/emoji.json', JSON.stringify(palette));
+
 const { metafile } = await build({
     entryPoints: ['resources/js/editor.js', 'resources/js/realtime.js'],
     outdir: 'resources/dist',
@@ -33,7 +46,7 @@ const { metafile } = await build({
 });
 
 // Ship the licences of the packages actually included in the browser build.
-const packages = new Set();
+const packages = new Set(['node_modules/emojibase-data']);
 for (const output of Object.values(metafile.outputs)) {
     for (const file of Object.keys(output.inputs)) {
         const dir = file.match(/^.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0];

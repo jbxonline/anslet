@@ -59,10 +59,9 @@ final readonly class Profile
         );
     }
 
-    public static function fromRecord(ProfileRecord $record): self
+    public static function fromRecord(ProfileRecord $record, ?string $avatar = null): self
     {
-        // The private avatar endpoint always serves the signed-in user's own photo.
-        return new self($record->display_name, $record->handle, null);
+        return new self($record->display_name, $record->handle, $avatar);
     }
 
     /** @return Collection<int|string, self> */
@@ -75,7 +74,7 @@ final readonly class Profile
         $ids = $ids->unique();
         if (self::usesAnslet()) {
             return ProfileRecord::whereIn('user_id', $ids)->get()->keyBy('user_id')
-                ->map(self::fromRecord(...));
+                ->map(fn ($record) => self::fromRecord($record));
         }
 
         if (! $viewer) {
@@ -112,5 +111,11 @@ final readonly class Profile
     public function canInteract(): bool
     {
         return ! config('anslet.profile.required') || $this->isComplete();
+    }
+
+    public function canDirectMessage(): bool
+    {
+        // Even with optional profiles, both people need a name or handle to find each other.
+        return $this->canInteract() && (filled($this->displayName) || filled($this->handle));
     }
 }

@@ -6,6 +6,7 @@ use Anslet\Enums\SectionType;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\ChatReader;
 use Anslet\Models\Section;
+use Anslet\Support\MemberDirectory;
 use Anslet\Support\Profile;
 use Anslet\Support\Realtime;
 use Illuminate\Auth\GenericUser;
@@ -34,6 +35,18 @@ class RealtimeController
             'channel_name' => ['required', 'string', 'max:100'],
         ]);
 
+        if (preg_match('/^private-anslet\.(direct|inbox)\.([1-9][0-9]*)\.[a-f0-9]{48}$/D', $input['channel_name'], $match)) {
+            $section = Section::query()->where('type', SectionType::DirectMessages)->findOrFail($match[2]);
+            abort_unless(EnsureCanViewSection::allowed($section) && Profile::forUser($request->user())->canDirectMessage(), 403);
+            $member = $match[1] === 'direct' ? $request->input('member') : null;
+            abort_if($match[1] === 'direct' && ! is_string($member), 403);
+            $name = Realtime::direct($section->id, (string) $request->user()->getAuthIdentifier(), $member);
+            abort_unless(hash_equals('private-'.$name, $input['channel_name']), 403);
+            abort_if($member !== null && ! MemberDirectory::recipient($section, $member), 403);
+
+            return $this->signed($request, true);
+        }
+
         // Never sign a host channel or allow a private subscription to become presence by changing its prefix.
         abort_unless(preg_match('/^(private-anslet\.(?:channel|unread)|presence-anslet\.channel)\.([1-9][0-9]*)$/D', $input['channel_name'], $match), 403);
         $presence = $match[1] === 'presence-anslet.channel';
@@ -51,6 +64,11 @@ class RealtimeController
             $request->setUserResolver(fn () => new GenericUser(['id' => $data['id']]));
         }
 
+        return $this->signed($request, $data);
+    }
+
+    private function signed(Request $request, bool|array $data): JsonResponse
+    {
         return response()->json(Broadcast::connection()->validAuthenticationResponse($request, $data))
             ->header('Cache-Control', 'private, no-store');
     }

@@ -134,6 +134,31 @@ test('throttles typing without sharing drafts and clears the indicator on send, 
     assert.equal(indicator.hidden, true);
 });
 
+test('DM typing shares no name or draft and shows only the local contact label in the matching thread', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const channel = {
+        listenForWhisper(event, callback) { this.receive = callback; },
+        whisper(event, data) { this.sent = data; },
+    };
+    const form = Object.assign(new EventTarget(), { id: 'message', value: 'private draft', querySelector: () => ({ disabled: false }) });
+    const document = Object.assign(new EventTarget(), { getElementById: () => form });
+    const indicator = {
+        ownerDocument: document, firstElementChild: {}, hidden: true,
+        dataset: { member: JSON.stringify({ id: 'a', name: 'Alex' }), peer: 'Sam' },
+    };
+    typingIndicator(channel, indicator, '7', () => true);
+    form.dispatchEvent(new Event('input'));
+    assert.deepEqual(channel.sent, { id: 'a', thread: '7', active: true });
+    channel.receive(channel.sent);
+    channel.receive({ id: 'b', thread: '', active: true });
+    assert.equal(indicator.hidden, true);
+    channel.receive({ id: 'b', thread: '7', active: true });
+    channel.receive({ id: 'c', name: 'Other', thread: '7', active: true });
+    assert.equal(indicator.firstElementChild.textContent, 'Sam is typing');
+    t.mock.timers.tick(3000);
+    assert.equal(indicator.hidden, true);
+});
+
 test('presence lists distinct members and clears stale names on reconnect and disconnect', () => {
     const channel = {
         here(fn) { this.snapshot = fn; return this; },

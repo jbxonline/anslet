@@ -36,6 +36,7 @@ use Throwable;
  * @property ?TicketSettings $ticketSettings
  * @property ?KnowledgeBaseSettings $knowledgeBaseSettings
  * @property ?ChannelSettings $channelSettings
+ * @property ?DirectMessageSettings $directMessageSettings
  */
 class Section extends Model
 {
@@ -120,6 +121,18 @@ class Section extends Model
         return $this->hasOne(ChannelSettings::class);
     }
 
+    /** @return HasOne<DirectMessageSettings, $this> */
+    public function directMessageSettings(): HasOne
+    {
+        return $this->hasOne(DirectMessageSettings::class);
+    }
+
+    /** @return HasMany<DirectMessage, $this> */
+    public function directMessages(): HasMany
+    {
+        return $this->hasMany(DirectMessage::class);
+    }
+
     /** @return HasMany<IncomingWebhook, $this> */
     public function webhooks(): HasMany
     {
@@ -144,6 +157,7 @@ class Section extends Model
             SectionType::Forum => $this->topics()->exists(),
             SectionType::SupportTickets => $this->tickets()->exists(),
             SectionType::Channel => $this->posts()->exists() || $this->webhooks()->exists(),
+            SectionType::DirectMessages => $this->directMessages()->exists(),
             SectionType::KnowledgeBase, SectionType::Documentation => KnowledgeBaseArticle::query()->where('section_id', $this->id)->exists(),
             default => false,
         };
@@ -262,6 +276,8 @@ class Section extends Model
             SectionRoutes::validate($section);
             if ($type === SectionType::Channel) {
                 $section->channelSettings()->create();
+            } elseif ($type === SectionType::DirectMessages) {
+                $section->directMessageSettings()->create();
             }
 
             return $section;

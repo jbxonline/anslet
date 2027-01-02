@@ -40,6 +40,7 @@
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Forum), 'anslet::sections.forum-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::SupportTickets), 'anslet::sections.ticket-settings')
             @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::Channel), 'anslet::sections.channel-settings')
+            @includeWhen(! $settings && (! $hasContent || $section->type === SectionType::DirectMessages), 'anslet::sections.direct-message-settings')
             <div class="form-actions">
                 <a href="{{ route('anslet.dashboard') }}">Cancel</a>
                 <button type="submit">Save changes</button>
