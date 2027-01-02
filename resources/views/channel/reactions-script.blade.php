@@ -1,8 +1,6 @@
 <script>
     (() => {
         const timeline = document.querySelector('.timeline');
-        const selected = timeline.querySelector('[aria-current=true]');
-        if (selected) selected.scrollIntoView({ block: 'nearest' });
         const headers = { Accept: 'application/json' };
         function update(form, counts) {
             for (const button of form.querySelectorAll('button')) {
@@ -23,7 +21,7 @@
         });
         timeline.addEventListener('submit', async event => {
             const form = event.target;
-            if (!form.matches('.reactions') || !event.submitter || !window.fetch) return;
+            if (!(form instanceof HTMLFormElement) || !form.matches('.reactions') || !event.submitter || !window.fetch) return;
             event.preventDefault();
             if (form.ariaBusy === 'true') return;
             form.ariaBusy = 'true';

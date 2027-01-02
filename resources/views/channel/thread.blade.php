@@ -1,17 +1,8 @@
 @use('Anslet\Models\FeedEntry')
 @use('Anslet\Support\Profile')
-@php
-    $params = request()->only('cursor', 'updates');
-@endphp
+@include('anslet::sections.thread-divider')
 <section class="panel feed-thread" id="thread" aria-labelledby="thread-title" tabindex="-1">
-    <div class="panel-head">
-        <h2 id="thread-title">Thread</h2>
-        <a href="{{ route('anslet.sections.show', [$section] + $params) }}#update-{{ $thread->id }}" aria-label="Close thread">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="m6 6 12 12M18 6 6 18"/>
-            </svg>
-        </a>
-    </div>
+    @include('anslet::sections.thread-header', ['title' => 'Thread', 'closeUrl' => route('anslet.sections.show', [$section] + $timelineParams).'#update-'.$thread->id])
     <div class="feed-entry">
         @include('anslet::channel.post-body', ['post' => $thread, 'inThread' => true])
     </div>
@@ -37,11 +28,11 @@
     @elseif (! $profile->canInteract())
         <p class="topic-closed"><a href="{{ Profile::editUrl($section) }}">Complete your profile</a> to reply.</p>
     @elseif (! $replies->onFirstPage())
-        <p class="topic-closed"><a href="{{ route('anslet.feed.thread', [$section, $thread] + $params) }}#reply">Go to the latest replies</a></p>
+        <p class="topic-closed"><a href="{{ route('anslet.feed.thread', [$section, $thread] + $timelineParams) }}#reply">Go to the latest replies</a></p>
     @else
         @php($body = old('message'))
         @includeWhen($realtime, 'anslet::channel.live-status')
-        <form id="reply" method="post" action="{{ route('anslet.feed.reply', [$section, $thread] + $params) }}">
+        <form id="reply" method="post" action="{{ route('anslet.feed.reply', [$section, $thread] + $timelineParams) }}">
             @csrf
             <input type="hidden" name="context" value="{{ $context }}">
             <x-anslet::editor name="message" label="Reply in thread" :value="$body" rows="2" :maxlength="FeedEntry::MAX_LENGTH"

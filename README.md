@@ -391,6 +391,8 @@ For staff announcements, choose **Admins and selected roles** and select Staff. 
 
 Members and the app share a chronological timeline. **Updates only** filters a mixed channel to app posts. **All messages** returns to the conversation. Open a thread to discuss a single post. The sidebar hides inaccessible channels, marks private channels with a lock and totals unread posts when collapsed. Opening the filtered view leaves unread member messages alone.
 
+On desktop and the web, **Reply in thread** opens replies to the right of the main chat in channels. Drag the divider or focus it and use the left and right arrow keys to resize the panes. Anslet remembers the split on this device. Narrow windows show just the thread. Close it to return to the original message.
+
 Send updates from [Laravel application code](#publish-system-updates) or give another app a [Slack-compatible incoming webhook](#incoming-webhooks).
 
 Messages support Markdown, including lists, block quotes, links and fenced code blocks. Line breaks are preserved. Raw HTML displays as text and images show their descriptions without loading the files. Choose **Send** to post up to 5,000 characters. On desktop, **Enter** sends and **Shift + Enter** starts a new line. The latest 50 posts load first. Choose **Older messages** to read back and **Latest** to return. By default, the latest page checks for posts every five seconds while visible. Hosts can [enable live channels](#live-channels). Without JavaScript, use **Send** and refresh to see replies.

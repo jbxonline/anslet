@@ -693,13 +693,14 @@ button.danger:hover { background: #931934 }
     width: min(188px, 100vw - 2rem);
 }
 .topic-settings button { background: transparent; color: inherit; justify-content: start; font-weight: 500; border: 0; box-shadow: none }
-.topic > .notice { border-radius: 9px; margin-bottom: 16px }
 .accepted-answer { padding: 18px var(--pad); background: light-dark(#eefaf5, #132e28); border-bottom: 1px solid var(--line); font-size: 14px }
 .accepted-answer strong { color: light-dark(#14694c, #7ae2bd) }
 .accepted-answer p { margin-block: 6px; font-size: 15px; white-space: pre-wrap }
 .accepted-answer a { font-weight: 600 }
 .topic .library-pages { border: 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px 20px }
-#messages { overflow-y: auto; max-height: max(280px, 54dvh); padding: 4px var(--pad) }
+#conversation, #timeline { position: relative; flex: auto; display: flex; flex-direction: column }
+/* Give the log the remaining space without sizing the page to its message history. */
+#messages, #timeline-messages { overflow-y: auto; flex: auto; height: 72px; padding: 4px var(--pad) }
 .forum-message { align-items: start; gap: 14px; padding-block: 18px }
 .forum-message + .forum-message { border-top: 1px solid var(--line) }
 .forum-message > div { min-width: 0; flex: 1 }
@@ -727,7 +728,7 @@ button.danger:hover { background: #931934 }
 .reported-message p { white-space: pre-wrap }
 .reported-message details { background: var(--subtle); border-radius: 9px; padding: 12px 16px; margin-block: 16px; font-size: 14px }
 .reported-message details p { margin-top: 8px; color: var(--muted) }
-#reply, .topic-closed { padding: 18px var(--pad); background: var(--subtle); border-top: 1px solid var(--line) }
+#reply, .topic-closed { padding: 18px var(--pad); border-top: 1px solid var(--line) }
 .topic-closed { color: var(--muted); text-align: center }
 #reply { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px }
 #send-status { grid-column: 1 / -1 }
@@ -749,7 +750,6 @@ button.danger:hover { background: #931934 }
     .forum-tabs .count { min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px }
 }
 @container content (max-width: 670px) {
-    #messages { max-height: max(280px, 64dvh) }
     .topic-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; padding-block: 16px }
     .topic-row > div { grid-column: 2 / -1 }
     .topic-row .avatar { align-self: start }
@@ -763,11 +763,38 @@ button.danger:hover { background: #931934 }
     #reply textarea { margin: 0 }
     #reply button[type=submit] { justify-self: end }
 }
-.channel {
-    width: 100%;
-    height: calc(100dvh - var(--bar-height) - 56px);
-    min-height: 400px;
-    margin: 28px auto;
+.feed-layout, .topic:has(#conversation) { height: var(--content-height) }
+.feed-layout > .panel, .topic:has(#conversation) { overflow-y: auto }
+.topic:has(#conversation) > .panel { flex: 1 0 auto }
+.feed-layout {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+}
+.thread-divider {
+    position: relative;
+    z-index: 1;
+    margin-inline: -6px;
+    background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+    touch-action: none;
+    user-select: none;
+}
+.thread-divider[tabindex] { cursor: col-resize }
+.thread-divider[tabindex]::after {
+    content: ""; position: absolute; inset: 50% 0 auto; margin-inline: auto; transform: translateY(-50%);
+    width: 5px; height: 38px; background: var(--field-focus); border-radius: 4px;
+}
+.thread-divider[tabindex]:is(:hover, :active, :focus-visible) { --line: var(--accent); --field-focus: var(--accent) }
+@container content (min-width: 600px) {
+    .feed-layout:has(.thread-divider) {
+        --chat-width: 58%;
+        grid-template-columns: var(--chat-width) 1px minmax(0, 1fr);
+        & > .panel { container-type: inline-size; --pad: clamp(14px, 2cqi, 24px) }
+        & > .panel > .panel-head { min-height: min(84px, 12dvh) }
+    }
+}
+@container content (width < 600px) {
+    .feed-layout:has(.thread-divider) > :is(.timeline, .thread-divider) { display: none }
 }
 .channel .panel-head { padding-block: 16px }
 .channel h1 { font-size: 22px; letter-spacing: -.6px; line-height: 1.3 }
@@ -817,9 +844,8 @@ button.danger:hover { background: #931934 }
 }
 .channel-title { flex: 1; min-width: 0 }
 .channel .icon { width: 40px; height: 40px; border-radius: 12px }
-.channel :is(#conversation, #timeline) { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 140px }
 .channel .library-pages { flex-wrap: wrap; gap: 6px 16px; padding: 10px; border: 0; border-bottom: 1px solid var(--line) }
-.channel :is(#messages, #timeline-messages) { overflow-y: auto; max-height: none; flex: 1; overscroll-behavior: contain; padding: 8px 0 }
+.channel :is(#messages, #timeline-messages) { padding: 8px 0; overscroll-behavior: contain }
 .channel .empty { min-height: 100%; padding-block: 12px }
 .channel .empty .icon { margin: 0 auto 12px; width: 50px; height: 50px }
 .channel .forum-message { padding: 10px var(--pad); border: 0 }
@@ -827,7 +853,7 @@ button.danger:hover { background: #931934 }
 .channel .markdown { margin-top: 2px; line-height: 1.5 }
 .channel .forum-message time { margin: 0; font-size: 12px }
 .channel #new-messages { position: absolute; bottom: 10px; align-self: center; width: auto; border-radius: 20px; font-size: 13px; padding: 7px 14px }
-.channel #reply { display: block; padding: 14px var(--pad); background: var(--surface) }
+.channel #reply { display: block; padding: 14px var(--pad) }
 .composer { display: flex; gap: 6px; align-items: end; border-radius: 12px; padding: 6px; border: 1px solid var(--field-line) }
 .composer .anslet-editor { flex: 1; min-width: 0 }
 .composer:focus-within { border-color: var(--field-focus) }
@@ -846,24 +872,22 @@ button.danger:hover { background: #931934 }
 .channel #reply button[type=submit] { font-size: 14px; padding: 9px 15px }
 .channel #composer-hints { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font-size: 12px }
 @media (max-width: 760px) {
-    .channel { margin-block: 12px; height: calc(100dvh - var(--bar-height) - var(--menu-height) - 24px); --pad: 14px }
+    .channel { --pad: 14px }
     .channel .panel-head { padding-block: 12px; gap: 9px }
     .channel h1 { font-size: 19px }
     .channel .hint { font-size: 12px }
 }
-@container content (max-width: 520px) {
+@container (max-width: 520px) {
     .channel #reply button[type=submit] { padding: 11px }
     .channel #reply button[type=submit] span, .channel #send-hint { display: none }
 }
 
-.support-home { margin: 32px auto 56px; overflow-wrap: anywhere }
 .support-home section { overflow: visible }
 .support-home h2 { margin-bottom: 14px; font-size: 20px }
 .home-welcome {
     padding: clamp(24px, 4cqi, 48px) 18px;
     text-align: center;
-    background: radial-gradient(ellipse at 50% 120%, var(--surface), transparent 72%), var(--tint);
-    border-color: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    border-bottom: 1px solid var(--line);
 }
 .home-welcome h1 { font-size: clamp(26px, 3.3cqi, 38px); line-height: 1.15; text-wrap: balance }
 .home-search { width: min(100%, 630px); margin: 23px auto 0 }
@@ -958,7 +982,7 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 
 .updates-filter { font-size: 13px; font-weight: 600; text-decoration: none; background: var(--tint); border-radius: 8px; padding: 6px 10px }
 .updates-filter:hover { text-decoration: underline }
-@container content (max-width: 480px) {
+@container (max-width: 480px) {
     .channel .panel-head { flex-wrap: wrap }
     .channel .updates-filter { order: 1; text-align: center; width: 100% }
 }
@@ -968,13 +992,11 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 .system-heading strong { color: var(--accent); font-weight: 650 }
 .system-heading svg { width: 16px; height: 16px }
 .member-post .feed-actions { margin: 0 var(--pad) 10px; padding-left: 54px }
-@container content (max-width: 520px) {
+@container (max-width: 520px) {
     .member-post .feed-actions { padding-left: 0 }
 }
-.feed-thread { margin-block: 28px }
-.feed-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px }
-.feed-layout:has(.feed-thread) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
-.feed-entry { padding: 22px var(--pad) }
+.feed-entry { padding: 16px var(--pad) }
+.feed-entry .forum-message { padding: 0 }
 .feed-entry time { font-size: 13px; color: var(--muted) }
 .feed-thread .markdown { margin-top: 6px; line-height: 1.6 }
 .forum-message .markdown { font-size: inherit }
@@ -995,16 +1017,22 @@ a.home-source:hover { color: var(--accent); text-decoration: underline }
 .reactions button:hover, .reactions [aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--field-focus) }
 .feed-actions a { font-size: 14px; font-weight: 600; text-decoration: none; padding-block: 5px }
 .feed-actions a:hover { text-decoration: underline }
-.feed-thread .panel-head { justify-content: space-between; padding-block: 15px }
-.feed-thread .panel-head a { display: flex; padding: 5px; color: var(--muted) }
-.feed-thread .feed-entry { background: var(--subtle) }
-.feed-thread #messages { max-height: max(200px, 40dvh) }
+.feed-thread .feed-entry { flex: none; max-height: 25dvh; overflow: auto; border-bottom: 1px solid var(--line) }
+#thread .panel-head { justify-content: space-between; padding-block: 15px; flex-wrap: nowrap }
+#thread .panel-head a { display: flex; padding: 5px; color: var(--muted) }
 .feed-thread #reply { grid-template-columns: minmax(0, 1fr); row-gap: 8px }
 .feed-thread #reply textarea { margin: 0 }
 .feed-thread #reply button[type=submit] { justify-self: end }
-@container content (max-width: 840px) {
-    .feed-layout:has(.feed-thread) { grid-template-columns: minmax(0, 1fr) }
-    .feed-layout:has(.feed-thread) .timeline { display: none }
+@media (max-height: 640px) {
+    :is(.topic, .feed-thread) #reply:not(.ticket-reply) { grid-template-columns: minmax(0, 1fr) auto; padding-block: 10px }
+    :is(.topic, .feed-thread) #reply:not(.ticket-reply) button[type=submit] { padding-inline: 14px }
+}
+@media (max-height: 480px) {
+    .channel #reply, #thread .panel-head, .feed-entry, .topic .title { padding-block: 6px }
+    .topic .breadcrumbs { padding-top: 6px }
+    :is(.topic, .feed-thread) .forum-message time { width: auto }
+    :is(.topic, .feed-thread) #messages .forum-message { padding-block: 4px }
+    :is(.topic, .feed-thread) #reply:not(.ticket-reply) .ProseMirror { min-height: 40px; padding-block: 6px }
 }
 
 #channel-presets { margin-bottom: 18px; font-size: 14px }

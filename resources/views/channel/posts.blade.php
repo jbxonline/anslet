@@ -1,6 +1,6 @@
 @use('Anslet\Support\FeedReactions')
 @php
-    $params = request()->only('cursor', 'updates');
+    $params = $timelineParams ?? request()->only('cursor', 'updates');
     $canReact = auth()->check() && $settings->allow_reactions;
 @endphp
 @foreach ($posts as $post)

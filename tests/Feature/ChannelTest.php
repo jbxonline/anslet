@@ -73,8 +73,11 @@ it('combines posts in insertion order and keeps updates, mentions, threads and r
     $thread = $this->url.'/updates/'.$humanPostId;
     $this->postJson($thread.'/replies', ['message' => 'In a thread'])->assertNoContent();
     $this->postJson($thread.'/reactions', ['reaction' => 'Like'])->assertOk();
-    $this->get($thread)->assertOk()->assertSeeText('In a thread')->assertSeeText('Hi @sam');
-    $this->get($this->url)->assertSeeText('1 reply')->assertDontSeeText('In a thread');
+    $this->get($thread)->assertOk()->assertSeeInOrder([
+        'id="timeline-messages"', 'aria-current="true"', 'role="separator"', 'aria-orientation="vertical"',
+        'id="thread"', 'aria-label="Close thread"', 'In a thread',
+    ], false)->assertSeeText('Hi @sam');
+    $this->get($this->url)->assertSeeText('1 reply')->assertDontSeeText('In a thread')->assertDontSee('role="separator"', false);
     $this->get($thread.'?updates=1')->assertNotFound();
     $this->get($this->url.'/updates/'.$update->id)->assertDontSeeText('In a thread');
     $this->getJson('/anslet/account/notifications')->assertJsonPath('unread', 1);
@@ -192,7 +195,8 @@ it('keeps filtered pagination and thread links on updates even with interleaved 
     expect($next)->toContain('updates=1');
     $this->get($next)->assertOk()->assertSeeText('Oldest update')->assertDontSeeText('Member post')
         ->assertSee('/updates/'.$old->id.'?cursor=', false)->assertSee('updates=1#thread', false);
-    $this->get($this->url.'/updates/'.$old->id.'?updates=1')->assertOk()->assertDontSeeText('Member post');
+    $this->get($this->url.'/updates/'.$old->id.'?updates=1')->assertOk()->assertDontSeeText('Member post')
+        ->assertSeeInOrder(['id="timeline-messages"', 'Oldest update', 'id="thread"', 'updates=1#update-'.$old->id, 'Oldest update'], false);
     $this->get($this->url)->assertOk()->assertDontSee('title="Unread messages"', false);
 });
 

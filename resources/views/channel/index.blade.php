@@ -1,5 +1,4 @@
 @use('Anslet\Http\Middleware\EnsureAdmin')
-@use('Anslet\Models\ChatMessage')
 @use('Anslet\Support\Realtime')
 @extends('anslet::layout')
 
@@ -10,6 +9,7 @@
     @php
         $channelUrl = route('anslet.sections.show', $section);
         $latestUrl = $updatesOnly ? $channelUrl.'?updates=1' : $channelUrl;
+        $timelineParams = array_filter(['cursor' => $page->cursor()?->encode()] + request()->only('updates'));
         $live = ! $thread && $page->onFirstPage();
         $realtime = $profile?->canInteract() && Realtime::options()
             && ($live || ($thread && $settings->allow_replies && $replies->onFirstPage()));
@@ -44,28 +44,9 @@
             </div>
             @includeWhen($live && $realtime, 'anslet::channel.live-status')
             @if ($live && $canPost && ! $updatesOnly)
-                @php($body = old('message'))
-                <form id="reply" method="post" action="{{ route('anslet.chat.store', $section) }}">
-                    @csrf
-                    <input type="hidden" name="context" value="{{ $context }}">
-                    <div class="composer" data-control>
-                        <x-anslet::editor name="message" preset="compact" :value="$body" rows="1" :maxlength="ChatMessage::MAX_LENGTH"
-                                          aria-label="Message {{ $section->name }}" aria-describedby="composer-hints send-status"
-                                          placeholder="Message {{ $section->name }}" />
-                        <button type="submit" aria-label="Send message" title="Send message">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-                                <path d="m3 3 18 9-18 9 3-9zM6 12h15"/>
-                            </svg>
-                            <span>Send</span>
-                        </button>
-                    </div>
-                    <x-anslet::form-error name="message" />
-                    <p id="send-status" class="error" role="status"></p>
-                    <p class="hint" id="composer-hints">
-                        <span>Type @ to mention someone</span>
-                        <span id="send-hint" hidden>Enter to send · Shift + Enter for a new line</span>
-                    </p>
-                </form>
+                @include('anslet::sections.composer', [
+                    'action' => route('anslet.chat.store', $section), 'recipient' => $section->name, 'mentions' => true,
+                ])
                 @include('anslet::sections.mention-picker')
             @elseif (! $thread)
                 <p class="topic-closed" id="send-status" role="status">

@@ -45,8 +45,10 @@ class ChannelController
         }
         /** @var FeedEntry|null $thread */
         $thread = $entry === null ? null : (clone $posts)->findOrFail($entry);
-        $page = MessageHistory::page($request, $posts, linkColumn: 'chat_message_id')
-            ->withPath(route('anslet.sections.show', $section))->appends($request->only('updates'));
+        $page = $thread && ! $request->hasAny(['cursor', 'message'])
+            ? MessageHistory::around($posts, $thread->id)
+            : MessageHistory::page($request, $posts, linkColumn: 'chat_message_id');
+        $page->withPath(route('anslet.sections.show', $section))->appends($request->only('updates'));
         $replies = $thread?->replies()->latest('id')->cursorPaginate(MessageHistory::PAGE_SIZE, cursorName: 'replies')
             ->appends($request->only('cursor', 'updates'));
 
