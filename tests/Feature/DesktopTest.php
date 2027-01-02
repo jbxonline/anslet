@@ -2,11 +2,24 @@
 
 use Anslet\Enums\SectionType;
 use Anslet\Enums\SectionVisibility;
+use Anslet\Facades\AnsletRoles;
 use Anslet\Models\Branding;
+use Anslet\Models\ChatMessage;
 use Anslet\Models\DesktopDevice;
+use Anslet\Models\DirectMessage;
+use Anslet\Models\FeedEntry;
+use Anslet\Models\ForumMessage;
+use Anslet\Models\ForumReader;
+use Anslet\Models\ForumTopic;
+use Anslet\Models\Mention;
+use Anslet\Models\ProfileRecord;
 use Anslet\Models\Section;
+use Anslet\Models\Ticket;
 use Anslet\Tests\Fixtures\WithCustomPath;
+use Illuminate\Broadcasting\Broadcasters\PusherBroadcaster;
 use Illuminate\Foundation\Auth\User;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -301,4 +314,135 @@ it('preserves only still valid devices when removing the old time limit', functi
     $this->travel(2)->years();
     expect(DesktopDevice::active($expired))->toBeNull()
         ->and(DesktopDevice::active($current))->not->toBeNull();
+});
+
+it('delivers new alerts in order, with one cursor per device, and rechecks read status and access', /** @throws Throwable */ function () {
+    config(['anslet.profile.driver' => 'anslet']);
+    foreach ([$this->reader, $this->other] as $member) {
+        ProfileRecord::query()->create(['user_id' => $member->id, 'display_name' => $member->name, 'handle' => strtolower($member->name)]);
+    }
+    $dm = Section::add('Messages', SectionType::DirectMessages, visibility: SectionVisibility::Registered);
+    $channel = Section::add('News', SectionType::Channel, visibility: SectionVisibility::Registered);
+    $forum = Section::add('Ideas', SectionType::Forum, visibility: SectionVisibility::Registered);
+    $topic = $forum->topics()->save(new ForumTopic(['title' => 'Ideas']));
+    $reader = $topic->readers()->save(new ForumReader(['user_id' => $this->reader->getKey(), 'is_subscribed' => true]));
+    $poll = route('anslet.notifications.index', ['desktop' => 1]);
+    $this->actingAs($this->reader)->getJson($poll)->assertJsonMissingPath('desktop');
+    $this->withCookie(DesktopDevice::cookie(), connectDesktop($this->reader))->withCredentials();
+    $this->getJson($poll)->assertJsonPath('desktop.cursor', 'start')->assertJsonPath('desktop.items', []);
+
+    $channel->posts()->save(new FeedEntry(['message' => 'Announcement']));
+    $parent = $dm->directMessages()->save(new DirectMessage(['user_id' => $this->reader->getKey(), 'recipient_id' => $this->other->getKey(), 'body' => 'Hello']));
+    $reply = $dm->directMessages()->save(new DirectMessage(['user_id' => $this->other->getKey(), 'recipient_id' => $this->reader->getKey(), 'body' => 'Private **reply**', 'parent_id' => $parent->id]));
+    $this->actingAs($this->other);
+    $post = $topic->messages()->save(new ForumMessage(['user_id' => $this->other->getKey(), 'body' => 'A reply']));
+    Mention::record($forum, $post);
+    $tag = $topic->messages()->save(new ForumMessage(['user_id' => $this->other->getKey(), 'body' => 'Hi @reader']));
+    Mention::record($forum, $tag);
+    auth()->forgetGuards();
+    $this->flushSession();
+    $this->getJson($poll)->assertJsonPath('desktop.items', []);
+    $feed = $this->getJson($poll.'&after=start')->assertOk()->assertJsonPath('desktop.live', null)
+        ->assertDontSee('Private')->json('desktop');
+    expect(array_column($feed['items'], 'kind'))->toBe(['announcement', 'direct', 'following', 'mention'])
+        ->and($feed['items'][1]['url'])->toContain('thread='.$parent->id)->toEndWith('#message-'.$reply->id);
+    $this->getJson($poll.'&after='.$feed['cursor'])->assertJsonPath('desktop.items', []);
+    $this->getJson($poll.'&after=start&previews=1')->assertJsonPath('desktop.items.1.preview', 'Private reply');
+    $this->postJson(route('anslet.notifications.open', $feed['items'][3]['mention']))
+        ->assertJsonPath('url', $feed['items'][3]['url']);
+    $reply->forceFill(['read_at' => now()])->save();
+    $channel->update(['visibility' => SectionVisibility::Hidden]);
+    $reader->update(['is_subscribed' => false]);
+    $this->getJson($poll.'&after=start')->assertJsonPath('desktop.items', []);
+});
+
+it('distinguishes chat mentions from system posts and expires old references', /** @throws Throwable */ function () {
+    config(['anslet.profile.driver' => 'anslet']);
+    foreach ([$this->reader, $this->other] as $member) {
+        ProfileRecord::query()->create(['user_id' => $member->id, 'display_name' => $member->name, 'handle' => strtolower($member->name)]);
+    }
+    $channel = Section::add('News', SectionType::Channel, visibility: SectionVisibility::Registered);
+    $this->withCookie(DesktopDevice::cookie(), connectDesktop($this->reader))->withCredentials();
+    $poll = route('anslet.notifications.index', ['desktop' => 1, 'after' => 'start']);
+    $this->actingAs($this->other);
+    $chat = $channel->chatMessages()->save(new ChatMessage(['user_id' => $this->other->getKey(), 'body' => 'Hi @reader']));
+    Mention::record($channel, $chat);
+    auth()->forgetGuards();
+    $this->flushSession();
+    $feed = $this->getJson($poll)->assertOk()->assertJsonCount(1, 'desktop.items')
+        ->assertJsonMissingPath('desktop.items.0.title')->assertJsonMissingPath('desktop.items.0.preview')
+        ->assertJsonPath('desktop.items.0.kind', 'mention')->json('desktop');
+    expect($feed['items'][0]['url'])->toEndWith('#message-'.$chat->id);
+    $this->getJson($poll.'&previews=1')->assertJsonPath('desktop.items.0.title', 'Other mentioned you in News');
+    $this->travel(50)->minutes();
+    $channel->posts()->save(new FeedEntry(['message' => 'New update']));
+    $this->travel(11)->minutes();
+    $items = $this->getJson($poll)->assertJsonCount(1, 'desktop.items')
+        ->assertJsonPath('desktop.items.0.kind', 'announcement')->json('desktop.items');
+    $this->get($items[0]['url'])->assertOk()->assertSee('New update');
+});
+
+it('delivers agent replies to the poster and skips the initial post and system messages', /** @throws Throwable */ function () {
+    $customers = AnsletRoles::create(['display_name' => 'Customers']);
+    AnsletRoles::assignMany([$this->reader], $customers);
+    $this->withCookie(DesktopDevice::cookie(), connectDesktop($this->reader))->withCredentials();
+    $section = Section::add('Support', SectionType::SupportTickets, visibility: SectionVisibility::Private);
+    $section->ticketSettings()->create(['posting_roles' => [$customers->key()], 'agent_roles' => [], 'inactivity_days' => 3]);
+    $ticket = $section->tickets()->save(new Ticket(['title' => 'Billing', 'poster_id' => $this->reader->getKey(), 'last_activity_at' => now()]));
+    $ticket->appendMessage('Initial post', $this->reader->getKey());
+    $ticket->transferTo((string) $this->other->getKey());
+    $ticket->appendMessage('System update');
+    $ticket->appendMessage('Our response', $this->other->getKey());
+    $poll = route('anslet.notifications.index', ['desktop' => 1, 'after' => 'start', 'previews' => 1]);
+    $this->getJson($poll)->assertOk()->assertJsonCount(1, 'desktop.items')
+        ->assertJsonPath('desktop.items.0.kind', 'reply')->assertJsonPath('desktop.items.0.preview', 'Our response');
+});
+
+it('delivers ticket assignments and replies only to current participants', /** @throws Throwable */ function () {
+    config(['anslet.admins.emails' => [$this->reader->email]]);
+    $this->withCookie(DesktopDevice::cookie(), connectDesktop($this->reader))->withCredentials();
+    $section = Section::add('Support', SectionType::SupportTickets, visibility: SectionVisibility::Private);
+    $section->ticketSettings()->create(['posting_roles' => [], 'agent_roles' => [], 'inactivity_days' => 3]);
+    $ticket = $section->tickets()->save(new Ticket(['title' => 'Billing', 'poster_id' => $this->other->getKey(), 'last_activity_at' => now()]));
+    $ticket->appendMessage('Hello', $this->other->getKey());
+    $ticket->appendMessage('Unassigned reply', $this->other->getKey());
+    $poll = route('anslet.notifications.index', ['desktop' => 1, 'after' => 'start']);
+    $shared = $this->getJson($poll)->assertJsonCount(1, 'desktop.items')
+        ->assertJsonPath('desktop.items.0.kind', 'reply')->json('desktop');
+    $ticket->transferTo((string) $this->reader->getKey());
+    $ticket->appendMessage('New reply', $this->other->getKey());
+    $poll = route('anslet.notifications.index', ['desktop' => 1, 'after' => $shared['cursor']]);
+    $feed = $this->getJson($poll)->assertOk()->json('desktop');
+    expect(array_column($feed['items'], 'kind'))->toBe(['assignment', 'reply']);
+    $this->get($feed['items'][1]['url'])->assertOk();
+    $this->getJson($poll)->assertJsonPath('desktop.items', []);
+    $ticket->transferTo((string) $this->other->getKey());
+    $ticket->appendMessage('Reassigned', $this->other->getKey());
+    $this->getJson($poll)->assertJsonPath('desktop.items', []);
+});
+
+it('authorizes only the current device account and signals after commit without broadcasting message data', /** @throws Throwable */ function () {
+    config(['anslet.profile.driver' => 'host', 'anslet.profile.required' => false, 'anslet.realtime.enabled' => true, 'broadcasting.default' => 'test',
+        'broadcasting.connections.test' => ['driver' => 'reverb', 'key' => 'public', 'secret' => 'secret', 'app_id' => '42',
+            'options' => ['host' => 'socket.example.test', 'scheme' => 'https', 'port' => 443]]]);
+    $this->withCookie(DesktopDevice::cookie(), connectDesktop($this->reader))->withCredentials();
+    $poll = route('anslet.notifications.index', ['desktop' => 1, 'after' => 'start']);
+    $live = $this->getJson($poll)->assertOk()->assertDontSee('secret')->json('desktop.live');
+    $auth = route('anslet.realtime.auth');
+    $this->postJson($auth, ['channel_name' => $live['channel'].'a', 'socket_id' => '123.456'])->assertForbidden();
+    $this->postJson($auth, ['channel_name' => $live['channel'], 'socket_id' => '123.456'])->assertOk()->assertJsonStructure(['auth']);
+    $pusher = Mockery::mock(Pusher\Pusher::class);
+    $pusher->shouldReceive('trigger')->once()->with([$live['channel']], 'anslet.changed', ['kind' => 'desktop'], []);
+    /** @var PusherBroadcaster $connection */
+    $connection = Broadcast::connection();
+    $connection->setPusher($pusher);
+    $section = Section::add('Messages', SectionType::DirectMessages, visibility: SectionVisibility::Registered);
+    $data = ['user_id' => $this->other->getKey(), 'recipient_id' => $this->reader->getKey(), 'body' => 'Private'];
+    DB::beginTransaction();
+    $section->directMessages()->save(new DirectMessage($data));
+    DB::rollBack();
+    $this->getJson($poll)->assertJsonPath('desktop.items', []);
+    $section->directMessages()->save(new DirectMessage($data));
+    $this->getJson($poll)->assertJsonCount(1, 'desktop.items');
+    $this->actingAs($this->reader)->postJson($auth, ['channel_name' => $live['channel'], 'socket_id' => '123.456'])->assertForbidden();
 });

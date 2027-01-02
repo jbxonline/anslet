@@ -3,6 +3,7 @@
 namespace Anslet\Models;
 
 use Anslet\Enums\TicketRole;
+use Anslet\Support\DesktopAlerts;
 use Anslet\TicketEmail\Notice;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,9 +29,18 @@ class Ticket extends Model
 
     protected $fillable = ['title', 'poster_id', 'last_activity_at'];
 
+    protected static function booted(): void
+    {
+        static::updated(function (self $ticket) {
+            if ($ticket->wasChanged('assignee_id') && $ticket->assignee_id !== null) {
+                DesktopAlerts::send($ticket->section_id, 'assignment', $ticket->id, [$ticket->assignee_id], auth()->id());
+            }
+        });
+    }
+
     protected function casts(): array
     {
-        return ['last_activity_at' => 'datetime', 'warned_at' => 'datetime', 'closed_at' => 'datetime'];
+        return ['poster_id' => 'string', 'last_activity_at' => 'datetime', 'warned_at' => 'datetime', 'closed_at' => 'datetime'];
     }
 
     /** @return HasMany<TicketMessage, $this> */
@@ -175,12 +185,16 @@ class Ticket extends Model
         if ($userId !== null) {
             $this->recordActivity();
         }
+        $reply = $this->last_message_id !== null;
         $message = new TicketMessage(['user_id' => $userId, 'body' => $body, 'email_message_hash' => $emailHash]);
         $this->messages()->save($message);
         $this->last_message_id = $message->id;
         $this->save();
         if ($userId !== null) {
             $this->markRead($userId, $message->id);
+            if ($reply) {
+                DesktopAlerts::reply($this, $message->id, $userId);
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ use League\CommonMark\Exception\CommonMarkException;
 
 /**
  * @property int $id
+ * @property int $ticket_id
  * @property string $body
  * @property string|null $user_id
  * @property Carbon $created_at

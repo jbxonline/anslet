@@ -2,6 +2,7 @@
 
 namespace Anslet\Models;
 
+use Anslet\Support\DesktopAlerts;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -19,6 +20,12 @@ class DirectMessage extends Model
     protected $table = 'anslet_direct_messages';
 
     protected $fillable = ['user_id', 'recipient_id', 'body', 'parent_id'];
+
+    protected static function booted(): void
+    {
+        static::created(fn (self $message) => DesktopAlerts::send($message->section_id, 'direct',
+            $message->id, [$message->recipient_id], $message->user_id));
+    }
 
     /** @return HasMany<self, $this> */
     public function replies(): HasMany

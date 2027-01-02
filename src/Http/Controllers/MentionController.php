@@ -6,6 +6,7 @@ use Anslet\Enums\SectionType;
 use Anslet\Models\Branding;
 use Anslet\Models\DesktopDevice;
 use Anslet\Models\Section;
+use Anslet\Support\DesktopAlerts;
 use Anslet\Support\MentionDirectory;
 use Anslet\Support\MentionInbox;
 use Anslet\Support\Profile;
@@ -35,6 +36,10 @@ class MentionController
         $data = ['unread' => $inbox->unread()];
         if ($request->attributes->has(DesktopDevice::class)) {
             $data += Branding::forDesktop();
+            if ($request->boolean('desktop')) {
+                $data['desktop'] = DesktopAlerts::poll((string) $request->user()->getAuthIdentifier(),
+                    $request->string('after')->toString(), $request->boolean('previews'));
+            }
         }
         if (isset($input['page'])) {
             $data['html'] = view('anslet::notification-list', $inbox->page((int) $input['page']))->render();
@@ -43,10 +48,14 @@ class MentionController
         return response()->json($data)->header('Cache-Control', 'private, no-store');
     }
 
-    public function open(Request $request, string $notification): RedirectResponse
+    public function open(Request $request, string $notification): RedirectResponse|JsonResponse
     {
         $inbox = new MentionInbox(Profile::forUser($request->user()));
 
-        return redirect($inbox->open($notification));
+        $url = $inbox->open($notification);
+
+        return $request->expectsJson() && $request->attributes->has(DesktopDevice::class)
+            ? response()->json(compact('url'))->header('Cache-Control', 'private, no-store')
+            : redirect($url);
     }
 }

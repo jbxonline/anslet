@@ -146,6 +146,10 @@ In Anslet Desktop, add your support root (for example, `https://example.com/ansl
 
 Desktop connections have no scheduled expiry. Choose **Sign out** in connection settings to disconnect one installation or **Connected devices** in your browser's avatar menu to revoke access remotely. Signing out of the browser leaves the desktop connected. Changes to account security can invalidate access. If the support root has no sections available to you, the desktop confirms your connection and lets you check again.
 
+Desktop can show native alerts for @mentions, direct messages, ticket assignments and replies, replies in followed forum topics, and system updates published by the app or an incoming webhook. The connection settings control notifications, sound and message previews. Opening an alert uses that installation's account.
+
+With [live channels](#live-channels) enabled, a private WebSocket signal prompts Desktop to check for new activity. The signal contains no message content. The host rechecks visibility and read status on each request. Desktop falls back to polling every 30 seconds. Use a persistent Laravel cache with support for atomic locks, shared across all web and queue workers. The cache keeps up to 50 event references per connected account for an hour. Desktop starts with new activity at sign-in or launch.
+
 By default any signed-in user can connect when the feature is enabled. Existing section permissions and gates still apply. Define `anslet.connect-desktop` to restrict eligibility. Hosts with extra account session checks should configure [session version tracking](docs/development/architecture.md#desktop-sign-in).
 
 Use `@ansletDesktop … @endansletDesktop` in Blade to show content only for requests authenticated through Anslet Desktop. The default Anslet layout also adds the `desktop` class to `<html>` on those requests, so you can scope CSS with `html.desktop`.

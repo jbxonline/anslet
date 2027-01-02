@@ -2,6 +2,7 @@
 
 namespace Anslet\Models;
 
+use Anslet\Support\DesktopAlerts;
 use Anslet\Support\Realtime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,7 +36,12 @@ class FeedEntry extends Model
 
     protected static function booted(): void
     {
-        static::created(fn (self $entry) => Realtime::changed($entry->section_id, 'post'));
+        static::created(function (self $entry) {
+            Realtime::changed($entry->section_id, 'post');
+            if ($entry->chat_message_id === null) {
+                DesktopAlerts::send($entry->section_id, 'announcement', $entry->id, null);
+            }
+        });
     }
 
     /** @return BelongsTo<ChatMessage, $this> */

@@ -5,7 +5,9 @@ namespace Anslet\Http\Controllers;
 use Anslet\Enums\SectionType;
 use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Models\ChatReader;
+use Anslet\Models\DesktopDevice;
 use Anslet\Models\Section;
+use Anslet\Support\DesktopAlerts;
 use Anslet\Support\MemberDirectory;
 use Anslet\Support\Profile;
 use Anslet\Support\Realtime;
@@ -34,6 +36,13 @@ class RealtimeController
             'socket_id' => ['required', 'string', 'max:100', 'regex:/^[0-9]+\.[0-9]+$/D'],
             'channel_name' => ['required', 'string', 'max:100'],
         ]);
+
+        if (str_starts_with($input['channel_name'], 'private-anslet.desktop.')) {
+            $name = DesktopAlerts::channel((string) $request->user()->getAuthIdentifier());
+            abort_unless($request->attributes->has(DesktopDevice::class) && hash_equals('private-'.$name, $input['channel_name']), 403);
+
+            return $this->signed($request, true);
+        }
 
         if (preg_match('/^private-anslet\.(direct|inbox)\.([1-9][0-9]*)\.[a-f0-9]{48}$/D', $input['channel_name'], $match)) {
             $section = Section::query()->where('type', SectionType::DirectMessages)->findOrFail($match[2]);

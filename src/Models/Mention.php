@@ -3,6 +3,7 @@
 namespace Anslet\Models;
 
 use Anslet\Enums\SectionType;
+use Anslet\Support\DesktopAlerts;
 use Anslet\Support\MentionDirectory;
 use Anslet\Support\MessageMarkdown;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,21 +40,15 @@ class Mention extends Model
     /** @throws CommonMarkException */
     public static function record(Section $section, ChatMessage|ForumMessage $message): void
     {
-        if (! str_contains($message->body, '@')) {
-            return;
+        $handles = str_contains($message->body, '@') ? (new MessageMarkdown(mentions: true))->handles($message->body) : [];
+        $recipients = $handles ? MentionDirectory::recipients($section, $handles) : [];
+        if ($recipients) {
+            $key = $message instanceof ChatMessage ? 'chat_message_id' : 'forum_message_id';
+            self::insert(array_map(fn ($id) => [
+                'user_id' => $id, $key => $message->id, 'created_at' => $message->created_at,
+            ], $recipients));
         }
-
-        $chat = $message instanceof ChatMessage;
-        $handles = (new MessageMarkdown(mentions: true))->handles($message->body);
-        if (! $handles) {
-            return;
-        }
-
-        $key = $chat ? 'chat_message_id' : 'forum_message_id';
-        $recipients = MentionDirectory::recipients($section, $handles);
-        self::insert(array_map(fn ($id) => [
-            'user_id' => $id, $key => $message->id, 'created_at' => $message->created_at,
-        ], $recipients));
+        DesktopAlerts::conversation($section, $message, $recipients);
     }
 
     /** @param Collection<int, Section> $sections */
