@@ -87,7 +87,8 @@ it('uses current roles for the menu, direct links and creation with agents takin
     $this->post($this->store, $this->opening)->assertForbidden();
     $this->actingAs($this->poster)->get('/customer/help')->assertRedirect($this->url);
     $this->get($this->url)->assertOk()->assertSeeText('New ticket')->assertDontSeeText('Inbox');
-    $this->get($this->store.'/create')->assertOk()->assertSee('data-toolbar="fixed"', false)->assertSee('name="message"', false);
+    $this->get($this->store.'/create')->assertOk()->assertSee('data-toolbar="fixed"', false)
+        ->assertSee('name="message"', false)->assertDontSee('data-mode=', false);
     $this->post($this->store, ['title' => '', 'message' => '---'])->assertSessionHasErrors(['title', 'message']);
     $this->get($this->url.'?box=inbox')->assertNotFound();
     $this->get($this->url.'/mentions')->assertNotFound();

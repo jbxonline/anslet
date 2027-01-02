@@ -43,7 +43,7 @@
             if (form && matchMedia('(pointer: fine)').matches && form.requestSubmit) {
                 document.getElementById('send-hint').hidden = false;
                 input.closest('.anslet-editor').addEventListener('keydown', event => {
-                    if (event.target !== input && !event.target.isContentEditable) return;
+                    if (event.target !== input && !(event.target instanceof HTMLElement && event.target.isContentEditable)) return;
                     if (event.defaultPrevented || event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
                     event.preventDefault();
                     event.stopPropagation();

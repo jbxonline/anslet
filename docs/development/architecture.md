@@ -95,9 +95,11 @@ Pass `depends-on` with the name of a radio group, select or checkbox and `:defau
 
 ## Shared editor
 
-The [Blade editor](../../resources/views/components/editor.blade.php) keeps a named textarea as the form field. Milkdown Crepe starts in Visual mode and preserves the original Markdown for unchanged content. Switching to Markdown or submitting the form reads the current document synchronously. If the editor fails to load, the textarea stays visible. Conversation forms clear the editor and its undo history only after a confirmed send with no intervening changes.
+The [Blade editor](../../resources/views/components/editor.blade.php) keeps a named textarea as the form field. Milkdown Crepe preserves the original Markdown for unchanged content and reads the current document synchronously on submit. If the editor fails to load, the textarea stays visible. Conversation forms clear the editor and its undo history only after a confirmed send with no intervening changes.
 
-Use `toolbar="fixed"` for articles and FAQs. The default floating toolbar appears on a text selection. The `article` preset adds slash commands, linked images and [image uploads](knowledge-base.md#add-images). The `faq` and `compact` presets simplify formatting for FAQ answers and chat. Only article editors load images. Chat and forum mention suggestions replace the current handle at the cursor in either mode.
+Message forms use one visual editor. The [message input rules](../../resources/js/message-input.mjs) extend Crepe's Markdown shortcuts with typed links and block formatting after a line break. Shift + Enter continues a list or quote and exits on an empty line. Chat and forum mention suggestions replace the current handle at the cursor.
+
+Articles and FAQs opt into the Visual and Markdown selector with `:source-mode="true"`. They use `toolbar="fixed"`, as do tickets. The default floating toolbar appears on a text selection. The `article` preset adds slash commands, linked images and [image uploads](knowledge-base.md#add-images). The `faq` and `compact` presets simplify formatting for FAQ answers, tickets and chat. Only article editors load images.
 
 Only pages with an editor request the local CSS and JavaScript from the authenticated asset route under `base_url`. To change the editor, run `npm ci` and `npm run build` in the package directory. Include the updated files in `resources/dist` with the source and lockfile. The build includes the licences for the bundled packages. Repeat the [editor checks](../agents/README.md#review-cases).
 

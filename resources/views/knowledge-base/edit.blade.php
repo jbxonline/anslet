@@ -50,7 +50,7 @@
             @else
                 <p class="hint">{{ $article->url(route('anslet.sections.show', $section)) }}</p>
             @endif
-            <x-anslet::editor name="markdown" label="Article body" :error="$errors->first('markdown')" toolbar="fixed" preset="article"
+            <x-anslet::editor name="markdown" label="Article body" :error="$errors->first('markdown')" toolbar="fixed" preset="article" :source-mode="true"
                               data-upload-url="{{ route('anslet.articles.upload', $section) }}"
                               :value="$field('markdown', $markdown)" rows="16" maxlength="200000"
                               aria-describedby="markdown-help" />

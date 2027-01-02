@@ -105,6 +105,7 @@ it('renders Markdown in live chat and older history while keeping the original s
     MD;
     $this->get($this->channel)->assertOk()->assertSeeText('Type @ to mention someone')
         ->assertSee('data-toolbar="floating" data-preset="compact"', false)
+        ->assertDontSee('data-mode=', false)
         ->assertSee('<textarea id="message" name="message" required', false);
     $this->postJson($this->messages, ['message' => $source])->assertNoContent();
     expect($section->chatMessages()->soleValue('body'))->toBe($source);

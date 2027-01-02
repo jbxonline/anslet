@@ -26,7 +26,7 @@
                    placeholder="e.g. How do I update my billing details?" value="{{ is_string($question) ? $question : '' }}"
                    @error('question') aria-invalid="true" aria-describedby="question-error" @enderror>
             <x-anslet::form-error name="question" />
-            <x-anslet::editor name="answer" label="Answer" toolbar="fixed" preset="faq" :value="$answer"
+            <x-anslet::editor name="answer" label="Answer" toolbar="fixed" preset="faq" :source-mode="true" :value="$answer"
                               rows="10" :maxlength="FaqAnswer::MAX_LENGTH" aria-describedby="answer-help" />
             <p id="answer-help" class="hint">{{ $faq->is_published ? 'Saving updates the published answer immediately.' : 'This FAQ stays private until you publish it from the list.' }}</p>
             <div class="form-actions">

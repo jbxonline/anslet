@@ -1,5 +1,5 @@
 @use('Anslet\Http\Controllers\EditorAssetController')
-@props(['name', 'value' => '', 'label' => null, 'toolbar' => 'floating', 'preset' => 'standard', 'error' => null])
+@props(['name', 'value' => '', 'label' => null, 'toolbar' => 'floating', 'preset' => 'standard', 'sourceMode' => false, 'error' => null])
 @php
     $error ??= $errors->first($name);
     if ($error) {
@@ -17,15 +17,19 @@
 @endPushOnce
 
 <div class="anslet-editor" data-toolbar="{{ $toolbar }}" data-preset="{{ $preset }}">
-    <div class="editor-heading">
-        @if ($label)
-            <label id="{{ $name }}-label" for="{{ $name }}">{{ $label }}</label>
-        @endif
-        <div class="editor-modes" role="group" aria-label="Editing mode" hidden>
-            <button type="button" data-mode="visual" aria-pressed="true">Visual</button>
-            <button type="button" data-mode="markdown" aria-pressed="false">Markdown</button>
+    @if ($label || $sourceMode)
+        <div class="editor-heading">
+            @if ($label)
+                <label id="{{ $name }}-label" for="{{ $name }}">{{ $label }}</label>
+            @endif
+            @if ($sourceMode)
+                <div class="editor-modes" role="group" aria-label="Editing mode" hidden>
+                    <button type="button" data-mode="visual" aria-pressed="true">Visual</button>
+                    <button type="button" data-mode="markdown" aria-pressed="false">Markdown</button>
+                </div>
+            @endif
         </div>
-    </div>
+    @endif
     <div class="editor-visual" hidden></div>
     <textarea id="{{ $name }}" name="{{ $name }}" required {{ $attributes }}>
 {{ is_string($value) ? $value : '' }}</textarea>

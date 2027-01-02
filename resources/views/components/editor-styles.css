@@ -96,9 +96,6 @@
 [data-preset=article] .ProseMirror { min-height: 380px }
 [data-preset=faq] .ProseMirror { min-height: 220px }
 #reply .ProseMirror { min-height: 68px; max-height: 40dvh; overflow-y: auto }
-#reply .editor-modes button { padding: 3px 9px; font-size: 12px }
-.anslet-editor > .editor-modes { margin: 6px 0 0; width: fit-content }
-.composer .editor-modes { margin: 2px 0 0 3px }
 .composer .editor-visual { border: 0; margin: 0 }
 .channel #reply .ProseMirror { min-height: 40px; max-height: 22dvh; padding: 4px 8px }
 .channel #reply .ProseMirror p { padding: 4px 0 }

@@ -154,6 +154,7 @@ it('restricts authoring to readers with live author roles and to their own artic
     $this->get($this->manage)->assertSee('My articles')->assertSee('Welcome')->assertSee('Draft');
     $this->get($url.'/edit')->assertOk()->assertSee('Start **here** today.')->assertDontSee('Delete article')
         ->assertSee('data-toolbar="fixed" data-preset="article"', false)
+        ->assertSeeInOrder(['Visual', 'Markdown'])
         ->assertSee('<textarea id="markdown" name="markdown" required', false);
     $this->get($this->index.'/read/welcome')->assertNotFound();
     $this->actingAs($users['jo'])->get($this->manage)->assertDontSee('Welcome');

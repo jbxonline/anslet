@@ -288,9 +288,11 @@ Gate::define('anslet.read-section', fn (?User $user, Section $section) =>
 
 ### Visual and Markdown editing
 
-Article bodies, FAQ answers, ticket messages, forum posts, channel messages and thread replies use [Milkdown Crepe](https://milkdown.dev/docs/guide/using-crepe). Choose **Visual** to format text or **Markdown** to edit the source. Switch between them while writing. Both modes save Markdown. If JavaScript is unavailable, the form still accepts Markdown.
+In channels, threads, forums and tickets, type Markdown directly into the visual editor. Try `**bold**`, `_italic_`, `~~strikethrough~~`, ``` `code` ``` or `[a link](https://example.com)`. The formatting appears as you finish each shortcut. Select text to open the floating toolbar. Tickets have a toolbar above the text.
 
-Articles, FAQs and tickets have a toolbar above the text. In forums, channels and threads, select text to open a floating toolbar. The channel composer has a smaller set of controls. Use **Markdown** for additional formatting. Character limits include the Markdown syntax.
+To start a list or quote, type `*`, `1.` or `>` followed by a space at the start of a line. **Shift + Enter** continues the list or quote. Press **Shift + Enter** again on the empty line to return to normal text.
+
+Article and FAQ editors have a fixed toolbar and let you switch between **Visual** and **Markdown** to edit the source. All editors use [Milkdown Crepe](https://milkdown.dev/docs/guide/using-crepe) and save Markdown. Character limits include the Markdown syntax. If JavaScript is unavailable, the form still accepts Markdown.
 
 Anslet ships the editor with the package. Host applications need no Node.js installation, frontend build or CDN.
 

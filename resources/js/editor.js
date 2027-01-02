@@ -10,6 +10,7 @@ import { editorViewCtx } from '@milkdown/kit/core';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import { replaceAll } from '@milkdown/kit/utils';
 import { articleImages } from './article-images';
+import { messageInput } from './message-input.mjs';
 import './editor.css';
 
 function only(...keys) {
@@ -60,6 +61,7 @@ async function mount(container) {
         exclude: preset === 'article' ? ['Html', 'Footnote'] : ['Html', 'Footnote', 'Image'],
     }).addFeature(listItem).addFeature(linkTooltip).addFeature(table);
 
+    if (!modes) editor.editor.use(messageInput);
     if (preset === 'article') editor.addFeature(blockEdit, { blockHandle: { shouldShow: () => false } });
     if (field.placeholder) editor.addFeature(placeholder, { text: field.placeholder, mode: 'doc' });
     if (container.dataset.toolbar === 'fixed') {
@@ -98,7 +100,7 @@ async function mount(container) {
         visual.hidden = !isVisual;
         field.hidden = isVisual;
         field.required = !isVisual;
-        for (const button of modes.children) {
+        for (const button of modes?.children ?? []) {
             button.setAttribute('aria-pressed', (button.dataset.mode === 'visual') === isVisual);
         }
     }
@@ -118,6 +120,7 @@ async function mount(container) {
             field.value = '';
             // Start a fresh undo history after a successful send.
             editor.editor.action(replaceAll('', true));
+            if (!modes) mode(true);
         },
     };
 
@@ -138,6 +141,17 @@ async function mount(container) {
             focus();
         }
     });
+    if (!modes) {
+        // Let someone already typing in the fallback textarea finish their draft.
+        const showEditor = () => {
+            if (field.value !== initial) editor.setMarkdown(field.value, { addToHistory: false });
+            mode(true);
+        };
+        if (document.activeElement === field) field.addEventListener('blur', showEditor, { once: true });
+        else showEditor();
+        return;
+    }
+
     modes.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button || button.getAttribute('aria-pressed') === 'true') return;
@@ -150,8 +164,6 @@ async function mount(container) {
 
     // Don't interrupt someone already typing while the editor assets load.
     mode(document.activeElement !== field && field.value === initial);
-    // Leave room above the first line for the floating selection toolbar.
-    if (container.dataset.toolbar === 'floating') container.append(modes);
     modes.hidden = false;
 }
 
