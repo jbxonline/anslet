@@ -11,6 +11,7 @@ use Anslet\Http\Middleware\EnsureCanViewSection;
 use Anslet\Http\RootRedirect;
 use Anslet\Http\SectionRoutes;
 use Anslet\Models\ChannelSettings;
+use Anslet\Models\DesktopDevice;
 use Anslet\Models\Section;
 use Anslet\Models\SupportHomeSettings;
 use Anslet\Models\TicketMessage;
@@ -35,7 +36,7 @@ use Throwable;
 class SectionController
 {
     /** @throws AuthenticationException */
-    public function home(Request $request): RedirectResponse
+    public function home(Request $request): RedirectResponse|View
     {
         $sections = EnsureCanViewSection::visibleSections();
         if ($sections->isNotEmpty()) {
@@ -47,9 +48,12 @@ class SectionController
         if (! $request->user()) {
             throw new AuthenticationException;
         }
-        abort_unless(EnsureAdmin::allowed($request->user()), 403);
+        if (EnsureAdmin::allowed($request->user())) {
+            return to_route('anslet.dashboard');
+        }
+        abort_unless($request->attributes->has(DesktopDevice::class), 403);
 
-        return to_route('anslet.dashboard');
+        return view('anslet::desktop.empty');
     }
 
     public function index(): View
@@ -78,6 +82,7 @@ class SectionController
                 showInNavigation: $validated['show_in_navigation'] ?? true,
                 navigation: isset($validated['navigation']) ? SectionNavigation::from($validated['navigation']) : null,
                 layout: $validated['layout'] ?? null,
+                showOnDesktop: $validated['show_on_desktop'] ?? true,
             );
             $this->saveTypeSettings($settings, $section);
 
@@ -243,6 +248,7 @@ class SectionController
             ...FontAwesome::rules(),
             'name' => ['required', 'string', 'max:100'],
             'show_in_navigation' => ['sometimes', 'boolean'],
+            'show_on_desktop' => ['sometimes', 'boolean'],
             'navigation' => ['sometimes', 'required', Rule::enum(SectionNavigation::class)],
             'prefix' => ['bail', 'nullable', 'string', 'max:255', 'regex:~^/?(?:[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*/?)?$~D'],
             'visibility' => ['sometimes', 'required', Rule::enum(SectionVisibility::class)],

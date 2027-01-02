@@ -4,6 +4,14 @@ return [
     // Support root and default URL prefix for sections without a custom prefix.
     'base_url' => '/anslet',
 
+    'desktop' => [
+        'enabled' => env('ANSLET_DESKTOP_ENABLED', false),
+        // Map a host's session version key to the matching attribute on its user.
+        'session_versions' => [],
+        // Optional controller action serving the signed-in user's private host avatar.
+        'avatar_action' => null,
+    ],
+
     'dashboard' => [
         'path' => '/anslet/dashboard',
     ],

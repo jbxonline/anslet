@@ -3,6 +3,7 @@
 namespace Anslet\Http;
 
 use Anslet\Http\Controllers\SectionController;
+use Anslet\Http\Middleware\DesktopSession;
 use Anslet\Models\Section;
 use Anslet\Models\Settings;
 use Illuminate\Contracts\Foundation\Application;
@@ -33,7 +34,7 @@ final class RootRedirect extends Route
 
         $path = ltrim($root, '/') ?: '/';
         $route = (new self('GET', $path, [SectionController::class, 'home']))
-            ->middleware('web')->name(self::NAME);
+            ->middleware(['web', DesktopSession::class])->name(self::NAME);
 
         // Laravel replaces the generator's routes when it loads the route cache.
         // Resolve the generator first so our callback runs after Laravel's own rebind.

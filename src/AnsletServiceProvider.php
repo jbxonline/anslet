@@ -5,8 +5,10 @@ namespace Anslet;
 use Anslet\Console\CloseInactiveTickets;
 use Anslet\Console\Doctor;
 use Anslet\Console\IndexKnowledgeBase;
+use Anslet\Http\Middleware\DesktopSession;
 use Anslet\Http\RootRedirect;
 use Anslet\Http\SectionRoutes;
+use Anslet\Models\DesktopDevice;
 use Anslet\Models\KnowledgeBaseArticle;
 use Anslet\Models\McpClient;
 use Anslet\Models\McpConnection;
@@ -15,6 +17,9 @@ use Anslet\Roles\RoleDriver;
 use Anslet\Roles\SpatieRoleDriver;
 use Anslet\Support\KnowledgeBaseStorage;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
@@ -38,14 +43,18 @@ class AnsletServiceProvider extends ServiceProvider
         });
     }
 
+    /** @throws BindingResolutionException */
     public function boot(): void
     {
         $this->configureArticleIndex();
+        // Resolve desktop identity after cookies and sessions, before the host's auth checks.
+        $this->app->make(Kernel::class)->addToMiddlewarePriorityAfter(StartSession::class, DesktopSession::class);
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         RootRedirect::register();
         SectionRoutes::register();
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'anslet');
         Blade::componentNamespace('Anslet\\View\\Components', 'anslet');
+        Blade::if('ansletDesktop', fn () => request()->attributes->has(DesktopDevice::class));
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         if ($this->app->runningInConsole()) {

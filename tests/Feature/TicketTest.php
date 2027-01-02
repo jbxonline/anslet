@@ -120,9 +120,9 @@ it('tracks unread tickets independently and limits access to the poster and clai
 
     foreach ([$this->sam, $this->alex] as $agent) {
         $this->actingAs($agent)->get($this->url)->assertOk()->assertSeeText('Missing invoice')->assertSeeText('Unread')
-            ->assertSee('1 unread ticket')->assertDontSeeText('Assigned tickets');
+            ->assertSee('1 unread across sections')->assertSee('1 unread ticket')->assertDontSeeText('Assigned tickets');
         $this->get($ticket)->assertOk()->assertSeeText('Assign to me')->assertDontSeeText('Send reply');
-        $this->get($this->url)->assertDontSeeText('Unread')->assertDontSee('1 unread ticket');
+        $this->get($this->url)->assertDontSeeText('Unread')->assertDontSee('1 unread ticket')->assertDontSee('unread across sections');
     }
     $this->get($this->url.'?box=assigned')->assertNotFound();
     $this->get($this->url.'?box=closed&agent=1')->assertForbidden();

@@ -2,12 +2,14 @@
 
 namespace Anslet\Support;
 
+use Anslet\Models\DesktopDevice;
 use Anslet\Models\ProfileRecord;
 use Anslet\Models\Section;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
 use LogicException;
 
 final readonly class Profile
@@ -42,11 +44,18 @@ final readonly class Profile
         $fields = config('anslet.profile.host');
         $name = data_get($user, $fields['display_name']);
         $handle = data_get($user, $fields['handle']);
+        $avatar = $fields['avatar'] ? Avatar::url(data_get($user, $fields['avatar'])) : Avatar::forUser($user);
+
+        // A desktop connection cannot open the host's browser-only account routes.
+        if ($avatar && request()->attributes->has(DesktopDevice::class)
+            && $user->getAuthIdentifier() === auth()->id() && Route::has('anslet.desktop.avatar')) {
+            $avatar = route('anslet.desktop.avatar');
+        }
 
         return new self(
             is_string($name) ? trim($name) : null,
             is_string($handle) ? trim(ltrim(trim($handle), '@')) : null,
-            $fields['avatar'] ? Avatar::url(data_get($user, $fields['avatar'])) : Avatar::forUser($user),
+            $avatar,
         );
     }
 

@@ -3,6 +3,8 @@
 namespace Anslet\Http\Controllers;
 
 use Anslet\Enums\SectionType;
+use Anslet\Models\Branding;
+use Anslet\Models\DesktopDevice;
 use Anslet\Models\Section;
 use Anslet\Support\MentionDirectory;
 use Anslet\Support\MentionInbox;
@@ -31,6 +33,9 @@ class MentionController
         $input = $request->validate(['page' => ['integer', 'min:1']]);
         $inbox = new MentionInbox(Profile::forUser($request->user()));
         $data = ['unread' => $inbox->unread()];
+        if ($request->attributes->has(DesktopDevice::class)) {
+            $data += Branding::forDesktop();
+        }
         if (isset($input['page'])) {
             $data['html'] = view('anslet::notification-list', $inbox->page((int) $input['page']))->render();
         }

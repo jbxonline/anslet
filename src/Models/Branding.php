@@ -27,4 +27,14 @@ class Branding extends Model
             'id', 'app_title', 'logo_id', 'primary_light', 'primary_dark', 'accent_light', 'accent_dark',
         ]);
     }
+
+    public static function forDesktop(): array
+    {
+        $branding = static::current();
+
+        return [
+            'app_title' => filled($branding->app_title) ? $branding->app_title : config('app.name'),
+            'logo_id' => $branding->logo_id,
+        ];
+    }
 }

@@ -2,6 +2,7 @@
 
 use Anslet\Http\Controllers\BrandingController;
 use Anslet\Http\Controllers\ChannelController;
+use Anslet\Http\Controllers\DesktopController;
 use Anslet\Http\Controllers\EditorAssetController;
 use Anslet\Http\Controllers\FaqController;
 use Anslet\Http\Controllers\ForumController;
@@ -25,9 +26,11 @@ use Anslet\Http\Controllers\SlackWebhookController;
 use Anslet\Http\Controllers\TicketController;
 use Anslet\Http\Controllers\TicketEmailController;
 use Anslet\Http\Middleware\AuthenticateMcp;
+use Anslet\Http\Middleware\DesktopSession;
 use Anslet\Http\Middleware\EnsureAdmin;
 use Anslet\Http\Middleware\EnsureCanManageRoles;
 use Anslet\Http\Middleware\EnsureCanViewSection;
+use Anslet\Http\Middleware\EnsureDesktopEnabled;
 use Anslet\Http\Middleware\EnsureFaqSection;
 use Anslet\Http\Middleware\EnsureForum;
 use Anslet\Http\Middleware\EnsureMcpEnabled;
@@ -62,7 +65,22 @@ Route::post(Section::urlPrefix().'api/tickets/inbound', TicketEmailController::c
 Route::post(Section::urlPrefix().'hooks/slack/{token}', SlackWebhookController::class)
     ->where('token', '[a-f0-9]{64}')->name('anslet.webhooks.slack');
 
-Route::middleware(['web', 'auth', EnsureAdmin::class])
+Route::middleware([EnsureDesktopEnabled::class, 'web', 'throttle:60,1,anslet-desktop'])
+    ->prefix(Section::urlPrefix().'account/desktop')->name('anslet.desktop.')
+    ->controller(DesktopController::class)->group(function () {
+        // Only a host browser login can approve another device or manage the list.
+        Route::middleware('auth')->group(function () {
+            Route::get('authorize', 'show')->name('authorize');
+            Route::post('authorize', 'decide')->name('decide');
+            Route::get('devices', 'devices')->name('devices');
+            Route::delete('devices/{device}', 'revoke')->whereNumber('device')->name('revoke');
+        });
+        Route::get('session', 'status')->middleware(DesktopSession::class)->name('session');
+        Route::post('session', 'exchange')->middleware('throttle:15,1,anslet-exchange')->name('exchange');
+        Route::delete('session', 'disconnect')->middleware(DesktopSession::class)->name('disconnect');
+    });
+
+Route::middleware(['web', DesktopSession::class, 'auth', EnsureAdmin::class])
     ->prefix(config('anslet.dashboard.path'))
     ->name('anslet.')
     ->group(function () {
@@ -95,7 +113,7 @@ Route::middleware(['web', 'auth', EnsureAdmin::class])
         });
     });
 
-Route::middleware('web')
+Route::middleware(['web', DesktopSession::class])
     ->prefix(Section::urlPrefix())
     ->name('anslet.')
     ->group(function () {
@@ -114,6 +132,9 @@ Route::middleware('web')
                 ->where('asset', 'catalog\.json|(?:solid|brands)\.woff2')->name('icons');
             Route::get('account/assets/editor.{extension}', EditorAssetController::class)
                 ->whereIn('extension', ['js', 'css'])->name('editor');
+            if ($avatar = config('anslet.desktop.avatar_action')) {
+                Route::get('account/desktop/avatar', $avatar)->middleware(EnsureDesktopEnabled::class)->name('desktop.avatar');
+            }
             Route::get('account/settings', [PersonalSettingsController::class, 'edit'])->name('personal.edit');
             Route::put('account/settings', [PersonalSettingsController::class, 'update'])->name('personal.update');
             Route::get('account/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -125,7 +146,7 @@ Route::middleware('web')
         });
     });
 
-Route::middleware(['web', EnsureCanViewSection::class])
+Route::middleware(['web', DesktopSession::class, EnsureCanViewSection::class])
     ->prefix('{section:route_path}')
     ->where(['section' => preg_quote(ltrim(Section::urlPrefix(), '/'), '#').'[^/]+'])
     ->name('anslet.')

@@ -1,5 +1,6 @@
 @use('Anslet\Http\Middleware\EnsureAdmin')
 @use('Anslet\Http\Middleware\EnsureCanManageRoles')
+@use('Anslet\Http\Middleware\EnsureDesktopEnabled')
 @use('Anslet\Mcp\SectionAccess')
 @use('Anslet\Support\Profile')
 @php
@@ -9,8 +10,12 @@
     $avatar = $profile->avatar;
 @endphp
 @include('anslet::notifications')
-<button type="button" class="account-trigger" popovertarget="account-menu" aria-label="Open account menu">
+<button type="button" class="account-trigger" popovertarget="account-menu"
+        aria-label="{{ $desktop ? 'Open account menu for '.$name : 'Open account menu' }}" @if ($desktop) title="{{ $name }}" @endif>
     @include('anslet::avatar')
+    @if ($desktop)
+        <span class="account-name">{{ $name }}</span>
+    @endif
 </button>
 <nav id="account-menu" popover aria-label="Account">
     <div class="account-details">
@@ -60,14 +65,24 @@
             @endforeach
         </div>
     </fieldset>
-    @if (SectionAccess::showMenu())
-        <a href="{{ route('anslet.agents.index') }}" @if (request()->routeIs('anslet.agents.*')) aria-current="page" @endif>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 7V3m8 4V3M5 7h14v4a7 7 0 0 1-14 0zM12 18v3"/>
-            </svg>
-            Agent connections
-        </a>
-    @endif
+    @unlessansletDesktop
+        @if (EnsureDesktopEnabled::enabled(request()))
+            <a href="{{ route('anslet.desktop.devices') }}" @if (request()->routeIs('anslet.desktop.devices')) aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/>
+                </svg>
+                Connected devices
+            </a>
+        @endif
+        @if (SectionAccess::showMenu())
+            <a href="{{ route('anslet.agents.index') }}" @if (request()->routeIs('anslet.agents.*')) aria-current="page" @endif>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 7V3m8 4V3M5 7h14v4a7 7 0 0 1-14 0zM12 18v3"/>
+                </svg>
+                Agent connections
+            </a>
+        @endif
+    @endansletDesktop
     @if (EnsureAdmin::allowed($user))
         <a href="{{ route('anslet.dashboard') }}" @if (request()->routeIs('anslet.dashboard')) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -92,10 +107,12 @@
             </a>
         @endif
     @endif
-    <a href="{{ url(config('anslet.header.back_url')) }}">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 12H4m7-7-7 7 7 7"/>
-        </svg>
-        Back to {{ config('app.name') }}
-    </a>
+    @unlessansletDesktop
+        <a href="{{ url(config('anslet.header.back_url')) }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 12H4m7-7-7 7 7 7"/>
+            </svg>
+            Back to {{ config('app.name') }}
+        </a>
+    @endansletDesktop
 </nav>

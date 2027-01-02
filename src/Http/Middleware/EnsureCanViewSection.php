@@ -6,6 +6,7 @@ use Anslet\Enums\SectionType;
 use Anslet\Enums\SectionVisibility;
 use Anslet\Enums\TicketRole;
 use Anslet\Facades\AnsletRoles;
+use Anslet\Models\DesktopDevice;
 use Anslet\Models\Section;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
@@ -70,6 +71,10 @@ class EnsureCanViewSection
     public static function navigationSections(?Collection $sections = null): Collection
     {
         $visible = self::visibleSections($sections);
+        if (request()->attributes->has(DesktopDevice::class)) {
+            // Match the migration's initial values if the host deploys the code before migrating.
+            return $visible->filter(fn (Section $section) => $section->show_on_desktop ?? $section->show_in_navigation);
+        }
 
         return EnsureAdmin::allowed(request()->user()) ? $visible : $visible->where('show_in_navigation', true);
     }

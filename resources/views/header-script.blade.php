@@ -16,9 +16,13 @@
         }, true);
 
         document.addEventListener('DOMContentLoaded', () => {
-            const current = document.querySelector('.section-menu [aria-current]');
-            const collapsed = current?.closest('details:not([open])');
-            (collapsed?.parentElement || current)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            function revealCurrentSection() {
+                const current = document.querySelector('.section-menu [aria-current]');
+                const collapsed = current?.closest('details:not([open])');
+                (collapsed?.querySelector('summary') || current)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+            revealCurrentSection();
+            document.getElementById('section-menu-toggle')?.addEventListener('click', () => requestAnimationFrame(revealCurrentSection));
 
             const themes = document.querySelector('#account-menu .theme');
             if (!themes) return;

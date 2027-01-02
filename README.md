@@ -97,7 +97,7 @@ The layout can get the current section from `request()->route('section')` to hig
 <a href="{{ route('anslet.sections.show', $docs) }}">Documentation</a>
 ```
 
-The page layout applies to the section, folders, search results and direct article links. The **Show this section in the menu** setting still controls its listing elsewhere in Anslet. The standalone menu setting only affects pages using Anslet's layout. The dashboard, management pages and editors always use Anslet's layout.
+On the web, the page layout applies to the section, folders, search results and direct article links. **Show on web** controls whether the section appears in Anslet’s menu elsewhere. Anslet Desktop, the dashboard, management pages and editors always use Anslet’s layout.
 
 Existing sections keep **Anslet (default)**. The layout selector appears only when the application has a usable component for a supported section type. If a saved key or its component disappears, readers get the standalone layout. Select **Anslet (default)** to switch back explicitly.
 
@@ -136,7 +136,19 @@ Run `php artisan migrate` after upgrading and refresh cached routes. Open **Sett
 
 Ocean and Lilac change the header and navigation backgrounds. Grove and Rose also change the main panel and text colours. Paper uses warm colours and a serif font. Each theme works in light and dark mode.
 
-The theme follows your signed-in account across browsers. It applies to pages using the Anslet layout. Other accounts, guest views, [host layouts](#host-layouts) and shared branding stay unchanged.
+The theme follows your signed-in account across browsers and Anslet Desktop. It applies to pages using the Anslet layout. Other accounts, guest views, [host layouts](#host-layouts) and shared branding stay unchanged.
+
+### Desktop sign-in
+
+Run `php artisan migrate`, set `ANSLET_DESKTOP_ENABLED=true` and check that `APP_URL` matches your HTTPS origin. Refresh cached routes and configuration. The host must use Laravel's session guard with a user provider, a persistent cache with atomic locks, and the same session and cache stores across workers. Return users to Laravel's intended URL after all login and enrolment steps.
+
+In Anslet Desktop, add your support root (for example, `https://example.com/anslet`) and choose **Sign in with browser**. Sign in on the host, check the account and installation, and choose **Connect desktop**. Approve only requests you started on this computer.
+
+Desktop connections have no scheduled expiry. Choose **Sign out** in connection settings to disconnect one installation or **Connected devices** in your browser's avatar menu to revoke access remotely. Signing out of the browser leaves the desktop connected. Changes to account security can invalidate access. If the support root has no sections available to you, the desktop confirms your connection and lets you check again.
+
+By default any signed-in user can connect when the feature is enabled. Existing section permissions and gates still apply. Define `anslet.connect-desktop` to restrict eligibility. Hosts with extra account session checks should configure [session version tracking](docs/development/architecture.md#desktop-sign-in).
+
+Use `@ansletDesktop … @endansletDesktop` in Blade to show content only for requests authenticated through Anslet Desktop. The default Anslet layout also adds the `desktop` class to `<html>` on those requests, so you can scope CSS with `html.desktop`.
 
 ### Agent connections (MCP)
 
@@ -226,6 +238,8 @@ With **Host** profiles, your app handles editing and handle uniqueness at `heade
 ],
 ```
 
+If the host avatar URL requires a browser login, set `desktop.avatar_action` in `config/anslet.php` to a controller action such as `[App\Http\Controllers\ProfileController::class, 'avatar']`. Anslet uses it for the connected user's own photo under `account/desktop/avatar`. The action must serve only the authenticated user's image. Ignore request parameters for user IDs and file paths. The original account routes keep their browser login requirements.
+
 In both modes, signed-in users who lack a display name or handle see a prompt when they visit a forum or a channel that allows or contains member messages. **Open personal settings** takes users to the Anslet editor and saving returns them to the section. With host profiles, **Go to profile** opens the configured site profile page. Set `profile.required` to `false` to allow partial profiles and show **Not now**. Avatars are always optional.
 
 To further restrict [forums](#forums) and [channels](#channels), define `anslet.view-section` in your application's `AppServiceProvider::boot`. This example allows invited testers through the host check for one forum. All other forums and channels stay admin-only.
@@ -248,12 +262,16 @@ Run `php artisan migrate` after upgrading to enable custom icons. Under **Icon a
 
 Leave **Section slug** blank to generate it from the name, or enter a unique slug such as `guides`. By default this opens at `/anslet/guides`. Click **Edit section prefix** to replace `/anslet` with a path such as `/help` or clear the field to use `/guides`. **Use default prefix** returns the section to the configured `base_url`. Anslet checks the resulting path against application routes and other sections when you save. Update any hard-coded links after a change.
 
-Run `php artisan migrate` after upgrading to enable per-section prefixes and navigation. Under **Section navigation**, the menu settings work independently of the [page layout](#host-layouts).
+Run `php artisan migrate` after upgrading. Each existing section starts with its web menu setting copied to Desktop. Under **Section navigation**, you can then change the two independently. New sections start with both switches on.
 
-- **Show this section in the menu** controls the link on other pages as well as this one. Uncheck it to show the link only to administrators at 50% opacity. You can link directly from your app. Access, Support Home and the [root redirect](#root-redirect) still follow the section’s audience. Setting **Access** to **Hidden** keeps the section out of the menu for everyone and restricts it to admins.
-- **Menu on this section’s pages** controls the whole section menu. When a host layout is available, the label reads **Menu on standalone Anslet pages**. **Full** shows icons and names, **Collapsed** shows icons and **Hidden** removes the menu. Documentation defaults to Collapsed and retains its own contents tree in every mode. Other sections default to Full. On small screens, swipe the menu row below the header to see more sections.
+- **Show on web** lists the link in the web menu. When off, only admins see a dimmed link.
+- **Show on desktop** lists the link in [Anslet Desktop](#desktop-sign-in), even if the web link is off. Turning it off removes the desktop link for everyone, including admins. The sidebar starts expanded. Use the button at the top of the sidebar to switch between names and icons or icons alone. Desktop remembers each user’s choice on that device. Your avatar and notification bell stay at the bottom of the sidebar in both views.
+- **Show on mobile** is disabled for now. Mobile browsers use the web settings.
+- **Menu on this section’s pages (web only)** controls the entire web menu. With [host layouts](#host-layouts), this applies to standalone Anslet pages. **Full** shows icons and names, **Collapsed** shows icons and **Hidden** removes the menu. Documentation defaults to Collapsed and retains its own contents tree in every mode. Other sections default to Full. On small screens, swipe the menu row below the header to see more sections.
 
-The collapsible [Channels](#channels) list groups conversations and app updates below the other sections. Dashboard order determines the order within each group.
+Direct links, Support Home and the [root redirect](#root-redirect) still follow the section’s audience. Setting **Access** to **Hidden** keeps the section out of both menus and restricts it to admins.
+
+In the full sidebar, select **Sections** or **[Channels](#channels)** to collapse or expand that group. The sidebar remembers each choice and shows the unread total on a collapsed group. Sections and channels follow dashboard order.
 
 Change `base_url` in `config/anslet.php` to move the entry point and sections using the default prefix. Use `route('anslet.home')` for the entry point or `route('anslet.sections.show', $section)` with the section model to follow its current URL. If `dashboard.path` and `base_url` are the same, the dashboard keeps that URL and Anslet skips the `anslet.home` route.
 

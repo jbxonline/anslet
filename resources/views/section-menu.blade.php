@@ -14,70 +14,76 @@
     $visible = EnsureCanViewSection::navigationSections($sections ?? null);
     [$channels, $other] = $visible->partition(fn ($item) => $item->type === SectionType::Channel);
     $forums = $other->where('type', SectionType::Forum)->modelKeys();
-    $canInteract = auth()->check() && ($forums || $channels->isNotEmpty()) && ($profile ?? Profile::forUser(auth()->user()))->canInteract();
-    $alerts = $canInteract && $forums ? ForumReader::alerts($forums, (string) auth()->id()) : [];
+    if (auth()->check() && ($forums || $channels->isNotEmpty())) {
+        $profile ??= Profile::forUser(auth()->user());
+    }
+    $canInteract = auth()->check() && isset($profile) && $profile->canInteract();
+    $alerts = $canInteract && $forums ? ForumReader::alerts($forums, (string) auth()->id()) : collect();
+    $sectionUnread = $alerts->sum();
+    $ticketBoxes = [];
+    if (!$collapsed) {
+        foreach ($other->where('type', SectionType::SupportTickets) as $ticketSection) {
+            $role = EnsureCanViewSection::ticketRole($ticketSection);
+            $counts = Ticket::unread($ticketSection, $role, (string) auth()->id());
+            $ticketBoxes[$ticketSection->id] = [$role->boxes(), $counts];
+            $sectionUnread += array_sum($counts);
+        }
+    }
     $unread = $canInteract && $channels->isNotEmpty() ? ChatReader::alerts($channels->modelKeys(), (string) auth()->id()) : collect();
     $connection = $canInteract && $channels->isNotEmpty() ? Realtime::options() : null;
 @endphp
 
-<nav class="section-menu" aria-label="Sections">
-    @if ($other->isNotEmpty() || $channels->isEmpty())
-        <h2>Sections</h2>
-        <div class="section-links">
-            @forelse ($other as $item)
-                @php
-                    $isTickets = $item->type === SectionType::SupportTickets;
-                @endphp
-                <a href="{{ route('anslet.sections.show', $item) }}"
-                   @if (!$item->show_in_navigation) class="unlisted" aria-description="Hidden from navigation" @endif
-                   @if ($collapsed) title="{{ $item->name }}" @endif
-                   @if ($item->is($current)) aria-current="{{ ! $isTickets && request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
-                    @include('anslet::icon', ['source' => $item])
-                    <span class="section-label">{{ $item->name }}</span>
-                    @if ($alerts[$item->id] ?? 0)
-                        <span class="count forum-alert" title="Followed topics with unread messages"
-                              aria-label="{{ $alerts[$item->id] }} followed topics with unread messages">{{ $alerts[$item->id] }}</span>
-                    @endif
-                </a>
-                @if ($isTickets && !$collapsed)
+<nav id="section-menu" class="section-menu" aria-label="Sections">
+    @if ($other->isNotEmpty() || $visible->isEmpty())
+        <details id="section-list" data-key="anslet.sections.{{ Section::urlPrefix() }}" open>
+            <x-anslet::menu-summary label="Sections" :count="$sectionUnread" />
+            <div class="section-links">
+                @forelse ($other as $item)
                     @php
-                        $ticketRole = EnsureCanViewSection::ticketRole($item);
-                        $counts = Ticket::unread($item, $ticketRole, (string) auth()->id());
+                        $isTickets = $item->type === SectionType::SupportTickets;
                     @endphp
-                    <div class="ticket-boxes" role="group" aria-label="{{ $item->name }}">
-                        @foreach ($ticketRole->boxes() as $key => $label)
-                            <a href="{{ route('anslet.sections.show', [$item, 'box' => $key]) }}"
-                               @if ($item->is($current) && ($box ?? null) === $key) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
-                                {{ FontAwesome::svg(null, ['inbox' => 'inbox', 'mine' => 'user', 'assigned' => 'users', 'closed' => 'box-archive'][$key]) }}
-                                {{ $label }}
-                                @if ($counts[$key] ?? 0)
-                                    <span class="count forum-alert" aria-label="{{ $counts[$key] }} unread {{ $counts[$key] == 1 ? 'ticket' : 'tickets' }}">{{ $counts[$key] }}</span>
-                                @endif
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-            @empty
-                <p>No sections available</p>
-            @endforelse
-        </div>
+                    <a href="{{ route('anslet.sections.show', $item) }}"
+                       @if (!$desktop && !$item->show_in_navigation) class="unlisted" aria-description="Hidden from navigation" @endif
+                       @if ($desktop || $collapsed) title="{{ $item->name }}" @endif
+                       @if ($item->is($current)) aria-current="{{ ! $isTickets && request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
+                        @include('anslet::icon', ['source' => $item])
+                        <span class="section-label">{{ $item->name }}</span>
+                        @if ($alerts[$item->id] ?? 0)
+                            <span class="count forum-alert" title="Followed topics with unread messages"
+                                  aria-label="{{ $alerts[$item->id] }} followed topics with unread messages">{{ $alerts[$item->id] }}</span>
+                        @endif
+                    </a>
+                    @if (isset($ticketBoxes[$item->id]))
+                        @php
+                            [$boxes, $counts] = $ticketBoxes[$item->id];
+                        @endphp
+                        <div class="ticket-boxes" role="group" aria-label="{{ $item->name }}">
+                            @foreach ($boxes as $key => $label)
+                                <a href="{{ route('anslet.sections.show', [$item, 'box' => $key]) }}"
+                                   @if ($item->is($current) && ($box ?? null) === $key) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
+                                    {{ FontAwesome::svg(null, ['inbox' => 'inbox', 'mine' => 'user', 'assigned' => 'users', 'closed' => 'box-archive'][$key]) }}
+                                    {{ $label }}
+                                    @if ($counts[$key] ?? 0)
+                                        <span class="count forum-alert" aria-label="{{ $counts[$key] }} unread {{ $counts[$key] == 1 ? 'ticket' : 'tickets' }}">{{ $counts[$key] }}</span>
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                @empty
+                    <p>No sections available</p>
+                @endforelse
+            </div>
+        </details>
     @endif
     @if ($channels->isNotEmpty())
         <div class="channel-menu">
-            <details id="channel-list">
-                <summary title="Channels" aria-label="Channels">
-                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="m6 3 5 5-5 5"/>
-                    </svg>
-                    <span>Channels</span>
-                    @if ($unread->sum())
-                        <span class="count forum-alert" aria-label="{{ $unread->sum() }} unread across channels">{{ $unread->sum() }}</span>
-                    @endif
-                </summary>
+            <details id="channel-list" data-key="anslet.channels.{{ Section::urlPrefix() }}">
+                <x-anslet::menu-summary label="Channels" :count="$unread->sum()" />
                 <div class="channel-links">
                     @foreach ($channels as $item)
                         <a href="{{ route('anslet.sections.show', $item) }}" title="#{{ ltrim($item->name, '#') }}"
-                           @if (!$item->show_in_navigation) class="unlisted" aria-description="Hidden from navigation" @endif
+                           @if (!$desktop && !$item->show_in_navigation) class="unlisted" aria-description="Hidden from navigation" @endif
                            @if ($connection) data-channel="{{ $item->id }}" @endif
                            @if ($item->is($current)) aria-current="{{ request()->routeIs('anslet.sections.show') ? 'page' : 'location' }}" @endif>
                             @include('anslet::icon', ['source' => $item, 'chatVisibility' => $item->visibility?->value])
@@ -99,23 +105,31 @@
                 <a class="add-channel" href="{{ route('anslet.dashboard', ['add' => 'channel']) }}#section-details" title="Add channel" aria-label="Add channel">+</a>
             @endif
         </div>
-        <script>
-            (() => {
-                /** @type {HTMLDetailsElement} */
-                const group = document.getElementById('channel-list');
-                const mobile = matchMedia('(max-width: 760px)');
-                const compact = () => mobile.matches || @json($collapsed);
-                const key = 'anslet.channels.' + @js(Section::urlPrefix());
+    @endif
+    <script>
+        (() => {
+            const mobile = matchMedia('(max-width: 760px)');
+            const root = document.documentElement;
+            const desktop = root.classList.contains('desktop');
+            const compact = () => root.dataset.navigation === 'collapsed' || (!desktop && mobile.matches);
+
+            for (const group of document.querySelectorAll('#section-menu details')) {
+                const sections = group.id === 'section-list';
+                const key = group.dataset.key;
                 let expanded = true;
                 try { expanded = localStorage.getItem(key) !== 'closed'; } catch {}
-                // Resizing into the compact menu must not overwrite a desktop preference.
+                // Compact menus show section links directly and other groups in flyouts.
                 let rendered;
                 const size = () => {
-                    rendered = !compact() && expanded;
+                    rendered = compact() ? sections : expanded;
                     group.open = rendered;
                 };
                 size();
-                mobile.addEventListener('change', size);
+                if (desktop) {
+                    new MutationObserver(size).observe(root, { attributeFilter: ['data-navigation'] });
+                } else {
+                    mobile.addEventListener('change', size);
+                }
                 const remember = () => {
                     if (compact() || group.open === rendered) return;
                     rendered = group.open;
@@ -124,18 +138,20 @@
                 };
                 group.addEventListener('toggle', remember);
                 window.addEventListener('pagehide', remember);
-                document.addEventListener('click', event => {
-                    if (compact() && !group.contains(event.target)) group.open = false;
-                });
+                if (!sections) {
+                    document.addEventListener('click', event => {
+                        if (compact() && !group.contains(event.target)) group.open = false;
+                    });
+                }
                 group.addEventListener('keydown', event => {
-                    if (event.key !== 'Escape' || !group.open) return;
+                    if (event.defaultPrevented || event.key !== 'Escape' || !group.open || (sections && compact())) return;
                     group.open = false;
                     group.querySelector('summary').focus();
                 });
-            })();
-        </script>
-    @endif
-    @if ($isAdmin)
+            }
+        })();
+    </script>
+    @if ($isAdmin && !$desktop)
         <hr>
         <a href="{{ route('anslet.dashboard') }}" title="Dashboard"
            @if (request()->routeIs('anslet.dashboard')) aria-current="page" @endif>

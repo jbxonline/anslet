@@ -23,6 +23,7 @@ use Throwable;
  * @property ?string $prefix
  * @property-read string $route_path
  * @property bool $show_in_navigation
+ * @property bool $show_on_desktop
  * @property SectionNavigation $navigation
  * @property string|null $layout
  * @property string|null $icon
@@ -42,7 +43,7 @@ class Section extends Model
 
     protected $fillable = [
         'name', 'type', 'slug', 'prefix', 'position', 'visibility', 'roles', 'icon', 'icon_color',
-        'show_in_navigation', 'navigation', 'layout',
+        'show_in_navigation', 'show_on_desktop', 'navigation', 'layout',
     ];
 
     protected function casts(): array
@@ -51,6 +52,7 @@ class Section extends Model
             'type' => SectionType::class,
             'visibility' => SectionVisibility::class,
             'show_in_navigation' => 'boolean',
+            'show_on_desktop' => 'boolean',
             'navigation' => SectionNavigation::class,
             'roles' => 'array',
         ];
@@ -154,6 +156,10 @@ class Section extends Model
 
     public function layoutComponent(): ?string
     {
+        if (request()->attributes->has(DesktopDevice::class)) {
+            return null;
+        }
+
         return $this->type->supportsHostLayout() ? HostLayouts::component($this->layout) : null;
     }
 
@@ -227,10 +233,12 @@ class Section extends Model
         bool $showInNavigation = true,
         ?SectionNavigation $navigation = null,
         ?string $layout = null,
+        bool $showOnDesktop = true,
     ): self {
         $attributes = compact('name', 'type', 'visibility', 'roles', 'icon', 'prefix') + [
             'icon_color' => $iconColor,
             'show_in_navigation' => $showInNavigation,
+            'show_on_desktop' => $showOnDesktop,
             'navigation' => $navigation ?? SectionNavigation::forType($type),
             'layout' => $type->supportsHostLayout() ? $layout : null,
         ];

@@ -153,7 +153,7 @@
                 preview = upload && upload.size <= 2097152 && file.accept.split(',').includes(upload.type)
                     ? URL.createObjectURL(upload) : null;
                 const src = remove?.checked ? null : preview || original;
-                for (const brand of document.querySelectorAll('.brand')) {
+                for (const brand of document.querySelectorAll('.logo-preview, html:not(.desktop) .bar .brand')) {
                     const image = brand.querySelector('img') || new Image();
                     if (src) {
                         image.alt = '';
@@ -175,13 +175,15 @@
             });
             refreshLogo();
 
-            /** @type {HTMLInputElement} */
-            const title = document.getElementById('app_title');
             const header = document.querySelector('.bar .brand span');
-            const saved = header.textContent;
-            const refreshTitle = () => header.textContent = title.value.trim() || saved;
-            title.addEventListener('input', refreshTitle);
-            refreshTitle();
+            if (header) {
+                /** @type {HTMLInputElement} */
+                const title = document.getElementById('app_title');
+                const saved = header.textContent;
+                const refreshTitle = () => header.textContent = title.value.trim() || saved;
+                title.addEventListener('input', refreshTitle);
+                refreshTitle();
+            }
 
             /** @type {HTMLHtmlElement} */
             const root = document.documentElement;

@@ -29,10 +29,42 @@ it('preserves existing URLs, audiences and navigation defaults on upgrade', func
     $this->get('/anslet/faq')->assertRedirect('/sign-in');
 });
 
-it('keeps menu listings independent of section access for guests, members and admins', /** @throws Throwable */ function () {
-    $this->actingAsAdmin()->get(route('anslet.dashboard'))->assertOk()
-        ->assertSeeTextInOrder(['Section slug', 'Edit section prefix', 'Show this section in the menu', 'Full', 'Collapsed', 'Hidden']);
+it('copies the existing menu listing to desktop once on upgrade', function () {
+    $migration = require __DIR__.'/../../database/migrations/2027_01_01_000004_add_section_desktop_navigation.php';
+    $migration->down();
+    DB::table('anslet_sections')->insert([
+        ['name' => 'Manual', 'slug' => 'manual', 'type' => 'documentation', 'show_in_navigation' => false],
+        ['name' => 'Help', 'slug' => 'help', 'type' => 'faq', 'show_in_navigation' => true],
+    ]);
+    $migration->up();
 
+    $manual = Section::query()->where('slug', 'manual')->sole();
+    $manual->update(['show_in_navigation' => true]);
+    expect($manual->refresh()->show_on_desktop)->toBeFalse()
+        ->and(Section::query()->where('slug', 'help')->sole()->show_on_desktop)->toBeTrue();
+});
+
+it('saves web and desktop switches independently and leaves mobile disabled', function () {
+    $this->actingAsAdmin()->get(route('anslet.dashboard'))->assertOk()
+        ->assertSeeTextInOrder(['Section slug', 'Edit section prefix', 'Show on web', 'Show on desktop', 'Show on mobile', 'Coming soon', 'web only', 'Full', 'Collapsed', 'Hidden'])
+        ->assertSee('role="switch" disabled', false);
+    $details = ['name' => 'News', 'slug' => 'news', 'type' => 'channel'];
+    $this->post(route('anslet.sections.store'), $details + ['show_in_navigation' => 1, 'show_on_desktop' => 0])
+        ->assertSessionMissing('errors');
+    $section = Section::query()->sole();
+    expect($section->show_in_navigation)->toBeTrue()->and($section->show_on_desktop)->toBeFalse();
+    $this->get(route('anslet.sections.edit', $section))->assertOk()
+        ->assertSee('name="show_in_navigation" value="1" checked', false)
+        ->assertDontSee('name="show_on_desktop" value="1" checked', false);
+
+    $update = route('anslet.sections.update', $section);
+    $this->put($update, $details + ['show_in_navigation' => 0, 'show_on_desktop' => 1])->assertSessionMissing('errors');
+    $this->put($update, $details + ['show_on_desktop' => 'maybe'])->assertSessionHasErrors('show_on_desktop');
+    expect($section->refresh()->show_in_navigation)->toBeFalse()->and($section->show_on_desktop)->toBeTrue();
+});
+
+it('keeps menu listings independent of section access for guests, members and admins', /** @throws Throwable */ function () {
+    $this->actingAsAdmin();
     Section::add('Start', SectionType::SupportHome, visibility: SectionVisibility::Public);
     foreach (['faq' => 'Answers', 'channel' => 'News'] as $type => $name) {
         $this->post(route('anslet.sections.store'), [
@@ -54,7 +86,7 @@ it('keeps menu listings independent of section access for guests, members and ad
         }
         $page = $this->get('/anslet/start')->assertOk()->assertSeeText('Answers')->getContent();
         $menu = Str::betweenFirst($page, 'aria-label="Sections">', '</nav>');
-        expect($menu)->toContain('Start')->not->toContain('Answers', 'News', 'channel-list');
+        expect($menu)->toContain('id="section-list"', 'Start')->not->toContain('Answers', 'News', 'channel-list');
         $this->get('/anslet/answers')->assertOk();
         $this->get('/anslet/news')->assertOk();
     }
@@ -116,7 +148,8 @@ it('opens the first visible menu item in display order and follows changes on th
     $this->get('/anslet/news')->assertOk()->assertSeeText('No updates yet')
         ->assertDontSee('<dialog', false)->assertDontSeeText('Billing')
         ->assertSeeInOrder([
-            'aria-label="Sections"', 'Guides', 'Channels', 'href="'.url('/anslet/news').'"', 'aria-current="page"', 'News',
+            'aria-label="Sections"', '<details id="section-list"', 'data-key="anslet.sections./anslet/"', '<summary', 'Sections', 'Guides', '</details>',
+            '<details id="channel-list"', 'data-key="anslet.channels./anslet/"', '<summary', 'Channels', 'href="'.url('/anslet/news').'"', 'aria-current="page"', 'News', '</details>',
             '<hr>', 'href="'.route('anslet.dashboard').'"', 'Dashboard', '</nav>',
         ], false);
 

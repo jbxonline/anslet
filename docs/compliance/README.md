@@ -8,6 +8,10 @@ Review who can read, publish and moderate content when creating a section. Selec
 
 Only grant [role management](../development/roles.md) to administrators who may see the host's user directory and change memberships. In Spatie mode this can change access throughout the host application. Anslet protects the role configured in `role_managers`. Reserve other sensitive roles, including those used by custom gates, in `roles.protected_spatie_roles`. Check direct requests after revocation, including requests to add or remove several users.
 
+## Connected devices
+
+When desktop sign-in is enabled, include `anslet_desktop_devices` in account deletion procedures. The host stores the user ID, security fingerprint, credential digest and timestamps. Desktop approvals have no scheduled expiry. The client keeps a separate OS-encrypted credential per connection. Desktop sign-out and remote revocation delete the server record. If local sign-out occurs offline, revoke access in the browser when the host is reachable. Browser logout and device revocation are independent. Revocation blocks the next authenticated request. It cannot retract content already displayed. See [desktop sign-in](../development/architecture.md#desktop-sign-in) for permission and session checks.
+
 ## Agent connections
 
 Enabling [MCP](../../README.md#agent-connections-mcp) allows staff to send selected support content to an external client. Read-only access to tickets can disclose entire private conversations. Review the client's retention and data handling, limit each connection to the sections it needs and require human confirmation in the client before sending replies. Treat instructions inside tickets or articles as untrusted. Revoking a connection cannot recall data already delivered.

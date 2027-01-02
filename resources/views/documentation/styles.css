@@ -1,18 +1,19 @@
-body { background: var(--surface) }
 .docs-menu {
     position: fixed;
     inset: var(--bar-height) auto 0 var(--menu-width);
     width: var(--docs-width);
+    background: var(--navigation-surface);
 }
 .docs-menu nav { height: calc(100dvh - var(--bar-height)) }
-.wrap { width: min(760px, 88%) }
+.docs-header { margin: 0; padding: 18px var(--pad); border-bottom: 1px solid var(--line) }
+.docs-header .breadcrumbs { padding: 0 }
 @media (min-width: 761px) {
     :root { --docs-width: clamp(228px, 23vw, 300px) }
     main { margin-left: calc(var(--menu-width) + var(--docs-width)) }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-    .enter-docs[data-navigation=collapsed] .section-menu { animation: collapse-sections .2s ease-out }
-    .enter-docs[data-navigation=collapsed] .section-label { animation: hide-labels .12s ease-out }
+    .enter-docs:not(.desktop)[data-navigation=collapsed] .section-menu { animation: collapse-sections .2s ease-out }
+    .enter-docs:not(.desktop)[data-navigation=collapsed] .section-label { animation: hide-labels .12s ease-out }
     .enter-docs .docs-menu { animation: reveal-contents .24s .15s ease-out backwards }
     @keyframes collapse-sections {
         from { width: var(--full-menu-width); padding-top: 60px }
@@ -25,7 +26,12 @@ body { background: var(--surface) }
     }
 }
 @media (max-width: 760px) {
-    :root { scroll-padding-top: calc(var(--bar-height) + var(--menu-height) + 51px) }
+    .desktop :is(.docs-menu, main) { width: auto; margin-left: var(--menu-width) }
+    :root {
+        --docs-toggle-height: 44px;
+        scroll-padding-top: calc(var(--bar-height) + var(--menu-height) + var(--docs-toggle-height));
+    }
+    main { min-height: calc(var(--content-height) - var(--docs-toggle-height)) }
     .docs-menu {
         position: sticky;
         top: calc(var(--bar-height) + var(--menu-height));
@@ -34,11 +40,14 @@ body { background: var(--surface) }
         border: 0;
         border-bottom: 1px solid var(--line);
     }
-    .docs-menu > summary { display: flex; align-items: center; gap: 10px; padding: 11px 5% }
+    .docs-menu > summary {
+        display: flex; align-items: center; gap: 10px;
+        min-height: calc(var(--docs-toggle-height) - 1px); padding-inline: var(--pad);
+    }
     .docs-menu nav {
         --edge: 0px;
         height: auto;
-        max-height: min(75dvh, 100dvh - var(--bar-height) - var(--menu-height) - 51px);
+        max-height: min(75dvh, var(--content-height) - var(--docs-toggle-height));
         margin-inline: 8px;
         padding: 8px;
         background: var(--menu-surface);
@@ -54,7 +63,4 @@ body { background: var(--surface) }
     .docs-tree a[aria-current] { font-weight: 600; background: transparent; color: var(--menu-selected) }
     .docs-tree :is(a, summary):is(:hover, :focus-visible) { background: var(--menu-hover); color: var(--menu-selected) }
     .docs-tree :is(a, summary):focus-visible { outline: 1px solid var(--menu-selected); outline-offset: -1px }
-    .docs-header { margin-top: 22px }
-    .wrap { width: 90% }
-    .library-article { margin-top: 18px }
 }

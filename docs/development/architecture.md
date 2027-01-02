@@ -26,7 +26,7 @@ Use the section ID for settings, content ownership and FAQ editing. Generate a u
 
 Section routes bind by `route_path`, the effective prefix and slug together. A null `prefix` follows `base_url`, an empty string selects the site root and a custom path applies only to that section. [SectionRoutes](../../src/Http/SectionRoutes.php) checks for route collisions while saving. For custom paths it reuses the named routes’ constraints, controllers and middleware after Laravel tries host routes and before the fallback. Prefix changes take effect without rebuilding the route cache.
 
-The menu filters accessible sections by `show_in_navigation`, keeping dimmed links for admins. The current section’s `navigation` controls whether that menu appears in full, as icons or at all. Neither setting changes the audience, Support Home results or root redirect.
+The web menu filters accessible sections by `show_in_navigation`, keeping dimmed links for admins. The current section’s `navigation` controls whether the web menu appears in full, as icons or at all. Desktop requests use `show_on_desktop` for all users and always use Anslet’s layout. The sidebar starts expanded and saves each user’s full or collapsed preference in local storage per installation. Menu settings leave the audience, Support Home results and root redirect unchanged.
 
 The [root redirect](../../README.md#root-redirect) uses one row in `anslet_settings`. A null section ID means the first visible section. [RootRedirect](../../src/Http/RootRedirect.php) checks the setting before Laravel matches a request to the support root. It leaves an explicit host route alone and adds the redirect only when enabled. A request flag keeps an earlier redirect from matching after an administrator disables it in a long-running worker. This keeps database reads out of application boot and the setting out of the route cache.
 
@@ -37,6 +37,16 @@ The [role manager](roles.md) checks `role_managers` in addition to administrator
 The service provider selects the driver for the dashboard and facade. Spatie remains optional. Custom roles and memberships belong to Anslet, while Spatie role names and assignments belong to the host. The Spatie driver protects the configured role manager role and any additional names reserved by the host.
 
 Pest feature tests boot Laravel through Orchestra Testbench. Exercise the optional role path with Spatie installed for development. Keep the runtime usable without it. Run Pint to check PHP style.
+
+## Desktop sign-in
+
+[Desktop sign-in](../../README.md#desktop-sign-in) is opt-in. The client opens the host's `account/desktop/authorize` route under the support prefix in the default browser. The browser authenticates normally. The CSRF-protected approval binds the account and pending request for ten minutes. The only return address is `http://127.0.0.1:{port}/anslet/callback` on the originating computer. The desktop checks the state and issuer and exchanges the single-use code with its S256 PKCE verifier within 60 seconds. The approval and code exchange require the configured origin. Use HTTPS outside loopback development.
+
+The desktop gets a separate Secure, HttpOnly, host-only session cookie. Its main process uses OS-backed encryption to save that credential per connection and restore it on launch. The server keeps its digest in `anslet_desktop_devices` without a scheduled expiry. [DesktopSession](../../src/Http/Middleware/DesktopSession.php) checks the device, current user, security fingerprint and optional `anslet.connect-desktop` gate on each Anslet request. It sets the guard's user for that request only. Host pages and device approvals require their own browser sign-in. Desktop sign-out and browser revocation at `account/desktop/devices` delete the corresponding device record.
+
+The upgrade migration discards expired approvals and preserves current ones. Start the updated desktop before the previous cookie expires to import it. The support root confirms a desktop connection with no visible sections when the user lacks dashboard access. Direct section and dashboard requests still require permission.
+
+When the host requires a session version, map the session key to the user attribute in `config/anslet.php`, for example `'desktop' => ['session_versions' => ['security.version' => 'security_version']]`. Approval requires an exact match. A change to the stored version, account password, auth provider or application key invalidates the device. Never map recent confirmation, recovery or MFA proof fields. Enforce suspension or other login-only restrictions in the connection gate as well.
 
 ## Agent connections
 
